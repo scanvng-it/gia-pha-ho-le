@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import './index.css';
+import './touch-feedback.css';
 
 // Register PWA Service Worker for installability on iOS / Android / Windows / Mac
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
