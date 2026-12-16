@@ -278,7 +278,8 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
               ) : (
                 pendingList.map((req, index) => {
                   const target = byId.get(req.target_id);
-                  const isCreateNew = req.changes._action?.new === 'CREATE_MEMBER' || !target;
+                  const isCreateNew = req.changes._action?.new === 'CREATE_MEMBER';
+                  const targetMissing = !isCreateNew && !target;
                   const firstReqIdForTarget = firstPendingIdByTarget.get(req.target_id);
                   const isLockedByEarlierSameTarget =
                     firstReqIdForTarget !== undefined && firstReqIdForTarget !== req.req_id;
@@ -327,7 +328,9 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
                             <span className="font-bold text-stone-900 text-sm">
                               {isCreateNew
                                 ? `[Thêm mới] ${req.changes.ho_ten?.new || 'Người mới'}`
-                                : `${target?.ho_ten}`}
+                                : targetMissing
+                                  ? `[Không tìm thấy người đích] ${req.target_id}`
+                                  : `${target?.ho_ten}`}
                             </span>
                             <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-semibold">
                               {REQUEST_TYPE_LABELS[req.type] || req.type}
@@ -612,8 +615,8 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
 
                           <button
                             type="button"
-                            disabled={processingId === req.req_id}
-                            aria-disabled={isLockedByEarlierSameTarget || disputeBlocked || undefined}
+                            disabled={processingId === req.req_id || targetMissing}
+                            aria-disabled={isLockedByEarlierSameTarget || disputeBlocked || targetMissing || undefined}
                             title={
                               isLockedByEarlierSameTarget
                                 ? 'Đang khóa FIFO: xử lý đề xuất gửi trước cho cùng thành viên trước'
@@ -622,6 +625,10 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
                                   : undefined
                             }
                             onClick={async () => {
+                              if (targetMissing) {
+                                setApproveError('Không tìm thấy hồ sơ người cần cập nhật trong danh sách mới nhất. Tải lại trang; không thể duyệt đề xuất này thành người mới.');
+                                return;
+                              }
                               // Nút còn mờ vẫn bấm được: báo rõ còn thiếu gì
                               // bằng cách cuộn tới ô thiếu đầu tiên.
                               if (isLockedByEarlierSameTarget && firstReqIdForTarget) {
