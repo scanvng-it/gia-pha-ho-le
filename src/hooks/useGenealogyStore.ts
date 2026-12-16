@@ -3675,7 +3675,7 @@ export function useGenealogyStore() {
       const approveRows = withSpouseNoteSync([updatedMember]);
       const approveExpected = new Map<string, number | null>(
         approveRows.map((row) => {
-          const cur = members.find((m) => m.id === row.id);
+          const cur = latestMembers.find((m) => m.id === row.id);
           return [row.id, cur ? cur.version : null];
         }),
       );
@@ -3730,7 +3730,7 @@ export function useGenealogyStore() {
         droppedIdMe ? 'info' : 'success'
       );
     },
-    [buildContext, editorName, members, persistLocal, pushUndo, reevaluateConfirmation, requests, showToast, upsertMembersBatch, withSpouseNoteSync]
+    [buildContext, editorName, fetchFreshMembers, members, persistLocal, pushUndo, reevaluateConfirmation, requests, showToast, upsertMembersBatch, withSpouseNoteSync]
   );
 
   // Admin: Reject pending request
