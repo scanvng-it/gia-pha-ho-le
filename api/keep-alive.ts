@@ -19,7 +19,8 @@ function json(body: unknown, status = 200): Response {
   });
 }
 
-export default async function handler(req: Request): Promise<Response> {
+// Lệnh 027: Vercel chạy hàm theo tên phương thức (cron gọi GET); default export trả Response bị bỏ qua.
+export async function GET(req: Request): Promise<Response> {
   const cronSecret = process.env.CRON_SECRET;
   if (cronSecret) {
     const auth = req.headers.get('authorization') || '';
