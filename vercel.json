@@ -1,5 +1,5 @@
-
 {
+  "buildCommand": "npm run kiem",
   "crons": [
     {
       "path": "/api/keep-alive",
