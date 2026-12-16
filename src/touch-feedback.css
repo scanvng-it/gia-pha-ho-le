@@ -1,0 +1,47 @@
+/* Gia phả họ Lê — phản hồi chạm nhẹ, tách riêng để dễ đồng bộ mã nguồn tác giả.
+   Chỉ tạo hiệu ứng khi người dùng đang chạm/nhấn; không thay đổi logic chọn hay dữ liệu. */
+@media (hover: none), (pointer: coarse) {
+  .org-card:active,
+  button:active,
+  a:active,
+  [role="button"]:active,
+  [class*="cursor-pointer"]:active {
+    outline: 2px solid rgba(212, 167, 44, 0.78);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 3px rgba(212, 167, 44, 0.18),
+      0 0 16px 4px rgba(234, 179, 8, 0.28);
+    filter: brightness(1.035);
+    transition: box-shadow 120ms ease, outline-color 120ms ease, filter 120ms ease;
+  }
+
+  .org-card:active {
+    z-index: 45;
+  }
+
+  button,
+  a,
+  [role="button"],
+  [class*="cursor-pointer"] {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+}
+
+/* Bàn phím cũng có chỉ báo focus rõ ràng, không ảnh hưởng bản in. */
+button:focus-visible,
+a:focus-visible,
+[role="button"]:focus-visible,
+.org-card:focus-visible {
+  outline: 2px solid rgba(180, 132, 28, 0.9);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button,
+  a,
+  [role="button"],
+  .org-card,
+  [class*="cursor-pointer"] {
+    transition-duration: 0.01ms !important;
+  }
+}
