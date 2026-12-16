@@ -982,14 +982,24 @@ export function useGenealogyStore() {
   );
 
   /** Đọc lại toàn bộ members mới nhất từ Supabase (sau lệch version). */
-  const fetchFreshMembers = useCallback(async (): Promise<Member[]> => {
-    if (!isSupabaseConfigured || !supabase) return members;
+  const fetchFreshMembers = useCallback(async (required = false): Promise<Member[]> => {
+    if (!isSupabaseConfigured || !supabase) {
+      if (required) throw new Error('Không thể xác minh dữ liệu mới nhất từ Supabase. Đề xuất chưa được duyệt.');
+      return members;
+    }
     const { data, error } = await supabase
       .from('members')
       .select('*')
       .order('doi', { ascending: true })
       .limit(5000);
-    if (error || !data) return members;
+    if (error || !data) {
+      if (required) {
+        throw new Error(
+          `Không đọc được dữ liệu gia phả mới nhất từ Supabase: ${error?.message || 'Không có dữ liệu trả về'}. Đề xuất chưa được duyệt; vui lòng thử lại khi kết nối ổn định.`,
+        );
+      }
+      return members;
+    }
     const fresh = data.map(normalizeMemberRow);
     setMembers(fresh);
     return fresh;
@@ -1790,7 +1800,7 @@ export function useGenealogyStore() {
       }
 
       // Đọc lại dữ liệu mới nhất trước khi duyệt để tránh dùng danh sách cũ.
-      const latestMembers = await fetchFreshMembers();
+      const latestMembers = await fetchFreshMembers(true);
       membersRef.current = latestMembers;
       const existing = latestMembers.find((m) => m.id === req.target_id);
       const isCreateNew = req.changes._action?.new === 'CREATE_MEMBER';
