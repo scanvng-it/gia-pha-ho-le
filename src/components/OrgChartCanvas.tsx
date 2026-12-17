@@ -165,6 +165,29 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
   );
 
   const [transform, setTransform] = useState({ x: 40, y: 30, scale: 1 });
+
+  // Gộp các sự kiện rê/chụm phát sinh dồn dập vào tối đa một lần cập nhật
+  // React mỗi frame. Điều này tránh render lặp khi màn hình cảm ứng gửi
+  // touchmove/pointermove nhanh hơn tốc độ vẽ của màn hình.
+  const transformFrameRef = useRef<number | null>(null);
+  const pendingTransformRef = useRef<React.SetStateAction<typeof transform> | null>(null);
+  const scheduleTransform = useCallback((next: React.SetStateAction<typeof transform>) => {
+    pendingTransformRef.current = next;
+    if (transformFrameRef.current !== null) return;
+    transformFrameRef.current = window.requestAnimationFrame(() => {
+      transformFrameRef.current = null;
+      const pending = pendingTransformRef.current;
+      pendingTransformRef.current = null;
+      if (pending !== null) setTransform(pending);
+    });
+  }, []);
+
+  useEffect(() => () => {
+    if (transformFrameRef.current !== null) {
+      window.cancelAnimationFrame(transformFrameRef.current);
+    }
+    pendingTransformRef.current = null;
+  }, []);
   // Lệnh 023: cỡ chữ tên đo bằng phông thật; khi Be Vietnam Pro tải xong (iPhone
   // thường chậm hơn) thì tính lại để tên vừa khung, không bị dấu tích đè.
   const [fontEpoch, setFontEpoch] = useState(0);
@@ -446,7 +469,7 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
       dragStateRef.current.moved = true;
     }
     if (dragStateRef.current.noPan) return;
-    setTransform((prev) => ({
+    scheduleTransform((prev) => ({
       ...prev,
       x: dragStateRef.current.originX + dx,
       y: dragStateRef.current.originY + dy,
@@ -507,7 +530,7 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
       const midY = (t1.clientY + t2.clientY) / 2 - rect.top;
       const ratio = dist / pinchStateRef.current.initialDist;
       const nextScale = Math.min(2.2, Math.max(0.16, pinchStateRef.current.initialScale * ratio));
-      setTransform({
+      scheduleTransform({
         scale: nextScale,
         x: midX - pinchStateRef.current.midWorldX * nextScale,
         y: midY - pinchStateRef.current.midWorldY * nextScale,
@@ -520,7 +543,7 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
         dragStateRef.current.moved = true;
       }
       if (dragStateRef.current.noPan) return;
-      setTransform((prev) => ({
+      scheduleTransform((prev) => ({
         ...prev,
         x: dragStateRef.current.originX + dx,
         y: dragStateRef.current.originY + dy,
