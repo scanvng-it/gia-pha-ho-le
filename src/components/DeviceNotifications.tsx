@@ -18,6 +18,17 @@ type DeviceNotification = {
   read_at: string | null;
 };
 
+const DEVICE_KNOWN_IDS_PREFIX = 'gia_pha_device_notification_known_v1:';
+
+function readKnownDeviceIds(key: string): string[] | null {
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw === null) return null;
+    const value = JSON.parse(raw);
+    return Array.isArray(value) ? value.filter((x) => typeof x === 'string') : [];
+  } catch { return null; }
+}
+
 type Props = {
   members: Member[];
   onOpenMember: (member: Member) => void;
@@ -27,6 +38,7 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
   const [items, setItems] = useState<DeviceNotification[]>([]);
   const [open, setOpen] = useState(false);
   const knownIdsRef = useRef<Set<string> | null>(null);
+  const knownIdsStorageKey = DEVICE_KNOWN_IDS_PREFIX + deviceIdentity.id;
 
   const load = useCallback(async () => {
     if (!supabase) return;
@@ -39,13 +51,24 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
     if (!error && data) {
       const next = data as DeviceNotification[];
       const nextIds = new Set(next.map((item) => item.id));
-      if (knownIdsRef.current && Array.from(nextIds).some((id) => !knownIdsRef.current!.has(id))) {
+      let knownIds = knownIdsRef.current;
+      if (knownIds === null) {
+        const savedIds = readKnownDeviceIds(knownIdsStorageKey);
+        // First install establishes a baseline; later app resumes compare
+        // against the IDs persisted by the previous session.
+        knownIds = new Set(savedIds ?? nextIds);
+      }
+      if (Array.from(nextIds).some((id) => !knownIds!.has(id))) {
         playNotificationChime();
       }
-      knownIdsRef.current = nextIds;
+      const mergedIds = new Set([...knownIds, ...nextIds]);
+      knownIdsRef.current = mergedIds;
+      try {
+        localStorage.setItem(knownIdsStorageKey, JSON.stringify([...mergedIds].slice(-500)));
+      } catch { /* storage may be unavailable */ }
       setItems(next);
     }
-  }, []);
+  }, [knownIdsStorageKey]);
 
   useEffect(() => {
     if (!supabase) return;
@@ -54,10 +77,15 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
       if (document.visibilityState === 'visible') void load();
     }, 6000);
     const onFocus = () => void load();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void load();
+    };
     window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisible);
     return () => {
       window.clearInterval(timer);
       window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisible);
     };
   }, [load]);
 
