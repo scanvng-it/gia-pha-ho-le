@@ -700,39 +700,47 @@ export function useGenealogyStore() {
   // Admin queue safety refresh: realtime can occasionally miss an event or subscribe late.
   // Reconcile both queue sources from Supabase while the Admin app is visible.
   useEffect(() => {
-    if (role !== 'admin' || !isSupabaseConfigured || !supabase) return;
+    if ((role !== 'admin' && role !== 'member') || !isSupabaseConfigured || !supabase) return;
     const sb = supabase;
 
     let active = true;
     let inFlight = false;
-    const refreshAdminQueue = async () => {
+    const refreshSharedMediaAndQueue = async () => {
       if (!active || inFlight || document.visibilityState !== 'visible') return;
       inFlight = true;
       try {
+        const requestsPromise = role === 'admin'
+          ? sb.from('pending_requests').select('*').order('ts', { ascending: true }).limit(2000)
+          : Promise.resolve(null);
         const [requestsRes, mediaRes] = await Promise.all([
-          sb.from('pending_requests').select('*').order('ts', { ascending: true }).limit(2000),
+          requestsPromise,
           sb.from('member_media').select('*').order('created_at', { ascending: true }).limit(5000),
         ]);
         if (!active) return;
-        if (!requestsRes.error && requestsRes.data) {
+        if (role === 'admin' && requestsRes && !requestsRes.error && requestsRes.data) {
           setRequests((requestsRes.data as PendingRequest[]).map(normalizePendingRequest));
         }
+        // Member devices also reconcile photo rows after returning from sleep,
+        // so an approved/deferred delete cannot remain visually stuck as pending.
         if (!mediaRes.error && mediaRes.data) {
           const refreshedMedia = await resolveMediaUrls(mediaRes.data.map(normalizeMediaRow));
           if (active) setMedia(refreshedMedia);
         }
       } catch (error) {
-        console.warn('Admin queue refresh failed:', error);
+        console.warn('Shared media/queue refresh failed:', error);
       } finally {
         inFlight = false;
       }
     };
 
-    void refreshAdminQueue();
-    const timer = window.setInterval(() => void refreshAdminQueue(), 5000);
-    const onFocus = () => void refreshAdminQueue();
+    void refreshSharedMediaAndQueue();
+    const timer = window.setInterval(
+      () => void refreshSharedMediaAndQueue(),
+      role === 'admin' ? 5000 : 15000,
+    );
+    const onFocus = () => void refreshSharedMediaAndQueue();
     const onVisible = () => {
-      if (document.visibilityState === 'visible') void refreshAdminQueue();
+      if (document.visibilityState === 'visible') void refreshSharedMediaAndQueue();
     };
     window.addEventListener('focus', onFocus);
     document.addEventListener('visibilitychange', onVisible);
