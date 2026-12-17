@@ -1,31 +1,9 @@
 let audioContext: AudioContext | null = null;
 let unlockInstalled = false;
+let pendingChime = false;
 
-function unlockAudio() {
-  if (typeof window === 'undefined' || !window.AudioContext) return;
-  try {
-    audioContext ??= new window.AudioContext();
-    if (audioContext.state === 'suspended') void audioContext.resume();
-  } catch {
-    // Audio may be unavailable or blocked by the browser.
-  }
-}
-
-function installAudioUnlock() {
-  if (unlockInstalled || typeof window === 'undefined') return;
-  unlockInstalled = true;
-  const unlock = () => unlockAudio();
-  window.addEventListener('pointerdown', unlock, { passive: true });
-  window.addEventListener('touchstart', unlock, { passive: true });
-  window.addEventListener('keydown', unlock);
-}
-
-installAudioUnlock();
-
-export function playNotificationChime() {
-  installAudioUnlock();
+function playChimeNow() {
   if (!audioContext || audioContext.state !== 'running') return;
-
   try {
     const now = audioContext.currentTime;
     const notes = [
@@ -50,4 +28,45 @@ export function playNotificationChime() {
   } catch {
     // Never let an unavailable sound interrupt notifications.
   }
+}
+
+function unlockAudio() {
+  if (typeof window === 'undefined' || !window.AudioContext) return;
+  try {
+    audioContext ??= new window.AudioContext();
+    if (audioContext.state === 'suspended') {
+      void audioContext.resume().then(() => {
+        if (pendingChime && audioContext?.state === 'running') {
+          pendingChime = false;
+          playChimeNow();
+        }
+      }).catch(() => {
+        // Keep the pending chime; the next user gesture can unlock audio.
+      });
+    } else if (pendingChime && audioContext.state === 'running') {
+      pendingChime = false;
+      playChimeNow();
+    }
+  } catch {
+    // Audio may be unavailable or blocked by the browser.
+  }
+}
+
+function installAudioUnlock() {
+  if (unlockInstalled || typeof window === 'undefined') return;
+  unlockInstalled = true;
+  const unlock = () => unlockAudio();
+  window.addEventListener('pointerdown', unlock, { passive: true });
+  window.addEventListener('touchstart', unlock, { passive: true });
+  window.addEventListener('keydown', unlock);
+  window.addEventListener('focus', unlock);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') unlockAudio();
+  });
+}
+
+export function playNotificationChime() {
+  installAudioUnlock();
+  pendingChime = true;
+  unlockAudio();
 }
