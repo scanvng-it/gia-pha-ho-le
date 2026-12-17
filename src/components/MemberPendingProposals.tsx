@@ -39,6 +39,9 @@ export function MemberPendingProposals({ requests, media, members }: Props) {
     });
   }, [requests, media]);
 
+  // Không có gì cần Admin duyệt thì ẩn toàn bộ thanh, không chiếm chỗ trên cây.
+  if (pending.length === 0) return null;
+
   return (
     <section className="shrink-0 border-b border-amber-200 bg-amber-50/95 px-3 py-2 sm:px-5">
       <button
@@ -62,11 +65,7 @@ export function MemberPendingProposals({ requests, media, members }: Props) {
 
       {expanded && (
         <div className="mt-2 max-h-64 space-y-2 overflow-y-auto rounded-xl border border-amber-200 bg-white p-2">
-          {pending.length === 0 ? (
-            <p className="px-2 py-3 text-center text-xs text-stone-500">
-              Bạn hiện không có đề xuất nào đang chờ Admin duyệt.
-            </p>
-          ) : pending.map((entry) => {
+          {pending.map((entry) => {
             if (entry.kind === 'photo') {
               const member = members.find((candidate) => candidate.id === entry.item.member_id);
               return (
