@@ -13,6 +13,16 @@ type AdminNotice = {
 
 const STORAGE_KEY = 'gia_pha_admin_notice_seen_v1';
 const NOTICES_KEY = 'gia_pha_admin_notice_items_v1';
+const KNOWN_QUEUE_IDS_KEY = 'gia_pha_admin_known_queue_ids_v1';
+
+function readKnownQueueIds(): string[] | null {
+  try {
+    const raw = localStorage.getItem(KNOWN_QUEUE_IDS_KEY);
+    if (raw === null) return null;
+    const value = JSON.parse(raw);
+    return Array.isArray(value) ? value.filter((x) => typeof x === 'string') : [];
+  } catch { return null; }
+}
 
 function readNotices(): AdminNotice[] {
   try {
@@ -80,10 +90,27 @@ export function AdminProposalNotifications({
     }
 
     const nextIds = new Set(next.map((notice) => notice.id));
-    if (knownIdsRef.current && Array.from(nextIds).some((id) => !knownIdsRef.current!.has(id))) {
+    let knownIds = knownIdsRef.current;
+    if (knownIds === null) {
+      const savedIds = readKnownQueueIds();
+      if (savedIds !== null) {
+        knownIds = new Set(savedIds);
+      } else {
+        // Upgrade path: reuse the previous unread-notice list as a baseline.
+        // On a truly fresh install, record the current queue without ringing.
+        const previousNoticeIds = readNotices().map((notice) => notice.id);
+        knownIds = new Set(previousNoticeIds.length ? previousNoticeIds : nextIds);
+      }
+    }
+    if (Array.from(nextIds).some((id) => !knownIds!.has(id))) {
       playNotificationChime();
     }
-    knownIdsRef.current = nextIds;
+    // Keep historical IDs too: a delayed/stale response must not ring again.
+    const mergedIds = new Set([...knownIds, ...nextIds]);
+    knownIdsRef.current = mergedIds;
+    try {
+      localStorage.setItem(KNOWN_QUEUE_IDS_KEY, JSON.stringify([...mergedIds].slice(-1500)));
+    } catch { /* storage may be unavailable */ }
 
     setNotices((previous) => {
       const merged = new Map<string, AdminNotice>();
