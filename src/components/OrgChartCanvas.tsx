@@ -502,7 +502,8 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
         midWorldY: (midY - transform.y) / transform.scale,
       };
     } else if (e.touches.length === 1) {
-      const noPan = Boolean((e.target as HTMLElement).closest('[data-no-pan="true"]'));
+      // Allow panning to start on person cards. A stationary touch still
+      // selects the person; touchmove marks it as a drag after the threshold.
       pinchStateRef.current.active = false;
       const t = e.touches[0];
       dragStateRef.current = {
@@ -512,7 +513,7 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
         originX: transform.x,
         originY: transform.y,
         moved: false,
-        noPan,
+        noPan: false,
       };
     }
   };
@@ -542,7 +543,8 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
       if (Math.abs(dx) > 10 || Math.abs(dy) > 10) {
         dragStateRef.current.moved = true;
       }
-      if (dragStateRef.current.noPan) return;
+      // Person-card areas are pannable on touch; taps remain clicks because
+      // handleTouchEnd checks whether the movement threshold was crossed.
       scheduleTransform((prev) => ({
         ...prev,
         x: dragStateRef.current.originX + dx,
