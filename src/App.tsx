@@ -43,6 +43,7 @@ import { OrgChartCanvas } from './components/OrgChartCanvas';
 import { PrintModal } from './components/PrintModal';
 import { ProposalModal } from './components/ProposalModal';
 import { DeviceNotifications } from './components/DeviceNotifications';
+import { MemberPendingProposals } from './components/MemberPendingProposals';
 import { AdminProposalNotifications } from './components/AdminProposalNotifications';
 import { GuideModal, guideSeen, markGuideSeen } from './components/HuongDan';
 import { StatisticsModal } from './components/StatisticsModal';
@@ -1200,6 +1201,14 @@ export function App() {
             </button>
           </div>
         </div>
+      )}
+
+      {store.role === 'member' && (
+        <MemberPendingProposals
+          requests={store.pendingOnly}
+          media={store.media}
+          members={store.members}
+        />
       )}
 
       {/* Main Content Area */}
