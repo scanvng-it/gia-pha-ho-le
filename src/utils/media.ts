@@ -1,4 +1,4 @@
-import { supabase } from '../lib/supabase';
+import { deviceIdentity, supabase } from '../lib/supabase';
 
 /**
  * Bản Nâng cấp: nén ảnh phía trình duyệt + tải file lên Supabase Storage
@@ -108,6 +108,19 @@ export async function uploadMediaFile(
     );
   }
   // Bucket riêng tư: lưu đường dẫn file vào DB, hiển thị bằng link ký.
+  return path;
+}
+
+/** Thành viên chỉ tải ghi âm vào thư mục đề xuất riêng của đúng thiết bị gửi. */
+export async function uploadStoryProposalAudio(memberId: string, blob: Blob): Promise<string> {
+  if (!supabase) throw new Error('Chưa nối Supabase nên chưa tải được file ghi âm.');
+  const ext = extForBlob(blob, 'webm');
+  const fileName = `audio-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  const path = `story-proposals/${deviceIdentity.id}/${memberId}/${fileName}`;
+  const { error } = await supabase.storage.from(MEDIA_BUCKET).upload(path, blob, {
+    contentType: blob.type || 'audio/webm', cacheControl: '31536000', upsert: false,
+  });
+  if (error) throw new Error(`Không tải được ghi âm đề xuất: ${error.message}`);
   return path;
 }
 
