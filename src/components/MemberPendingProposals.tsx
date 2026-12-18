@@ -29,7 +29,7 @@ export function MemberPendingProposals({ requests, media, members, onOpenMember,
   const [expanded, setExpanded] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const runCancel = async (id: string, label: string, action: () => Promise<void>) => {
-    if (!window.confirm(`Ông/bà có chắc muốn hủy đề xuất này?\\n\\n${label}\\n\\nẢnh hoặc hồ sơ hiện tại sẽ không bị xóa.`)) return;
+    if (!window.confirm(`Ông/bà có chắc muốn hủy đề xuất này?\\n\\n${label}\\n\\nNội dung hiện tại sẽ không bị thay đổi.`)) return;
     setBusyId(id);
     try { await action(); } catch (error) { window.alert(error instanceof Error ? error.message : 'Không hủy được đề xuất.'); }
     finally { setBusyId(null); }
