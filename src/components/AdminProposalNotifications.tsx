@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Bell, ClipboardList, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { playNotificationChime } from '../utils/notificationSound';
-import type { Member, MemberMedia, PendingRequest } from '../types/genealogy';
+import type { Member, MemberMedia, MemberStoryProposal, PendingRequest } from '../types/genealogy';
 
 type AdminNotice = {
   id: string;
@@ -65,9 +65,10 @@ export function AdminProposalNotifications({
   const load = useCallback(async () => {
     if (!supabase) return;
     const sequence = ++loadSequenceRef.current;
-    const [requestsRes, mediaRes] = await Promise.all([
+    const [requestsRes, mediaRes, storiesRes] = await Promise.all([
       supabase.from('pending_requests').select('req_id,target_id,type,by,ts,status,changes').eq('status', 'PENDING').order('ts', { ascending: false }).limit(100),
       supabase.from('member_media').select('id,member_id,xoa_de_xuat_boi,xoa_de_xuat_luc').not('xoa_de_xuat_boi', 'is', null).neq('xoa_de_xuat_boi', '').limit(100),
+      supabase.from('member_story_proposals').select('id,member_id,action,requester_name,created_at,status').eq('status', 'PENDING').order('created_at', { ascending: false }).limit(100),
     ]);
     // Ignore an older response that completed after a newer refresh.
     if (sequence !== loadSequenceRef.current) return;
@@ -107,6 +108,18 @@ export function AdminProposalNotifications({
           title: 'Có đề xuất xóa ảnh cần duyệt',
           detail: (member?.ho_ten || 'Hồ sơ thành viên') + (media.xoa_de_xuat_boi ? ' · Người gửi: ' + media.xoa_de_xuat_boi : ''),
           createdAt: submittedAt,
+        });
+      }
+    }
+
+    if (!storiesRes.error && storiesRes.data) {
+      for (const proposal of storiesRes.data as Pick<MemberStoryProposal, 'id' | 'member_id' | 'action' | 'requester_name' | 'created_at'>[]) {
+        const member = members.find((m) => m.id === proposal.member_id);
+        next.push({
+          id: 'story-proposal:' + proposal.id,
+          title: proposal.action === 'add' ? 'Đề xuất thêm ký ức cần duyệt' : proposal.action === 'update' ? 'Đề xuất sửa ký ức cần duyệt' : 'Đề xuất xóa ký ức cần duyệt',
+          detail: (member?.ho_ten || 'Hồ sơ thành viên') + ' · Người gửi: ' + proposal.requester_name,
+          createdAt: new Date(proposal.created_at).getTime() || Date.now(),
         });
       }
     }
