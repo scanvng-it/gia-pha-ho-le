@@ -376,7 +376,9 @@ function StorySection({
   const ownProposals = storyProposals.filter((p) => p.member_id === member.id);
   const submit = async (params: { action: 'add' | 'update' | 'delete'; storyId?: string; title?: string; content?: string; audioBlob?: Blob | null; audioUrl?: string }) => {
     if (!onSubmitStoryProposal) throw new Error('Chức năng gửi đề xuất chưa sẵn sàng.');
-    await onSubmitStoryProposal({ memberId: member.id, ...params, requesterName });
+    const name = requesterName.trim() || (window.prompt('Nhập họ tên người gửi đề xuất ký ức:') ?? '').trim();
+    if (!name) throw new Error('Cần nhập tên người gửi để ghi nhật ký.');
+    await onSubmitStoryProposal({ memberId: member.id, ...params, requesterName: name });
   };
   return (
     <section>
