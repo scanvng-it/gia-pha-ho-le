@@ -3266,8 +3266,18 @@ export function useGenealogyStore() {
 
   const cancelStoryProposal = useCallback(async (proposalId: string) => {
     if (!supabase || role !== 'member') throw new Error('Không đủ quyền hủy đề xuất.');
+    const { data: proposal } = await supabase.from('member_story_proposals').select('*').eq('id', proposalId).maybeSingle();
     const { error } = await supabase.rpc('cancel_member_story_proposal', { p_proposal_id: proposalId });
     if (error) throw new Error(`Không hủy được đề xuất: ${error.message}`);
+    if (proposal?.audio_url) {
+      let currentAudio = '';
+      if (proposal.story_id) {
+        const { data: story } = await supabase.from('member_stories').select('audio_url').eq('id', proposal.story_id).maybeSingle();
+        currentAudio = storagePathFromUrl(story?.audio_url ?? '') ?? '';
+      }
+      const proposedAudio = storagePathFromUrl(proposal.audio_url) ?? proposal.audio_url;
+      if (proposedAudio && proposedAudio !== currentAudio) await deleteMediaFile(proposedAudio);
+    }
     await refreshStoryProposals();
     showToast('Đã hủy đề xuất ký ức.', 'info');
   }, [role, refreshStoryProposals, showToast]);
@@ -3276,10 +3286,22 @@ export function useGenealogyStore() {
     if (!supabase || role !== 'admin') throw new Error('Chỉ Admin mới được duyệt đề xuất ký ức.');
     const reviewer = editorName.trim();
     if (!reviewer) throw new Error('Admin cần nhập tên trong mục “Bạn là ai?” trước khi duyệt để ghi nhật ký chính xác.');
+    const { data: proposal } = await supabase.from('member_story_proposals').select('*').eq('id', proposalId).maybeSingle();
+    let previousAudio = '';
+    if (proposal?.story_id) {
+      const { data: previousStory } = await supabase.from('member_stories').select('audio_url').eq('id', proposal.story_id).maybeSingle();
+      previousAudio = storagePathFromUrl(previousStory?.audio_url ?? '') ?? '';
+    }
     const { error } = await supabase.rpc('review_member_story_proposal', {
       p_proposal_id: proposalId, p_approve: approve, p_reviewed_by: reviewer, p_review_note: note.trim(),
     });
     if (error) throw new Error(`Không xử lý được đề xuất ký ức: ${error.message}`);
+    const proposedAudio = storagePathFromUrl(proposal?.audio_url ?? '') ?? '';
+    if (proposal && previousAudio && ((approve && proposal.action === 'delete') || (approve && proposal.action === 'update' && previousAudio !== proposedAudio))) {
+      await deleteMediaFile(previousAudio);
+    } else if (proposal && !approve && proposedAudio && proposedAudio !== previousAudio) {
+      await deleteMediaFile(proposedAudio);
+    }
     await refreshStoryProposals();
     const { data } = await supabase.from('member_stories').select('*').order('created_at', { ascending: true }).limit(5000);
     if (data) setStories(await Promise.all(data.map(normalizeStoryRow).map(async (r) => ({ ...r, audio_url: r.audio_url ? await signedMediaUrl(r.audio_url) : r.audio_url }))));
