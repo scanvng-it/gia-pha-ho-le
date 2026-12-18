@@ -3284,8 +3284,12 @@ export function useGenealogyStore() {
 
   const reviewStoryProposal = useCallback(async (proposalId: string, approve: boolean, note: string) => {
     if (!supabase || role !== 'admin') throw new Error('Chỉ Admin mới được duyệt đề xuất ký ức.');
-    const reviewer = editorName.trim();
-    if (!reviewer) throw new Error('Admin cần nhập tên trong mục “Bạn là ai?” trước khi duyệt để ghi nhật ký chính xác.');
+    let reviewer = editorName.trim();
+    if (!reviewer) {
+      reviewer = (window.prompt('Nhập họ tên Admin đang duyệt đề xuất ký ức:') ?? '').trim();
+      if (!reviewer) throw new Error('Cần nhập tên Admin để ghi nhật ký chính xác.');
+      setEditorName(reviewer);
+    }
     const { data: proposal } = await supabase.from('member_story_proposals').select('*').eq('id', proposalId).maybeSingle();
     let previousAudio = '';
     if (proposal?.story_id) {
@@ -3306,7 +3310,7 @@ export function useGenealogyStore() {
     const { data } = await supabase.from('member_stories').select('*').order('created_at', { ascending: true }).limit(5000);
     if (data) setStories(await Promise.all(data.map(normalizeStoryRow).map(async (r) => ({ ...r, audio_url: r.audio_url ? await signedMediaUrl(r.audio_url) : r.audio_url }))));
     showToast(approve ? 'Đã duyệt đề xuất ký ức.' : 'Đã từ chối đề xuất ký ức.', 'success');
-  }, [role, editorName, refreshStoryProposals, showToast]);
+  }, [role, editorName, setEditorName, refreshStoryProposals, showToast]);
 
   useEffect(() => {
     if (!supabase || !storiesAvailable || (role !== 'admin' && role !== 'member')) return;
