@@ -45,6 +45,7 @@ import { ProposalModal } from './components/ProposalModal';
 import { DeviceNotifications } from './components/DeviceNotifications';
 import { MemberPendingProposals } from './components/MemberPendingProposals';
 import { AdminProposalNotifications } from './components/AdminProposalNotifications';
+import { StoryProposalAdminQueue } from './components/StoryProposalAdminQueue';
 import { GuideModal, guideSeen, markGuideSeen } from './components/HuongDan';
 import { StatisticsModal } from './components/StatisticsModal';
 import { ConfirmationPage } from './components/ConfirmationPage';
