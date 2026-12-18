@@ -112,20 +112,25 @@ export function MemberPendingProposals({ requests, media, members, onOpenMember,
               : undefined;
             const fatherId = String(request.changes?.id_bo?.new || '').trim();
             const motherId = String(request.changes?.id_me?.new || '').trim();
+            const husbandId = String(request.changes?.id_chong?.new || '').trim();
             const father = fatherId ? members.find((candidate) => candidate.id === fatherId) : undefined;
             const mother = motherId ? members.find((candidate) => candidate.id === motherId) : undefined;
+            const husband = husbandId ? members.find((candidate) => candidate.id === husbandId) : undefined;
             const isChildProposal = createsMember && Boolean(fatherId || motherId);
-            const relationText = [
-              father ? father.ho_ten + ' (bố)' : '',
-              mother ? mother.ho_ten + ' (mẹ)' : '',
-            ].filter(Boolean).join(' · ');
+            const isWifeProposal = createsMember && !isChildProposal && Boolean(husbandId);
+            const relationText = isWifeProposal
+              ? (husband ? husband.ho_ten + ' (chồng)' : 'Chưa xác định được họ tên chồng')
+              : [
+                  father ? father.ho_ten + ' (bố)' : '',
+                  mother ? mother.ho_ten + ' (mẹ)' : '',
+                ].filter(Boolean).join(' · ');
             return (
               <article key={'request-' + request.req_id} className="rounded-lg border border-stone-100 bg-stone-50 p-2.5">
                 <p className="flex items-center gap-1.5 text-xs font-bold text-stone-900">
                   <FileText className="h-3.5 w-3.5 text-amber-700" />
-                  {isChildProposal ? 'Đề xuất thêm con' : createsMember ? 'Đề xuất thêm người' : 'Đề xuất cập nhật'} · {member?.ho_ten || (createsMember ? displayValue(request.changes?.ho_ten?.new) : 'Hồ sơ thành viên')}
+                  {isChildProposal ? 'Đề xuất thêm con' : isWifeProposal ? 'Đề xuất thêm vợ' : createsMember ? 'Đề xuất thêm người' : 'Đề xuất cập nhật'} · {member?.ho_ten || (createsMember ? displayValue(request.changes?.ho_ten?.new) : 'Hồ sơ thành viên')}
                 </p>
-                {isChildProposal && <p className="mt-1 text-[11px] text-stone-600">Quan hệ với: {relationText || 'Chưa xác định được họ tên bố/mẹ'}</p>}
+                {(isChildProposal || isWifeProposal) && <p className="mt-1 text-[11px] text-stone-600">Quan hệ với: {relationText || 'Chưa xác định được họ tên bố/mẹ'}</p>}
                 <div className="mt-1 space-y-1">
                   {changes.slice(0, 4).map(([key, delta]) => (
                     <p key={key} className="text-[11px] leading-relaxed text-stone-600">
