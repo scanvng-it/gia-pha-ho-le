@@ -847,7 +847,7 @@ export function App() {
                   queueOpen={approvalModalOpen && approvalInitialTab === 'PENDING'}
                   onOpenQueue={() => { setApprovalInitialTab('PENDING'); setApprovalModalOpen(true); }}
                 />
-                <StoryProposalAdminQueue proposals={store.storyProposals} members={store.members} onReview={store.reviewStoryProposal} onOpenMember={(m) => jumpAndFocusMember(m, true)} />
+                <StoryProposalAdminQueue proposals={store.storyProposals} members={store.members} stories={store.stories} onReview={store.reviewStoryProposal} onOpenMember={(m) => jumpAndFocusMember(m, true)} />
 
                 {/* 16/12/2026 anh Hán: nút riêng mở thẳng Đổi mật khẩu cả hai */}
                 <button
