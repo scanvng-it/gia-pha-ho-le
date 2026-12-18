@@ -398,6 +398,10 @@ export function MemberDetailDrawer({
                 onXoaAnh={onXoaAnh}
                 onSaveStory={onSaveStory}
                 onDeleteStory={onDeleteStory}
+                storyProposals={storyProposals}
+                requesterName={editorName}
+                onSubmitStoryProposal={onSubmitStoryProposal}
+                onCancelStoryProposal={onCancelStoryProposal}
                 showToast={showToast}
               />
             )}
