@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { ChevronDown, ChevronUp, Clock3, FileImage, FileText, Eye, XCircle } from 'lucide-react';
+import { BookOpen, ChevronDown, ChevronUp, Clock3, FileImage, FileText, Eye, XCircle } from 'lucide-react';
 import { deviceIdentity } from '../lib/supabase';
-import type { CsvColumnKey, Member, MemberMedia, PendingRequest } from '../types/genealogy';
+import type { CsvColumnKey, Member, MemberMedia, MemberStoryProposal, PendingRequest } from '../types/genealogy';
 import { FIELD_LABELS } from '../types/genealogy';
 
 type Props = {
@@ -11,6 +11,8 @@ type Props = {
   onOpenMember: (member: Member) => void;
   onCancelRequest: (request: PendingRequest) => Promise<void>;
   onCancelPhoto: (item: MemberMedia) => Promise<void>;
+  storyProposals?: MemberStoryProposal[];
+  onCancelStory?: (proposalId: string) => Promise<void>;
 };
 
 function displayValue(value: string | number | null | undefined): string {
@@ -23,7 +25,7 @@ function displayTime(value: number | string | null | undefined): string {
   return Number.isNaN(date.getTime()) ? '' : date.toLocaleString('vi-VN');
 }
 
-export function MemberPendingProposals({ requests, media, members, onOpenMember, onCancelRequest, onCancelPhoto }: Props) {
+export function MemberPendingProposals({ requests, media, members, onOpenMember, onCancelRequest, onCancelPhoto, storyProposals = [], onCancelStory }: Props) {
   const [expanded, setExpanded] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const runCancel = async (id: string, label: string, action: () => Promise<void>) => {
@@ -42,12 +44,15 @@ export function MemberPendingProposals({ requests, media, members, onOpenMember,
         item.xoa_de_xuat_device_id === deviceIdentity.id
       )
       .map((item) => ({ kind: 'photo' as const, item }));
-    return [...ownRequests, ...ownPhotoRequests].sort((a, b) => {
-      const at = a.kind === 'request' ? Number(a.request.ts) : Date.parse(a.item.xoa_de_xuat_luc || '');
-      const bt = b.kind === 'request' ? Number(b.request.ts) : Date.parse(b.item.xoa_de_xuat_luc || '');
+    const ownStoryRequests = storyProposals
+      .filter((proposal) => proposal.status === 'PENDING' && proposal.device_id === deviceIdentity.id)
+      .map((proposal) => ({ kind: 'story' as const, proposal }));
+    return [...ownRequests, ...ownPhotoRequests, ...ownStoryRequests].sort((a, b) => {
+      const at = a.kind === 'request' ? Number(a.request.ts) : a.kind === 'photo' ? Date.parse(a.item.xoa_de_xuat_luc || '') : Date.parse(a.proposal.created_at || '');
+      const bt = b.kind === 'request' ? Number(b.request.ts) : b.kind === 'photo' ? Date.parse(b.item.xoa_de_xuat_luc || '') : Date.parse(b.proposal.created_at || '');
       return (Number.isFinite(bt) ? bt : 0) - (Number.isFinite(at) ? at : 0);
     });
-  }, [requests, media]);
+  }, [requests, media, storyProposals]);
 
   // Không có gì cần Admin duyệt thì ẩn toàn bộ thanh, không chiếm chỗ trên cây.
   if (pending.length === 0) return null;
@@ -89,6 +94,23 @@ export function MemberPendingProposals({ requests, media, members, onOpenMember,
                   <div className="mt-2 flex flex-wrap gap-2">
                     {member && <button type="button" onClick={() => onOpenMember(member)} className="inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-[11px] font-bold text-sky-800"><Eye className="h-3.5 w-3.5" /> Xem hồ sơ</button>}
                     <button type="button" disabled={busyId === 'photo-' + entry.item.id} onClick={() => runCancel('photo-' + entry.item.id, member?.ho_ten || 'Đề xuất xóa ảnh', () => onCancelPhoto(entry.item))} className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] font-bold text-rose-700 disabled:opacity-50"><XCircle className="h-3.5 w-3.5" /> {busyId === 'photo-' + entry.item.id ? 'Đang hủy…' : 'Hủy đề xuất'}</button>
+                  </div>
+                </article>
+              );
+            }
+            if (entry.kind === 'story') {
+              const proposal = entry.proposal;
+              const member = members.find((candidate) => candidate.id === proposal.member_id);
+              const actionLabel = proposal.action === 'add' ? 'Đề xuất thêm ký ức' : proposal.action === 'update' ? 'Đề xuất sửa ký ức' : 'Đề xuất xóa ký ức';
+              return (
+                <article key={'story-' + proposal.id} className="rounded-lg border border-stone-100 bg-stone-50 p-2.5">
+                  <p className="flex items-center gap-1.5 text-xs font-bold text-stone-900"><BookOpen className="h-3.5 w-3.5 text-amber-700" />{actionLabel} · {member?.ho_ten || 'Hồ sơ thành viên'}</p>
+                  {proposal.title && <p className="mt-1 text-xs font-semibold">{proposal.title}</p>}
+                  {proposal.content && <p className="mt-1 whitespace-pre-wrap text-[11px] text-stone-600">{proposal.content}</p>}
+                  <p className="mt-1 text-[10px] text-stone-400">{displayTime(proposal.created_at)} · Người gửi: {proposal.requester_name}</p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {member && <button type="button" onClick={() => onOpenMember(member)} className="inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-[11px] font-bold text-sky-800"><Eye className="h-3.5 w-3.5" /> Xem hồ sơ</button>}
+                    {onCancelStory && <button type="button" disabled={busyId === 'story-' + proposal.id} onClick={() => runCancel('story-' + proposal.id, member?.ho_ten || 'Đề xuất ký ức', () => onCancelStory(proposal.id))} className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] font-bold text-rose-700 disabled:opacity-50"><XCircle className="h-3.5 w-3.5" /> {busyId === 'story-' + proposal.id ? 'Đang hủy…' : 'Hủy đề xuất'}</button>}
                   </div>
                 </article>
               );
