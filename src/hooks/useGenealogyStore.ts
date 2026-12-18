@@ -44,7 +44,7 @@ import {
 } from '../utils/genealogyRules';
 import { motherConfirmRows } from '../utils/motherProposal';
 import type { SelectedWritePlan } from '../utils/diffCompare';
-import { compressGravePhoto, compressImage, deleteMediaFile, resolveMediaUrls, signedMediaUrl, uploadMediaFile } from '../utils/media';
+import { compressGravePhoto, compressImage, deleteMediaFile, resolveMediaUrls, signedMediaUrl, storagePathFromUrl, uploadMediaFile } from '../utils/media';
 import { newPasswordProblem, type DoiMatKhauTarget } from '../utils/matKhau';
 import { CHO_XOA_THONG_BAO, graveRealCount, graveSlotLabel, graveSlotProblem, isChoXoa, slotFromCaption, SERVER_MAX_GRAVE_ROWS, upsertMediaById } from '../utils/moPhan';
 import {
@@ -3243,7 +3243,7 @@ export function useGenealogyStore() {
     if (role !== 'member') throw new Error('Chỉ Thành viên mới được gửi đề xuất ký ức.');
     if (!supabase || !storiesAvailable) throw new Error('Ký ức & lời kể chưa được kích hoạt.');
     if (!params.requesterName.trim()) throw new Error('Vui lòng nhập tên người đề xuất.');
-    let audioUrl = params.audioUrl ?? '';
+    let audioUrl = params.audioUrl ? (storagePathFromUrl(params.audioUrl) ?? params.audioUrl) : '';
     if (params.audioBlob) audioUrl = await uploadMediaFile(params.memberId, 'audio', params.audioBlob);
     const { error } = await supabase.rpc('submit_member_story_proposal', {
       p_member_id: params.memberId, p_action: params.action, p_story_id: params.storyId ?? null,
