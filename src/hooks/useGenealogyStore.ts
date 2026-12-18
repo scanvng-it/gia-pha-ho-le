@@ -584,7 +584,11 @@ export function useGenealogyStore() {
           setStoriesAvailable(true);
         }
         const proposalsRes = await supabase.from('member_story_proposals').select('*').order('created_at', { ascending: false }).limit(1000);
-        if (!cancelled && !proposalsRes.error && proposalsRes.data) setStoryProposals(proposalsRes.data as MemberStoryProposal[]);
+        if (!cancelled && !proposalsRes.error && proposalsRes.data) {
+          setStoryProposals(await Promise.all((proposalsRes.data as MemberStoryProposal[]).map(async (p) => ({
+            ...p, audio_url: p.audio_url ? await signedMediaUrl(p.audio_url) : p.audio_url,
+          }))));
+        }
         // Chỉ đăng ký realtime cho bảng đã tồn tại, trên kênh riêng để lỗi của
         // kênh nâng cấp không làm kênh chính báo "mất kết nối".
         if (
@@ -3233,7 +3237,9 @@ export function useGenealogyStore() {
     if (!supabase || !isSupabaseConfigured) return;
     const { data, error } = await supabase.from('member_story_proposals').select('*').order('created_at', { ascending: false }).limit(1000);
     if (error) throw new Error(`Không tải được đề xuất ký ức: ${error.message}`);
-    setStoryProposals((data ?? []) as MemberStoryProposal[]);
+    setStoryProposals(await Promise.all(((data ?? []) as MemberStoryProposal[]).map(async (p) => ({
+      ...p, audio_url: p.audio_url ? await signedMediaUrl(p.audio_url) : p.audio_url,
+    }))));
   }, []);
 
   const submitStoryProposal = useCallback(async (params: {
