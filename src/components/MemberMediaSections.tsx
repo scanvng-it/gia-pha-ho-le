@@ -46,7 +46,7 @@ interface Props {
 
 /**
  * Bản Nâng cấp trong bảng chi tiết: ảnh đại diện, kho ảnh tư liệu,
- * ký ức & lời kể kèm ghi âm. Thành viên tải/đổi ảnh đại diện trực tiếp; kho ảnh/ký ức Admin mới tải/sửa/xóa.
+ * ký ức & lời kể kèm ghi âm. Thành viên có thể gửi đề xuất thêm/sửa/xóa ký ức; Admin duyệt và ghi trực tiếp.
  * Bảng chưa tồn tại trên Supabase (chưa chạy migration) thì mục tương ứng
  * ẩn đi; Admin thấy một dòng nhắc kích hoạt.
  */
