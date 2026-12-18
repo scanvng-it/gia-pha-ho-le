@@ -289,6 +289,15 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
                 pendingList.map((req, index) => {
                   const target = byId.get(req.target_id);
                   const isCreateNew = req.changes._action?.new === 'CREATE_MEMBER';
+                  const fatherId = String(req.changes.id_bo?.new ?? '').trim();
+                  const motherId = String(req.changes.id_me?.new ?? '').trim();
+                  const father = fatherId ? byId.get(fatherId) : undefined;
+                  const mother = motherId ? byId.get(motherId) : undefined;
+                  const isChildProposal = isCreateNew && Boolean(fatherId || motherId);
+                  const relationText = [
+                    father ? father.ho_ten + ' (bố)' : '',
+                    mother ? mother.ho_ten + ' (mẹ)' : '',
+                  ].filter(Boolean).join(' · ');
                   const targetMissing = !isCreateNew && !target;
                   const firstReqIdForTarget = firstPendingIdByTarget.get(req.target_id);
                   const isLockedByEarlierSameTarget =
@@ -343,9 +352,9 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
                             <span className="font-bold text-stone-900 text-sm">
                               {isCreateNew ? (
                                 <>
-                                  <span className="text-emerald-800">Người được thêm: </span>
+                                  <span className="text-emerald-800">{isChildProposal ? 'Đề xuất thêm con · ' : 'Người được thêm: '}</span>
                                   <span>{req.changes.ho_ten?.new || 'Người mới'}</span>
-                                  <span className="ml-1 text-[11px] font-medium text-stone-500">(chưa có hồ sơ)</span>
+                                  {!isChildProposal && <span className="ml-1 text-[11px] font-medium text-stone-500">(chưa có hồ sơ)</span>}
                                 </>
                               ) : targetMissing ? (
                                 <span className="text-rose-800">Không tìm thấy người được cập nhật: {req.target_id}</span>
@@ -364,6 +373,11 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
                               {REQUEST_TYPE_LABELS[req.type] || req.type}
                             </span>
                           </div>
+                          {isChildProposal && (
+                            <div className="mt-1 text-xs text-stone-600">
+                              Quan hệ với: {relationText || 'Chưa xác định được họ tên bố/mẹ'}
+                            </div>
+                          )}
                           <div className="text-stone-500 flex flex-wrap items-center gap-2">
                             <span>
                               Người đề xuất: <strong className="text-stone-800">{req.by || 'Chưa rõ'}</strong>
