@@ -291,13 +291,18 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
                   const isCreateNew = req.changes._action?.new === 'CREATE_MEMBER';
                   const fatherId = String(req.changes.id_bo?.new ?? '').trim();
                   const motherId = String(req.changes.id_me?.new ?? '').trim();
+                  const husbandId = String(req.changes.id_chong?.new ?? '').trim();
                   const father = fatherId ? byId.get(fatherId) : undefined;
                   const mother = motherId ? byId.get(motherId) : undefined;
+                  const husband = husbandId ? byId.get(husbandId) : undefined;
                   const isChildProposal = isCreateNew && Boolean(fatherId || motherId);
-                  const relationText = [
-                    father ? father.ho_ten + ' (bố)' : '',
-                    mother ? mother.ho_ten + ' (mẹ)' : '',
-                  ].filter(Boolean).join(' · ');
+                  const isWifeProposal = isCreateNew && !isChildProposal && Boolean(husbandId);
+                  const relationText = isWifeProposal
+                    ? (husband ? husband.ho_ten + ' (chồng)' : 'Chưa xác định được họ tên chồng')
+                    : [
+                        father ? father.ho_ten + ' (bố)' : '',
+                        mother ? mother.ho_ten + ' (mẹ)' : '',
+                      ].filter(Boolean).join(' · ');
                   const targetMissing = !isCreateNew && !target;
                   const firstReqIdForTarget = firstPendingIdByTarget.get(req.target_id);
                   const isLockedByEarlierSameTarget =
@@ -352,7 +357,7 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
                             <span className="font-bold text-stone-900 text-sm">
                               {isCreateNew ? (
                                 <>
-                                  <span className="text-emerald-800">{isChildProposal ? 'Đề xuất thêm con · ' : 'Người được thêm: '}</span>
+                                  <span className="text-emerald-800">{isChildProposal ? 'Đề xuất thêm con · ' : isWifeProposal ? 'Đề xuất thêm vợ · ' : 'Người được thêm: '}</span>
                                   <span>{req.changes.ho_ten?.new || 'Người mới'}</span>
                                   {!isChildProposal && <span className="ml-1 text-[11px] font-medium text-stone-500">(chưa có hồ sơ)</span>}
                                 </>
@@ -373,7 +378,7 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
                               {REQUEST_TYPE_LABELS[req.type] || req.type}
                             </span>
                           </div>
-                          {isChildProposal && (
+                          {(isChildProposal || isWifeProposal) && (
                             <div className="mt-1 text-xs text-stone-600">
                               Quan hệ với: {relationText || 'Chưa xác định được họ tên bố/mẹ'}
                             </div>
