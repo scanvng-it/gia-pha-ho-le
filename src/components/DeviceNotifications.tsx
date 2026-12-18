@@ -137,7 +137,10 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
     if (item.notification_type === 'PHOTO_DELETE') {
       return item.status === 'APPROVED' ? 'Đề xuất xóa ảnh đã được duyệt' : 'Admin đã quyết định giữ ảnh';
     }
-    if (item.notification_type === 'STORY_PROPOSAL') {\n      return item.status === 'APPROVED' ? 'Đề xuất ký ức đã được Admin duyệt' : 'Đề xuất ký ức đã bị Admin từ chối';\n    }\n    if (item.notification_type === 'CONFIRMATION') {
+    if (item.notification_type === 'STORY_PROPOSAL') {
+      return item.status === 'APPROVED' ? 'Đề xuất ký ức đã được Admin duyệt' : 'Đề xuất ký ức đã bị Admin từ chối';
+    }
+    if (item.notification_type === 'CONFIRMATION') {
       return item.status === 'APPROVED' ? 'Xác nhận cả họ đã được duyệt' : 'Admin đã gỡ xác nhận cả họ';
     }
     return item.status === 'APPROVED' ? 'Đề xuất của bạn đã được Admin chấp nhận' : 'Đề xuất của bạn chưa được Admin chấp nhận';
@@ -150,7 +153,10 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
     if (item.notification_type === 'PHOTO_DELETE' && item.status === 'APPROVED') {
       return 'Admin đã chấp nhận yêu cầu xóa ảnh.';
     }
-    if (item.notification_type === 'STORY_PROPOSAL') {\n      return item.status === 'APPROVED' ? 'Nội dung ký ức đã được cập nhật theo đề xuất.' : 'Nội dung ký ức chưa thay đổi. ' + (item.note || 'Admin đã từ chối đề xuất.');\n    }\n    if (item.notification_type === 'CONFIRMATION' && item.status === 'APPROVED') {
+    if (item.notification_type === 'STORY_PROPOSAL') {
+      return item.status === 'APPROVED' ? 'Nội dung ký ức đã được cập nhật theo đề xuất.' : 'Nội dung ký ức chưa thay đổi. ' + (item.note || 'Admin đã từ chối đề xuất.');
+    }
+    if (item.notification_type === 'CONFIRMATION' && item.status === 'APPROVED') {
       return 'Admin đã xem xét và duyệt xác nhận cả họ.';
     }
     if (item.notification_type === 'CONFIRMATION' && item.status === 'REJECTED') {
