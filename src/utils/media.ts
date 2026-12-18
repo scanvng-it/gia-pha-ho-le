@@ -1,4 +1,4 @@
-import { deviceIdentity, supabase } from '../lib/supabase';
+import { deviceIdentity, getDeviceTokenHash, supabase } from '../lib/supabase';
 
 /**
  * Bản Nâng cấp: nén ảnh phía trình duyệt + tải file lên Supabase Storage
@@ -116,7 +116,8 @@ export async function uploadStoryProposalAudio(memberId: string, blob: Blob): Pr
   if (!supabase) throw new Error('Chưa nối Supabase nên chưa tải được file ghi âm.');
   const ext = extForBlob(blob, 'webm');
   const fileName = `audio-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-  const path = `story-proposals/${deviceIdentity.id}/${memberId}/${fileName}`;
+  const tokenHash = await getDeviceTokenHash();
+  const path = `story-proposals/${deviceIdentity.id}/${tokenHash}/${memberId}/${fileName}`;
   const { error } = await supabase.storage.from(MEDIA_BUCKET).upload(path, blob, {
     contentType: blob.type || 'audio/webm', cacheControl: '31536000', upsert: false,
   });
