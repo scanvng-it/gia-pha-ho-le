@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { BookOpen, Check, Eye, X } from 'lucide-react';
-import type { Member, MemberStoryProposal } from '../types/genealogy';
+import type { Member, MemberStory, MemberStoryProposal } from '../types/genealogy';
 
 export function StoryProposalAdminQueue({
-  proposals, members, onReview, onOpenMember,
+  proposals, members, stories, onReview, onOpenMember,
 }: {
   proposals: MemberStoryProposal[];
   members: Member[];
+  stories: MemberStory[];
   onReview: (id: string, approve: boolean, note: string) => Promise<void>;
   onOpenMember: (member: Member) => void;
 }) {
@@ -34,11 +35,13 @@ export function StoryProposalAdminQueue({
         <div className="overflow-y-auto p-3 space-y-3">
           {pending.length === 0 ? <p className="py-6 text-center text-sm text-stone-500">Không có đề xuất ký ức đang chờ.</p> : pending.map((p) => {
             const member = members.find((m) => m.id === p.member_id);
+            const previousStory = p.story_id ? stories.find((story) => story.id === p.story_id) : undefined;
             return <article key={p.id} className="rounded-lg border border-stone-200 p-3">
               <div className="flex items-start justify-between gap-2"><div>
                 <p className="text-sm font-bold">{p.action === 'add' ? 'Đề xuất thêm ký ức' : p.action === 'update' ? 'Đề xuất sửa ký ức' : 'Đề xuất xóa ký ức'} · {member?.ho_ten || p.member_id}</p>
                 <p className="text-[11px] text-stone-500">Người gửi: {p.requester_name} · {new Date(p.created_at).toLocaleString('vi-VN')}</p>
               </div>{member && <button type="button" onClick={() => onOpenMember(member)} className="shrink-0 text-xs text-sky-700 inline-flex items-center gap-1"><Eye className="h-3.5 w-3.5"/>Hồ sơ</button>}</div>
+              {previousStory && <div className="mt-2 rounded bg-stone-100 p-2 text-xs"><p className="font-bold text-stone-600">Nội dung hiện tại</p>{previousStory.title && <p className="font-semibold">{previousStory.title}</p>}<p className="whitespace-pre-wrap">{previousStory.content}</p></div>}
               {p.title && <p className="mt-2 text-sm font-semibold">{p.title}</p>}
               {p.content && <p className="mt-1 whitespace-pre-wrap break-words text-sm text-stone-700">{p.content}</p>}
               {p.audio_url && <audio controls preload="none" src={p.audio_url} className="mt-2 w-full"/>}
