@@ -31,6 +31,13 @@ export function formatChangeTime(iso: string): string {
 
 function fieldLabel(field: string): string {
   if (field === '*') return 'Thêm / xóa người';
+  const storyLabels: Record<string, string> = {
+    ky_uc_de_xuat_add: 'Đề xuất thêm ký ức', ky_uc_de_xuat_update: 'Đề xuất sửa ký ức',
+    ky_uc_de_xuat_delete: 'Đề xuất xóa ký ức', ky_uc_de_xuat_huy: 'Thành viên hủy đề xuất ký ức',
+    ky_uc_add: 'Thêm ký ức (đã duyệt)', ky_uc_update: 'Sửa ký ức (đã duyệt)',
+    ky_uc_delete: 'Xóa ký ức (đã duyệt)', ky_uc_de_xuat_tu_choi: 'Đề xuất ký ức bị từ chối',
+  };
+  if (storyLabels[field]) return storyLabels[field];
   const deleteRequestLabels: Record<string, string> = {
     de_xuat_xoa_anh_dai_dien: 'Đề xuất xóa ảnh đại diện',
     de_xuat_xoa_anh_mo: 'Đề xuất xóa ảnh mộ',
