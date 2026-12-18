@@ -843,7 +843,7 @@ export function App() {
                 {/* FIFO Approval Queue + notification panel in the existing bell */}
                 <AdminProposalNotifications
                   members={store.members}
-                  queueCount={store.pendingOnly.length + anhChoXoa(store.media).length + store.storyProposals.filter((p) => p.status === 'PENDING').length}
+                  queueCount={store.pendingOnly.length + anhChoXoa(store.media).length}
                   queueOpen={approvalModalOpen && approvalInitialTab === 'PENDING'}
                   onOpenQueue={() => { setApprovalInitialTab('PENDING'); setApprovalModalOpen(true); }}
                 />
