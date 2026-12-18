@@ -1270,6 +1270,8 @@ export function App() {
           onOpenMember={(member) => jumpAndFocusMember(member, true)}
           onCancelRequest={store.cancelOwnPendingRequest}
           onCancelPhoto={store.cancelOwnPhotoDeleteProposal}
+          storyProposals={store.storyProposals}
+          onCancelStory={store.cancelStoryProposal}
         />
       )}
 
