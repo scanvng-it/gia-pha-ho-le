@@ -66,7 +66,7 @@ export function AdminProposalNotifications({
     if (!supabase) return;
     const sequence = ++loadSequenceRef.current;
     const [requestsRes, mediaRes] = await Promise.all([
-      supabase.from('pending_requests').select('req_id,target_id,type,by,ts,status').eq('status', 'PENDING').order('ts', { ascending: false }).limit(100),
+      supabase.from('pending_requests').select('req_id,target_id,type,by,ts,status,changes').eq('status', 'PENDING').order('ts', { ascending: false }).limit(100),
       supabase.from('member_media').select('id,member_id,xoa_de_xuat_boi,xoa_de_xuat_luc').not('xoa_de_xuat_boi', 'is', null).neq('xoa_de_xuat_boi', '').limit(100),
     ]);
     // Ignore an older response that completed after a newer refresh.
@@ -74,12 +74,23 @@ export function AdminProposalNotifications({
     const next: AdminNotice[] = [];
 
     if (!requestsRes.error && requestsRes.data) {
-      for (const request of requestsRes.data as Pick<PendingRequest, 'req_id' | 'target_id' | 'type' | 'by' | 'ts' | 'status'>[]) {
+      for (const request of requestsRes.data as (Pick<PendingRequest, 'req_id' | 'target_id' | 'type' | 'by' | 'ts' | 'status'> & { changes?: PendingRequest['changes'] })[]) {
         const member = members.find((m) => m.id === request.target_id);
+        const changes = request.changes || {};
+        const isCreateNew = changes._action?.new === 'CREATE_MEMBER';
+        const isWifeProposal = isCreateNew &&
+          String(changes.vai_tro?.new ?? '').trim() === 'vo_dau' &&
+          Boolean(String(changes.id_chong?.new ?? '').trim());
+        const husbandId = String(changes.id_chong?.new ?? '').trim();
+        const husband = husbandId ? members.find((m) => m.id === husbandId) : undefined;
+        const newName = String(changes.ho_ten?.new ?? '').trim() || 'Người mới';
         next.push({
           id: 'request:' + request.req_id,
-          title: 'Có đề xuất mới cần duyệt',
-          detail: (member?.ho_ten || 'Hồ sơ thành viên') + (request.by ? ' · Người gửi: ' + request.by : ''),
+          title: isWifeProposal ? 'Đề xuất thêm vợ · ' + newName : 'Có đề xuất mới cần duyệt',
+          detail: (isWifeProposal
+            ? 'Quan hệ với: ' + (husband?.ho_ten ? husband.ho_ten + ' (chồng)' : 'Chưa xác định được họ tên chồng')
+            : (member?.ho_ten || 'Hồ sơ thành viên')) +
+            (request.by ? ' · Người gửi: ' + request.by : ''),
           createdAt: Number(request.ts) || Date.now(),
         });
       }
