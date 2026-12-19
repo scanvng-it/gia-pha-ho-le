@@ -417,13 +417,15 @@ function StorySection({
       ) : <button type="button" onClick={() => setEditingId('new')} className="mt-3 px-3 py-1.5 rounded-lg bg-red-800 hover:bg-red-900 text-white text-xs font-bold flex items-center gap-1 cursor-pointer"><BookOpen className="w-3.5 h-3.5" /> {isAdmin ? 'Thêm bài ký ức & lời kể' : 'Đề xuất thêm ký ức & lời kể'}</button>)}
       {!isAdmin && ownProposals.length > 0 && <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-2">
         <p className="text-xs font-bold text-amber-900">Lịch sử đề xuất ký ức</p>
-        {ownProposals.map((p) => <div key={p.id} className="mt-2 border-t border-amber-200 pt-2 text-xs">
+        <div className="max-h-80 space-y-0 overflow-y-auto overscroll-contain pr-1">
+        {[...ownProposals].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).map((p) => <div key={p.id} className="mt-2 border-t border-amber-200 pt-2 text-xs">
           <p className="font-semibold">{p.action === 'add' ? 'Thêm bài' : p.action === 'update' ? 'Sửa bài' : 'Xóa bài'} · {p.status === 'PENDING' ? 'Đang chờ duyệt' : p.status === 'APPROVED' ? 'Đã duyệt' : p.status === 'REJECTED' ? 'Bị từ chối' : 'Đã hủy'}</p>
           <p className="text-stone-600">{new Date(p.created_at).toLocaleString('vi-VN')} · Người sửa: {p.requester_name}</p>
           {p.reviewed_by && <p className="text-stone-600">Admin xử lý: {p.reviewed_by}{p.reviewed_at ? ' · ' + new Date(p.reviewed_at).toLocaleString('vi-VN') : ''}</p>}
           {p.review_note && <p className="text-stone-600">Ghi chú: {p.review_note}</p>}
           {p.status === 'PENDING' && onCancelStoryProposal && <button type="button" disabled={busy} onClick={() => void run(() => onCancelStoryProposal(p.id))} className="mt-1 rounded border border-rose-200 px-2 py-1 text-rose-700 disabled:opacity-50">Hủy đề xuất</button>}
         </div>)}
+        </div>
       </div>}
     </section>
   );
