@@ -32,56 +32,34 @@ function playChimeNow() {
 }
 
 function playStoryChimeNow() {
-  if (!audioContext || audioContext.state !== 'running') return;
-  try {
-    const now = audioContext.currentTime;
-    // Âm báo riêng khi Admin nhận đề xuất Ký ức & lời kể: hai tiếng ting ngắn,
-    // trầm hơn âm báo chung của thành viên để dễ phân biệt.
-    const notes = [
-      { frequency: 659.25, start: 0, duration: 0.16 },
-      { frequency: 523.25, start: 0.19, duration: 0.22 },
-    ];
-    for (const note of notes) {
-      const oscillator = audioContext.createOscillator();
-      const gain = audioContext.createGain();
-      oscillator.type = 'sine';
-      oscillator.frequency.setValueAtTime(note.frequency, now + note.start);
-      gain.gain.setValueAtTime(0.0001, now + note.start);
-      gain.gain.exponentialRampToValueAtTime(0.85, now + note.start + 0.018);
-      gain.gain.setValueAtTime(0.85, now + note.start + note.duration * 0.45);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + note.start + note.duration);
-      oscillator.connect(gain);
-      gain.connect(audioContext.destination);
-      oscillator.start(now + note.start);
-      oscillator.stop(now + note.start + note.duration + 0.01);
-    }
-  } catch { /* Âm thanh không được làm gián đoạn thao tác duyệt. */ }
+  // Dùng đúng chuông chung đã hoạt động: cùng AudioContext, waveform,
+  // ba nốt triangle và mức gain; tránh một đường phát âm riêng dễ lỗi.
+  playChimeNow();
 }
 
 function unlockAudio() {
   if (typeof window === 'undefined' || !window.AudioContext) return;
   try {
     audioContext ??= new window.AudioContext();
-    if (audioContext.state === 'suspended') {
-      void audioContext.resume().then(() => {
-        if (pendingChime && audioContext?.state === 'running') {
-          pendingChime = false;
-          playChimeNow();
-        }
-        if (pendingStoryChime && audioContext?.state === 'running') {
-          pendingStoryChime = false;
-          playStoryChimeNow();
-        }
-      }).catch(() => {
-        // Keep the pending chime; the next user gesture can unlock audio.
+    const flushPendingChimes = () => {
+      if (audioContext?.state !== 'running') return;
+      if (pendingChime) {
+        pendingChime = false;
+        playChimeNow();
+      }
+      if (pendingStoryChime) {
+        pendingStoryChime = false;
+        playStoryChimeNow();
+      }
+    };
+    if (audioContext.state !== 'running') {
+      // Thử resume với mọi trạng thái chưa chạy (kể cả trạng thái interrupted
+      // trên một số trình duyệt di động), đặc biệt khi được gọi từ thao tác chạm.
+      void audioContext.resume().then(flushPendingChimes).catch(() => {
+        // Giữ âm đang chờ để lần chạm tiếp theo thử mở khóa lại.
       });
-    } else if (pendingChime && audioContext.state === 'running') {
-      pendingChime = false;
-      playChimeNow();
-    }
-    if (pendingStoryChime && audioContext.state === 'running') {
-      pendingStoryChime = false;
-      playStoryChimeNow();
+    } else {
+      flushPendingChimes();
     }
   } catch {
     // Audio may be unavailable or blocked by the browser.
