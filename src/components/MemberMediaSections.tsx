@@ -426,7 +426,7 @@ function StorySection({
             })} showToast={showToast} />
         ) : (
           <article key={story.id} className="rounded-xl border border-stone-200 bg-stone-50 p-3">
-            <div className="max-h-80 overflow-y-auto touch-pan-y">
+            <div className="max-h-72 overflow-y-auto touch-pan-y">
               {story.title && <h4 className="font-bold text-stone-900">{story.title}</h4>}
               {story.content && <p className="mt-1 text-stone-700 whitespace-pre-wrap break-words">{story.content}</p>}
               {story.audio_url && <audio controls preload="none" src={story.audio_url} className="mt-2 w-full" />}
