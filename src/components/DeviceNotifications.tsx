@@ -138,7 +138,7 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
       return item.status === 'APPROVED' ? 'Đề xuất xóa ảnh đã được duyệt' : 'Admin đã quyết định giữ ảnh';
     }
     if (item.notification_type === 'STORY_PROPOSAL') {
-      return item.status === 'APPROVED' ? 'Đề xuất ký ức đã được Admin duyệt' : 'Đề xuất của bạn chưa được Admin chấp nhận';
+      return item.note?.split('. Admin xử lý:')[0]?.trim() || (item.status === 'APPROVED' ? 'Đề xuất ký ức đã được Admin duyệt' : 'Đề xuất ký ức bị Admin từ chối');
     }
     if (item.notification_type === 'CONFIRMATION') {
       return item.status === 'APPROVED' ? 'Xác nhận cả họ đã được duyệt' : 'Admin đã gỡ xác nhận cả họ';
@@ -154,7 +154,17 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
       return 'Admin đã chấp nhận yêu cầu xóa ảnh.';
     }
     if (item.notification_type === 'STORY_PROPOSAL') {
-      return item.status === 'APPROVED' ? 'Nội dung ký ức đã được cập nhật theo đề xuất.' : 'Admin chưa chấp nhận đề xuất này. Vui lòng liên hệ Admin để biết thêm thông tin.';
+      const adminNote = item.note?.match(/Admin xử lý: ([^.]+)/)?.[1];
+      const reviewNote = item.note?.match(/Ghi chú: ([\\s\\S]*)$/)?.[1]?.trim();
+      const action = item.note?.includes('Đề xuất thêm ký ức') ? 'add'
+        : item.note?.includes('Đề xuất chỉnh sửa ký ức') ? 'update'
+          : item.note?.includes('Đề xuất xóa ký ức') ? 'delete' : '';
+      const result = item.status === 'APPROVED'
+        ? action === 'delete' ? 'Bài ký ức đã được xóa khỏi hồ sơ.'
+          : action === 'add' ? 'Bài ký ức mới đã được thêm vào hồ sơ.'
+            : 'Bài ký ức đã được cập nhật theo đề xuất.'
+        : 'Admin không chấp nhận đề xuất này; nội dung ký ức hiện tại được giữ nguyên.';
+      return [result, adminNote ? `Admin xử lý: ${adminNote}.` : '', reviewNote ? `Lý do / ghi chú: ${reviewNote}` : ''].filter(Boolean).join(' ');
     }
     if (item.notification_type === 'CONFIRMATION' && item.status === 'APPROVED') {
       return 'Admin đã xem xét và duyệt xác nhận cả họ.';
@@ -217,7 +227,7 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
                         {item.target_name || 'Thành viên'}
                       </button>
                     </p>
-                    {item.sender_name && <p className="mt-1 text-xs text-stone-600">Người đề xuất: {item.sender_name}</p>}
+                    {item.sender_name && <p className="mt-1 text-xs text-stone-600">Người sửa: {item.sender_name}</p>}
                     <p className="mt-1 text-xs leading-relaxed text-stone-600">Ghi chú của bạn: {item.note?.trim() || 'Không có ghi chú.'}</p>
                     <div className={`mt-2 rounded-xl border px-3 py-2 text-xs leading-relaxed ${
                       item.status === 'APPROVED'

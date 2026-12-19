@@ -1,6 +1,7 @@
 let audioContext: AudioContext | null = null;
 let unlockInstalled = false;
 let pendingChime = false;
+let pendingStoryChime = false;
 
 function playChimeNow() {
   if (!audioContext || audioContext.state !== 'running') return;
@@ -30,6 +31,33 @@ function playChimeNow() {
   }
 }
 
+function playStoryChimeNow() {
+  if (!audioContext || audioContext.state !== 'running') return;
+  try {
+    const now = audioContext.currentTime;
+    // Âm báo riêng cho Admin duyệt ký ức: hai tiếng ting ngắn, trầm hơn,
+    // dùng sine thay cho chuỗi ba nốt triangle của thông báo thành viên.
+    const notes = [
+      { frequency: 659.25, start: 0, duration: 0.16 },
+      { frequency: 523.25, start: 0.19, duration: 0.22 },
+    ];
+    for (const note of notes) {
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      oscillator.type = 'sine';
+      oscillator.frequency.setValueAtTime(note.frequency, now + note.start);
+      gain.gain.setValueAtTime(0.0001, now + note.start);
+      gain.gain.exponentialRampToValueAtTime(0.55, now + note.start + 0.018);
+      gain.gain.setValueAtTime(0.55, now + note.start + note.duration * 0.45);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + note.start + note.duration);
+      oscillator.connect(gain);
+      gain.connect(audioContext.destination);
+      oscillator.start(now + note.start);
+      oscillator.stop(now + note.start + note.duration + 0.01);
+    }
+  } catch { /* Âm thanh không được làm gián đoạn thao tác duyệt. */ }
+}
+
 function unlockAudio() {
   if (typeof window === 'undefined' || !window.AudioContext) return;
   try {
@@ -40,12 +68,20 @@ function unlockAudio() {
           pendingChime = false;
           playChimeNow();
         }
+        if (pendingStoryChime && audioContext?.state === 'running') {
+          pendingStoryChime = false;
+          playStoryChimeNow();
+        }
       }).catch(() => {
         // Keep the pending chime; the next user gesture can unlock audio.
       });
     } else if (pendingChime && audioContext.state === 'running') {
       pendingChime = false;
       playChimeNow();
+    }
+    if (pendingStoryChime && audioContext.state === 'running') {
+      pendingStoryChime = false;
+      playStoryChimeNow();
     }
   } catch {
     // Audio may be unavailable or blocked by the browser.
@@ -68,5 +104,11 @@ function installAudioUnlock() {
 export function playNotificationChime() {
   installAudioUnlock();
   pendingChime = true;
+  unlockAudio();
+}
+
+export function playStoryAdminChime() {
+  installAudioUnlock();
+  pendingStoryChime = true;
   unlockAudio();
 }
