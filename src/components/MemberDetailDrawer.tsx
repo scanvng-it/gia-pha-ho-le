@@ -160,9 +160,33 @@ export function MemberDetailDrawer({
 
 
   const family = getFamilyRelations(allMembers, member.id);
-  const memberPendingList = pendingRequests.filter(
-    (r) => r.status === 'PENDING' && r.target_id === member.id,
+  // Gom tất cả đề xuất thuộc hồ sơ này: sửa thông tin, thêm con/vợ,
+  // xóa ảnh và thêm/sửa/xóa ký ức. Đề xuất thêm người mới có target_id
+  // là ID người chưa được tạo, nên phải đối chiếu _related_member_id.
+  const memberPendingRequests = pendingRequests.filter((request) => {
+    if (request.status !== 'PENDING') return false;
+    if (request.target_id === member.id) return true;
+    if (request.changes?._action?.new !== 'CREATE_MEMBER') return false;
+    const relatedId = String(
+      request.changes?._related_member_id?.new ||
+      request.changes?.id_bo?.new ||
+      request.changes?.id_me?.new ||
+      request.changes?.id_chong?.new ||
+      '',
+    ).trim();
+    return relatedId === member.id;
+  });
+  const memberPendingPhotos = media.filter((item) => Boolean(item.xoa_de_xuat_boi?.trim()));
+  const memberPendingStories = storyProposals.filter(
+    (proposal) => proposal.member_id === member.id && proposal.status === 'PENDING',
   );
+  const memberPendingCount =
+    memberPendingRequests.length + memberPendingPhotos.length + memberPendingStories.length;
+  const memberPendingSenders = [
+    ...memberPendingRequests.map((request) => request.by),
+    ...memberPendingPhotos.map((item) => item.xoa_de_xuat_boi),
+    ...memberPendingStories.map((proposal) => proposal.requester_name),
+  ].filter((name): name is string => Boolean(name?.trim()));
 
   // Ký hiệu gia phả của người này (M / hoa / sao / ?).
   const { eldestSonIds, directGrandsonIds } = computeEldestSonIds(allMembers);
@@ -298,14 +322,21 @@ export function MemberDetailDrawer({
 
         <div data-vung="giua" className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
         <div className="p-5 space-y-5 text-sm">
-          {memberPendingList.length > 0 && (
+          {memberPendingCount > 0 && (
             <div className="rounded-xl border border-amber-300 bg-amber-50 p-3">
               <div className="flex items-center gap-1.5 font-bold text-amber-900">
-                <Clock className="w-4 h-4" /> Đề xuất đang chờ phê duyệt ({memberPendingList.length})
+                <Clock className="w-4 h-4" /> Đề xuất đang chờ phê duyệt ({memberPendingCount})
               </div>
               <p className="mt-1 text-amber-900/80">
-                Đang có {memberPendingList.length} đề xuất chờ Admin phê duyệt cho thành viên này
-                (gửi bởi: {memberPendingList.map((r) => r.by).join(', ')}).
+                Đang có {memberPendingCount} đề xuất chờ Admin phê duyệt cho thành viên này
+                {memberPendingSenders.length > 0 ? ` (gửi bởi: ${[...new Set(memberPendingSenders)].join(', ')}).` : '.'}
+              </p>
+              <p className="mt-1 text-xs text-amber-800">
+                Gồm {[
+                  memberPendingRequests.length ? `${memberPendingRequests.length} đề xuất hồ sơ/thêm người` : '',
+                  memberPendingPhotos.length ? `${memberPendingPhotos.length} đề xuất xóa ảnh` : '',
+                  memberPendingStories.length ? `${memberPendingStories.length} đề xuất ký ức` : '',
+                ].filter(Boolean).join(' · ')}.
               </p>
             </div>
           )}
