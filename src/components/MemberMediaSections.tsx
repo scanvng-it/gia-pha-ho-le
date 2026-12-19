@@ -386,7 +386,7 @@ function StorySection({
       {stories.length === 0 && editingId !== 'new' && <p className="text-stone-500 text-xs">Chưa có bài kể nào.{isAdmin ? ' Ghi lại chuyện kể, lời dặn dò của người này để con cháu sau này còn nghe được.' : ''}</p>}
       <div className="space-y-3">
         {stories.map((story) => editingId === story.id ? (
-          <StoryForm key={story.id} initial={story} busy={busy} onCancel={() => setEditingId(null)}
+          <StoryForm key={story.id} initial={story} preventUnchanged={!isAdmin} busy={busy} onCancel={() => setEditingId(null)}
             onSave={(title, content, audioBlob, removeAudio) => run(async () => {
               if (isAdmin) await onSaveStory({ id: story.id, memberId: member.id, title, content, audioBlob, removeAudio });
               else await submit({ action: 'update', storyId: story.id, title, content, audioBlob, audioUrl: removeAudio ? '' : story.audio_url });
@@ -433,12 +433,14 @@ function StorySection({
 
 function StoryForm({
   initial,
+  preventUnchanged = false,
   busy,
   onCancel,
   onSave,
   showToast,
 }: {
   initial?: MemberStory;
+  preventUnchanged?: boolean;
   busy: boolean;
   onCancel: () => void;
   onSave: (title: string, content: string, audioBlob: Blob | null, removeAudio: boolean) => void;
@@ -589,7 +591,20 @@ function StoryForm({
         <button
           type="button"
           disabled={busy || recording || (!title.trim() && !content.trim() && !audioBlob && !initial?.audio_url)}
-          onClick={() => onSave(title, content, audioBlob, removeAudio)}
+          onClick={() => {
+            if (
+              preventUnchanged &&
+              initial &&
+              title === (initial.title ?? '') &&
+              content === (initial.content ?? '') &&
+              !audioBlob &&
+              !removeAudio
+            ) {
+              showToast('Bạn chưa thay đổi nội dung nào. Vui lòng chỉnh sửa thông tin trước khi gửi đề xuất.', 'info');
+              return;
+            }
+            onSave(title, content, audioBlob, removeAudio);
+          }}
           className="px-4 py-2 rounded-lg bg-red-800 hover:bg-red-900 disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
         >
           {busy ? 'Đang lưu…' : 'Lưu bài kể'}
