@@ -133,13 +133,15 @@ const ChangeRow: React.FC<{
   onRestore?: (change: MemberChange) => void;
   onMemberClick?: () => void;
   memberLabel?: string;
-}> = ({ change, memberName, onMemberClick, memberLabel = 'Người có thay đổi:', canRestore, restoring, onRestore }) => {
-  const isPendingPhotoDeletion = /^(de_xuat_xoa_anh_dai_dien|de_xuat_xoa_anh_mo)$/.test(change.field);
+  pendingNumber?: number;
+}> = ({ change, memberName, onMemberClick, memberLabel = 'Người có thay đổi:', canRestore, restoring, onRestore, pendingNumber }) => {
+  const isPendingProposal = /^de_xuat_/.test(change.field) || /^ky_uc_de_xuat_(add|update|delete)$/.test(change.field);
   return (
-  <div className={isPendingPhotoDeletion
+  <div className={isPendingProposal
     ? 'rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs space-y-1'
     : 'rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs space-y-1'}>
     <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+      {pendingNumber ? <span className="inline-flex items-center rounded bg-sky-200 px-1.5 py-0.5 text-sky-900 font-bold">#{pendingNumber}</span> : null}
       <span className="font-bold text-stone-900">{mediaActionLabel(change) ?? fieldLabel(change.field)}</span>
       <span className="text-stone-500">{formatChangeTime(change.created_at)}</span>
       <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-semibold">
@@ -286,10 +288,14 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
   // Đánh số riêng các đề xuất còn chờ: mới nhất là 1. Khi đã xử lý,
   // dòng lịch sử trở về bình thường và không còn số thứ tự.
   const pendingRequestNumbers = new Map<string, number>();
+  const pendingChangeNumbers = new Map<string, number>();
   let nextPendingNumber = 1;
   timeline.forEach((entry) => {
     if (entry.kind === 'request' && entry.event === 'submitted' && entry.request.status === 'PENDING') {
       pendingRequestNumbers.set(entry.request.req_id, nextPendingNumber++);
+    } else if (entry.kind === 'change' &&
+      (/^de_xuat_/.test(entry.change.field) || /^ky_uc_de_xuat_(add|update|delete)$/.test(entry.change.field))) {
+      pendingChangeNumbers.set(entry.change.id, nextPendingNumber++);
     }
   });
 
@@ -378,6 +384,7 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
             <ChangeRow
               key={`change-${entry.change.id}`}
               change={entry.change}
+              pendingNumber={pendingChangeNumbers.get(entry.change.id)}
               canRestore={role === 'admin' && Boolean(onRestoreChange)}
               restoring={restoringId === entry.change.id}
               onRestore={handleRestore}
