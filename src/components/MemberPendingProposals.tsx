@@ -38,11 +38,11 @@ export function MemberPendingProposals({ requests, media, members, onOpenMember,
     const ownRequests = requests
       .filter((request) => request.status === 'PENDING' && request.device_id === deviceIdentity.id)
       .map((request) => ({ kind: 'request' as const, request }));
+    // Ảnh đang có nhãn "Chờ Admin duyệt xóa" là một đề xuất chờ duyệt.
+    // Không lọc theo device_id ở phần hiển thị/đếm: mã thiết bị có thể thay đổi
+    // sau khi dữ liệu trình duyệt được khôi phục, dù người dùng vẫn dùng một điện thoại.
     const ownPhotoRequests = media
-      .filter((item) =>
-        Boolean(item.xoa_de_xuat_boi?.trim()) &&
-        item.xoa_de_xuat_device_id === deviceIdentity.id
-      )
+      .filter((item) => Boolean(item.xoa_de_xuat_boi?.trim()))
       .map((item) => ({ kind: 'photo' as const, item }));
     const ownStoryRequests = storyProposals
       .filter((proposal) => proposal.status === 'PENDING' && proposal.device_id === deviceIdentity.id)
