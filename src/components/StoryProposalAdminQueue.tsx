@@ -186,8 +186,8 @@ export function StoryProposalAdminQueue({
                         <p className="text-[11px] font-extrabold uppercase text-stone-600">BẢN GỐC – TRƯỚC KHI SỬA</p>
                         {previousStory ? (
                           <>
-                            {previousStory.title && <p className="mt-1 text-sm font-bold text-stone-800">{p.action === 'update' ? {previousStory.title} : previousStory.title}</p>}
-                            <p className="mt-1 whitespace-pre-wrap break-words text-sm text-stone-700">{p.action === 'update' ? {previousStory.content || '(Không có phần văn bản)'} : (previousStory.content || '(Không có phần văn bản)')}</p>
+                            {previousStory.title && <p className="mt-1 text-sm font-bold text-stone-800">{previousStory.title}</p>}
+                            <p className="mt-1 whitespace-pre-wrap break-words text-sm text-stone-700">{previousStory.content || '(Không có phần văn bản)'}</p>
                             {previousStory.audio_url && <audio controls preload="none" src={previousStory.audio_url} className="mt-2 w-full"/>}
                           </>
                         ) : (
