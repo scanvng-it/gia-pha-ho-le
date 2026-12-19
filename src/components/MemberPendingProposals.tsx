@@ -67,8 +67,9 @@ export function MemberPendingProposals({ requests, media, members, editorName, o
     return { pending: all, ownPending: mine };
   }, [requests, media, storyProposals, editorName]);
 
-  // Tổng số vẫn lấy từ toàn bộ đề xuất; nội dung chi tiết chỉ hiện đề xuất của đúng Người sửa.
-  if (pending.length === 0) return null;
+  // Chỉ hiển thị khu vực đề xuất khi thành viên hiện tại có đề xuất của chính mình.
+  // Thành viên khác không thấy cả tiêu đề lẫn số lượng đề xuất của người khác.
+  if (ownPending.length === 0) return null;
 
   return (
     <section className="shrink-0 border-b border-amber-200 bg-amber-50/95 px-3 py-2 sm:px-5">
