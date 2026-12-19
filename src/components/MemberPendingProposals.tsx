@@ -1,11 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { BookOpen, ChevronDown, ChevronUp, Clock3, FileImage, FileText, Eye, XCircle } from 'lucide-react';
-import { deviceIdentity } from '../lib/supabase';
 import type { CsvColumnKey, Member, MemberMedia, MemberStoryProposal, PendingRequest } from '../types/genealogy';
 import { FIELD_LABELS } from '../types/genealogy';
 
 type Props = {
   requests: PendingRequest[];
+  editorName: string;
   media: MemberMedia[];
   members: Member[];
   onOpenMember: (member: Member) => void;
@@ -25,7 +25,7 @@ function displayTime(value: number | string | null | undefined): string {
   return Number.isNaN(date.getTime()) ? '' : date.toLocaleString('vi-VN');
 }
 
-export function MemberPendingProposals({ requests, media, members, onOpenMember, onCancelRequest, onCancelPhoto, storyProposals = [], onCancelStory }: Props) {
+export function MemberPendingProposals({ requests, media, members, editorName, onOpenMember, onCancelRequest, onCancelPhoto, storyProposals = [], onCancelStory }: Props) {
   const [expanded, setExpanded] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const runCancel = async (id: string, label: string, action: () => Promise<void>) => {
@@ -34,7 +34,7 @@ export function MemberPendingProposals({ requests, media, members, onOpenMember,
     try { await action(); } catch (error) { window.alert(error instanceof Error ? error.message : 'Không hủy được đề xuất.'); }
     finally { setBusyId(null); }
   };
-  const pending = useMemo(() => {
+  const { pending, ownPending } = useMemo(() => {
     // Đếm mọi đề xuất đang chờ Admin xử lý, không phụ thuộc mã thiết bị.
     // Mã thiết bị có thể đổi sau khi khôi phục dữ liệu/trình duyệt; lọc theo mã
     // sẽ làm thiếu sửa hồ sơ, thêm con/thêm vợ dù đề xuất vẫn đang PENDING.
@@ -50,14 +50,24 @@ export function MemberPendingProposals({ requests, media, members, onOpenMember,
     const ownStoryRequests = storyProposals
       .filter((proposal) => proposal.status === 'PENDING')
       .map((proposal) => ({ kind: 'story' as const, proposal }));
-    return [...ownRequests, ...ownPhotoRequests, ...ownStoryRequests].sort((a, b) => {
+    const all = [...ownRequests, ...ownPhotoRequests, ...ownStoryRequests].sort((a, b) => {
       const at = a.kind === 'request' ? Number(a.request.ts) : a.kind === 'photo' ? Date.parse(a.item.xoa_de_xuat_luc || '') : Date.parse(a.proposal.created_at || '');
       const bt = b.kind === 'request' ? Number(b.request.ts) : b.kind === 'photo' ? Date.parse(b.item.xoa_de_xuat_luc || '') : Date.parse(b.proposal.created_at || '');
       return (Number.isFinite(bt) ? bt : 0) - (Number.isFinite(at) ? at : 0);
     });
-  }, [requests, media, storyProposals]);
+    const identity = editorName.trim().toLocaleLowerCase('vi');
+    const mine = identity ? all.filter((entry) => {
+      const owner = entry.kind === 'request'
+        ? String(entry.request.changes?._changed_by?.new ?? '').trim()
+        : entry.kind === 'photo'
+          ? String(entry.item.xoa_de_xuat_boi ?? '').trim()
+          : String(entry.proposal.requester_name ?? '').trim();
+      return owner.toLocaleLowerCase('vi') === identity;
+    }) : [];
+    return { pending: all, ownPending: mine };
+  }, [requests, media, storyProposals, editorName]);
 
-  // Không có gì cần Admin duyệt thì ẩn toàn bộ thanh, không chiếm chỗ trên cây.
+  // Tổng số vẫn lấy từ toàn bộ đề xuất; nội dung chi tiết chỉ hiện đề xuất của đúng Người sửa.
   if (pending.length === 0) return null;
 
   return (
@@ -83,7 +93,9 @@ export function MemberPendingProposals({ requests, media, members, onOpenMember,
 
       {expanded && (
         <div className="mt-2 max-h-64 space-y-2 overflow-y-auto rounded-xl border border-amber-200 bg-white p-2">
-          {pending.map((entry) => {
+          {ownPending.length === 0 ? (
+            <p className="px-2 py-3 text-center text-xs text-stone-500">Không có đề xuất nào do bạn tạo.</p>
+          ) : ownPending.map((entry) => {
             if (entry.kind === 'photo') {
               const member = members.find((candidate) => candidate.id === entry.item.member_id);
               return (
@@ -96,7 +108,7 @@ export function MemberPendingProposals({ requests, media, members, onOpenMember,
                   <p className="mt-1 text-[10px] text-stone-400">{displayTime(entry.item.xoa_de_xuat_luc)}</p>
                   <div className="mt-2 flex flex-wrap gap-2">
                     {member && <button type="button" onClick={() => onOpenMember(member)} className="inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-[11px] font-bold text-sky-800"><Eye className="h-3.5 w-3.5" /> Xem hồ sơ</button>}
-                    {entry.item.xoa_de_xuat_device_id === deviceIdentity.id && <button type="button" disabled={busyId === 'photo-' + entry.item.id} onClick={() => runCancel('photo-' + entry.item.id, member?.ho_ten || 'Đề xuất xóa ảnh', () => onCancelPhoto(entry.item))} className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] font-bold text-rose-700 disabled:opacity-50"><XCircle className="h-3.5 w-3.5" /> {busyId === 'photo-' + entry.item.id ? 'Đang hủy…' : 'Hủy đề xuất'}</button>}
+                    {entry.item.xoa_de_xuat_boi?.trim().toLocaleLowerCase('vi') === editorName.trim().toLocaleLowerCase('vi') && <button type="button" disabled={busyId === 'photo-' + entry.item.id} onClick={() => runCancel('photo-' + entry.item.id, member?.ho_ten || 'Đề xuất xóa ảnh', () => onCancelPhoto(entry.item))} className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] font-bold text-rose-700 disabled:opacity-50"><XCircle className="h-3.5 w-3.5" /> {busyId === 'photo-' + entry.item.id ? 'Đang hủy…' : 'Hủy đề xuất'}</button>}
                   </div>
                 </article>
               );
@@ -113,7 +125,7 @@ export function MemberPendingProposals({ requests, media, members, onOpenMember,
                   <p className="mt-1 text-[10px] text-stone-400">{displayTime(proposal.created_at)} · Người sửa: {proposal.requester_name}</p>
                   <div className="mt-2 flex flex-wrap gap-2">
                     {member && <button type="button" onClick={() => onOpenMember(member)} className="inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-[11px] font-bold text-sky-800"><Eye className="h-3.5 w-3.5" /> Xem hồ sơ</button>}
-                    {onCancelStory && proposal.device_id === deviceIdentity.id && <button type="button" disabled={busyId === 'story-' + proposal.id} onClick={() => runCancel('story-' + proposal.id, member?.ho_ten || 'Đề xuất ký ức', () => onCancelStory(proposal.id))} className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] font-bold text-rose-700 disabled:opacity-50"><XCircle className="h-3.5 w-3.5" /> {busyId === 'story-' + proposal.id ? 'Đang hủy…' : 'Hủy đề xuất'}</button>}
+                    {onCancelStory && proposal.requester_name.trim().toLocaleLowerCase('vi') === editorName.trim().toLocaleLowerCase('vi') && <button type="button" disabled={busyId === 'story-' + proposal.id} onClick={() => runCancel('story-' + proposal.id, member?.ho_ten || 'Đề xuất ký ức', () => onCancelStory(proposal.id))} className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] font-bold text-rose-700 disabled:opacity-50"><XCircle className="h-3.5 w-3.5" /> {busyId === 'story-' + proposal.id ? 'Đang hủy…' : 'Hủy đề xuất'}</button>}
                   </div>
                 </article>
               );
@@ -173,7 +185,7 @@ export function MemberPendingProposals({ requests, media, members, onOpenMember,
                   ) : createsMember && relatedMember ? (
                     <button type="button" onClick={() => onOpenMember(relatedMember)} className="inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-[11px] font-bold text-sky-800"><Eye className="h-3.5 w-3.5" /> Xem hồ sơ cha/mẹ liên quan</button>
                   ) : null}
-                  {request.device_id === deviceIdentity.id && <button type="button" disabled={busyId === 'request-' + request.req_id} onClick={() => runCancel('request-' + request.req_id, member?.ho_ten || displayValue(request.changes?.ho_ten?.new), () => onCancelRequest(request))} className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] font-bold text-rose-700 disabled:opacity-50"><XCircle className="h-3.5 w-3.5" /> {busyId === 'request-' + request.req_id ? 'Đang hủy…' : 'Hủy đề xuất'}</button>}
+                  {String(request.changes?._changed_by?.new ?? '').trim().toLocaleLowerCase('vi') === editorName.trim().toLocaleLowerCase('vi') && <button type="button" disabled={busyId === 'request-' + request.req_id} onClick={() => runCancel('request-' + request.req_id, member?.ho_ten || displayValue(request.changes?.ho_ten?.new), () => onCancelRequest(request))} className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] font-bold text-rose-700 disabled:opacity-50"><XCircle className="h-3.5 w-3.5" /> {busyId === 'request-' + request.req_id ? 'Đang hủy…' : 'Hủy đề xuất'}</button>}
                 </div>
               </article>
             );
