@@ -323,57 +323,6 @@ export function MemberDetailDrawer({
             </div>
           )}
 
-          <div className="rounded-xl border border-stone-200 bg-stone-50 p-3">
-            <div className="flex flex-wrap items-center gap-2 font-bold text-stone-900">
-              Xác nhận cả họ
-              <span className={`px-2 py-0.5 rounded-full border text-sm font-bold ${confirmationStatusBadgeClass(member.xac_nhan)}`}>
-                {member.xac_nhan === 'da_xac_nhan' ? XAC_NHAN_LABELS.da_xac_nhan : XAC_NHAN_LABELS.chua}
-              </span>
-            </div>
-            <p className="mt-1 text-base text-stone-700 leading-relaxed">
-              {confirmedWho && <>{confirmedWho}{confirmTime ? ` — ${confirmTime}` : ''}. </>}
-              {untickReason && <>{untickReason}{confirmTime ? ` — ${confirmTime}` : ''}. </>}
-              {!confirmedWho && !untickReason && 'Chưa ai xác nhận. Nút xác nhận ở chân khung. '}
-              {!confirmationAvailable &&
-                ' Luồng xác nhận chưa kích hoạt trên Supabase (cần chạy schema.sql).'}
-            </p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={async () => {
-                  const url = `${window.location.origin}/xac-nhan/${encodeURIComponent(member.id)}`;
-                  try {
-                    await navigator.clipboard.writeText(url);
-                    setBranchLinkCopied(true);
-                    window.setTimeout(() => setBranchLinkCopied(false), 2000);
-                  } catch {
-                    window.prompt('Copy link xác nhận theo chi của người này:', url);
-                  }
-                }}
-                className="px-3 py-1.5 rounded-lg border border-amber-400 bg-amber-50 hover:bg-amber-100 text-amber-900 text-base font-bold cursor-pointer"
-              >
-                {branchLinkCopied ? 'Đã copy link chi!' : 'Copy link xác nhận chi này'}
-              </button>
-            </div>
-            {canRemindGio(member) && onToggleGioSelected && (
-              <label className="mt-3 flex items-start gap-2 rounded-lg bg-white border border-amber-200 px-3 py-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={gioSelected}
-                  onChange={(e) => onToggleGioSelected(member.id, e.target.checked)}
-                  className="mt-0.5 w-4 h-4 accent-red-800 cursor-pointer"
-                />
-                <span className="text-base">
-                  <strong className="text-stone-900">Nhắc giỗ người này cho riêng tôi</strong>
-                  <span className="block text-stone-600">
-                    Giỗ {member.ngay_gio_am} ÂL — lựa chọn lưu trên máy này; nối Google Calendar /
-                    tải file .ics trong mục Lịch giỗ.
-                  </span>
-                </span>
-              </label>
-            )}
-          </div>
-
           {(mediaAvailable || storiesAvailable || role === 'admin') &&
             onUploadAvatar &&
             onRemoveAvatar &&
@@ -694,6 +643,59 @@ export function MemberDetailDrawer({
               onRestoreChange={onRestoreChange}
             />
           )}
+
+          <div className="rounded-xl border border-stone-200 bg-stone-50 p-3">
+            <div className="flex flex-wrap items-center gap-2 font-bold text-stone-900">
+              Xác nhận cả họ
+              <span className={`px-2 py-0.5 rounded-full border text-sm font-bold ${confirmationStatusBadgeClass(member.xac_nhan)}`}>
+                {member.xac_nhan === 'da_xac_nhan' ? XAC_NHAN_LABELS.da_xac_nhan : XAC_NHAN_LABELS.chua}
+              </span>
+            </div>
+            <p className="mt-1 text-base text-stone-700 leading-relaxed">
+              {confirmedWho && <>{confirmedWho}{confirmTime ? ` — ${confirmTime}` : ''}. </>}
+              {untickReason && <>{untickReason}{confirmTime ? ` — ${confirmTime}` : ''}. </>}
+              {!confirmedWho && !untickReason && 'Chưa ai xác nhận. Nút xác nhận ở chân khung. '}
+              {!confirmationAvailable &&
+                ' Luồng xác nhận chưa kích hoạt trên Supabase (cần chạy schema.sql).'}
+            </p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={async () => {
+                  const url = `${window.location.origin}/xac-nhan/${encodeURIComponent(member.id)}`;
+                  try {
+                    await navigator.clipboard.writeText(url);
+                    setBranchLinkCopied(true);
+                    window.setTimeout(() => setBranchLinkCopied(false), 2000);
+                  } catch {
+                    window.prompt('Copy link xác nhận theo chi của người này:', url);
+                  }
+                }}
+                className="px-3 py-1.5 rounded-lg border border-amber-400 bg-amber-50 hover:bg-amber-100 text-amber-900 text-base font-bold cursor-pointer"
+              >
+                {branchLinkCopied ? 'Đã copy link chi!' : 'Copy link xác nhận chi này'}
+              </button>
+            </div>
+            {canRemindGio(member) && onToggleGioSelected && (
+              <label className="mt-3 flex items-start gap-2 rounded-lg bg-white border border-amber-200 px-3 py-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={gioSelected}
+                  onChange={(e) => onToggleGioSelected(member.id, e.target.checked)}
+                  className="mt-0.5 w-4 h-4 accent-red-800 cursor-pointer"
+                />
+                <span className="text-base">
+                  <strong className="text-stone-900">Nhắc giỗ người này cho riêng tôi</strong>
+                  <span className="block text-stone-600">
+                    Giỗ {member.ngay_gio_am} ÂL. Chọn ít nhất một người thì mục “Giỗ sắp tới”
+                    chỉ hiển thị những người đã chọn. Bỏ chọn tất cả để xem giỗ của cả dòng họ.
+                    Lựa chọn chỉ lưu trên máy này; có thể nối Google Calendar hoặc tải file .ics
+                    trong mục Lịch giỗ.
+                  </span>
+                </span>
+              </label>
+            )}
+          </div>
 
 
           <p className="flex items-start gap-1.5 text-base text-stone-500 ">
