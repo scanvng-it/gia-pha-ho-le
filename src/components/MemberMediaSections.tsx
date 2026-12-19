@@ -442,7 +442,7 @@ function StorySection({
                 }
               }} className="px-2.5 py-1 rounded-lg border border-rose-300 bg-white text-rose-800 text-xs font-bold flex items-center gap-1 cursor-pointer disabled:opacity-50"><Trash2 className="w-3.5 h-3.5" /> {isAdmin ? 'Xóa' : 'Đề xuất xóa'}</button>
               </>}
-            </div>}
+            </div>
           </article>
         ))}
       </div>
