@@ -134,8 +134,8 @@ const ChangeRow: React.FC<{
   onMemberClick?: () => void;
   memberLabel?: string;
   pendingNumber?: number;
-}> = ({ change, memberName, onMemberClick, memberLabel = 'Người có thay đổi:', canRestore, restoring, onRestore, pendingNumber }) => {
-  const isPendingProposal = /^de_xuat_/.test(change.field) || /^ky_uc_de_xuat_(add|update|delete)$/.test(change.field);
+  isPendingProposal?: boolean;
+}> = ({ change, memberName, onMemberClick, memberLabel = 'Người có thay đổi:', canRestore, restoring, onRestore, pendingNumber, isPendingProposal = false }) => {
   return (
   <div className={isPendingProposal
     ? 'rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs space-y-1'
@@ -287,14 +287,34 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
 
   // Đánh số riêng các đề xuất còn chờ: mới nhất là 1. Khi đã xử lý,
   // dòng lịch sử trở về bình thường và không còn số thứ tự.
+  const isProposalChange = (change: MemberChange) =>
+    /^de_xuat_/.test(change.field) || /^ky_uc_de_xuat_(add|update|delete)$/.test(change.field);
+  const isCancellationChange = (change: MemberChange) =>
+    /^huy_de_xuat/.test(change.field) || change.field === 'ky_uc_de_xuat_huy' ||
+    /^(huy-de-xuat-member|huy-de-xoa-anh-member)$/.test(change.source);
+  const isStillPendingChange = (change: MemberChange) => {
+    if (!isProposalChange(change)) return false;
+    const submittedAt = new Date(change.created_at).getTime() || 0;
+    const cancellationField = change.field === 'de_xuat_xoa_anh_dai_dien'
+      ? 'huy_de_xuat_xoa_anh_dai_dien'
+      : change.field === 'de_xuat_xoa_anh_mo'
+        ? 'huy_de_xuat_xoa_anh_mo'
+        : change.field.startsWith('ky_uc_de_xuat_') ? 'ky_uc_de_xuat_huy' : 'huy_de_xuat';
+    return !rows.some((candidate) => {
+      if (!isCancellationChange(candidate) || candidate.member_id !== change.member_id) return false;
+      const cancelledAt = new Date(candidate.created_at).getTime() || 0;
+      if (cancelledAt < submittedAt) return false;
+      if (change.request_id && candidate.request_id) return change.request_id === candidate.request_id;
+      return candidate.field === cancellationField || candidate.field === 'huy_de_xuat';
+    });
+  };
   const pendingRequestNumbers = new Map<string, number>();
   const pendingChangeNumbers = new Map<string, number>();
   let nextPendingNumber = 1;
   timeline.forEach((entry) => {
     if (entry.kind === 'request' && entry.event === 'submitted' && entry.request.status === 'PENDING') {
       pendingRequestNumbers.set(entry.request.req_id, nextPendingNumber++);
-    } else if (entry.kind === 'change' &&
-      (/^de_xuat_/.test(entry.change.field) || /^ky_uc_de_xuat_(add|update|delete)$/.test(entry.change.field))) {
+    } else if (entry.kind === 'change' && isStillPendingChange(entry.change)) {
       pendingChangeNumbers.set(entry.change.id, nextPendingNumber++);
     }
   });
@@ -385,6 +405,7 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
               key={`change-${entry.change.id}`}
               change={entry.change}
               pendingNumber={pendingChangeNumbers.get(entry.change.id)}
+              isPendingProposal={isStillPendingChange(entry.change)}
               canRestore={role === 'admin' && Boolean(onRestoreChange)}
               restoring={restoringId === entry.change.id}
               onRestore={handleRestore}
