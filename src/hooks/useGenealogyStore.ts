@@ -3260,6 +3260,20 @@ export function useGenealogyStore() {
     if (role !== 'member') throw new Error('Chỉ Thành viên mới được gửi đề xuất ký ức.');
     if (!supabase || !storiesAvailable) throw new Error('Ký ức & lời kể chưa được kích hoạt.');
     if (!params.requesterName.trim()) throw new Error('Vui lòng nhập tên người đề xuất.');
+    // Kiểm tra sớm để tránh tải ghi âm lên khi thiết bị đã có đề xuất ký ức chờ duyệt.
+    // RPC ở database vẫn là lớp bảo vệ cuối cùng, tránh gửi trùng đồng thời từ nhiều tab.
+    const deviceTokenHash = await getDeviceTokenHash();
+    const { data: pendingProposal, error: pendingLookupError } = await supabase
+      .from('member_story_proposals')
+      .select('id')
+      .eq('device_id', deviceIdentity.id)
+      .eq('device_token_hash', deviceTokenHash)
+      .eq('status', 'PENDING')
+      .limit(1)
+      .maybeSingle();
+    if (!pendingLookupError && pendingProposal) {
+      throw new Error('Bạn đang có một đề xuất Ký ức & lời kể chờ Admin duyệt. Vui lòng chờ Admin xử lý hoặc hủy đề xuất hiện tại trước khi gửi đề xuất mới.');
+    }
     let audioUrl = params.audioUrl ? (storagePathFromUrl(params.audioUrl) ?? params.audioUrl) : '';
     if (params.audioBlob) audioUrl = await uploadStoryProposalAudio(params.memberId, params.audioBlob);
     const { error } = await supabase.rpc('submit_member_story_proposal', {
