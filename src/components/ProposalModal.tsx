@@ -51,6 +51,8 @@ interface ProposalModalProps {
   hidePrivateFields?: boolean;
   /** Chỉ sửa hồ sơ hiện tại (ẩn tab thêm con/vợ). */
   editOnly?: boolean;
+  /** Tên hiển thị cũ từ trang xác nhận; không còn dùng để ghi người thực hiện. */
+  initialSenderName?: string;
   /** Ghi chú điền sẵn (vd quan hệ tự khai ở trang xác nhận). */
   initialNote?: string;
   /** Tên người trực tiếp thao tác theo mục Bạn là ai. */
@@ -98,7 +100,6 @@ export const ProposalModal: React.FC<ProposalModalProps> = ({
   editOnly = false,
   initialNote,
   editorName = '',
-  onEditorNameChange,
 }) => {
   const [passwordInput, setPasswordInput] = useState('');
   const [authError, setAuthError] = useState('');
