@@ -154,7 +154,7 @@ function PhotoSection({
               title={isAdmin ? 'Xóa ảnh đại diện' : 'Đề xuất xóa ảnh đại diện (chờ Admin duyệt)'}
               data-nut-xoa-anh="true"
             >
-              <Trash2 className="h-3.5 w-3.5" /> Gỡ ảnh đại diện
+              <Pencil className="h-3.5 w-3.5" /> Gỡ ảnh đại diện
             </button>
           </div>
         ) : null}
