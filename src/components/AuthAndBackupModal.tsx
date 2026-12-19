@@ -7,6 +7,7 @@ import {
   FileJson,
   FileSpreadsheet,
   KeyRound,
+  Fingerprint,
   LogOut,
   Smartphone,
   Upload,
@@ -35,6 +36,8 @@ interface LoginModalProps {
   open: boolean;
   currentRole: UserRole;
   onLogin: (password: string, asAdmin?: boolean) => Promise<UserRole | null>;
+  onPasskeyLogin?: () => Promise<UserRole | null>;
+  onPasskeyRegister?: () => Promise<void>;
   onLogout: () => void;
   onClose: () => void;
 }
@@ -43,12 +46,17 @@ export const LoginModal: React.FC<LoginModalProps> = ({
   open,
   currentRole,
   onLogin,
+  onPasskeyLogin,
+  onPasskeyRegister,
   onLogout,
   onClose,
 }) => {
   const [password, setPassword] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  const [passkeyBusy, setPasskeyBusy] = useState(false);
+  const [passkeyErr, setPasskeyErr] = useState('');
+  const showPasskey = typeof window !== 'undefined' && window.location.hostname === 'gia-pha-ho-le-iota.vercel.app';
 
   if (!open) return null;
   // Lệnh 037: một ô mật khẩu, một nút ĐĂNG NHẬP. App tự thử tài khoản
@@ -138,6 +146,34 @@ export const LoginModal: React.FC<LoginModalProps> = ({
           >
             {busy ? 'ĐANG ĐĂNG NHẬP…' : 'ĐĂNG NHẬP'}
           </button>
+          {showPasskey && currentRole === 'guest' && onPasskeyLogin && (
+            <div className="space-y-2 border-t border-stone-200 pt-3">
+              <button type="button" disabled={passkeyBusy} onClick={async () => {
+                setPasskeyBusy(true); setPasskeyErr('');
+                try { const role = await onPasskeyLogin(); if (role) onClose(); }
+                catch (e) { setPasskeyErr(e instanceof Error ? e.message : 'Không đăng nhập được bằng Passkey.'); }
+                finally { setPasskeyBusy(false); }
+              }} className="w-full px-4 py-2.5 rounded-xl border border-amber-800 text-red-900 font-bold hover:bg-amber-50 disabled:opacity-50 inline-flex items-center justify-center gap-2">
+                <Fingerprint className="w-4 h-4" /> {passkeyBusy ? 'ĐANG XÁC THỰC…' : 'ĐĂNG NHẬP VÂN TAY / KHUÔN MẶT'}
+              </button>
+              <p className="text-[11px] text-stone-500 text-center">Chỉ dùng được sau khi tài khoản đã đăng ký Passkey trên thiết bị.</p>
+              {passkeyErr && <p className="text-red-700 font-semibold">{passkeyErr}</p>}
+            </div>
+          )}
+          {showPasskey && currentRole !== 'guest' && onPasskeyRegister && (
+            <div className="border-t border-stone-200 pt-3 space-y-2">
+              <button type="button" disabled={passkeyBusy} onClick={async () => {
+                setPasskeyBusy(true); setPasskeyErr('');
+                try { await onPasskeyRegister(); }
+                catch (e) { setPasskeyErr(e instanceof Error ? e.message : 'Không đăng ký được Passkey.'); }
+                finally { setPasskeyBusy(false); }
+              }} className="w-full px-4 py-2.5 rounded-xl border border-amber-800 text-red-900 font-bold hover:bg-amber-50 disabled:opacity-50 inline-flex items-center justify-center gap-2">
+                <Fingerprint className="w-4 h-4" /> {passkeyBusy ? 'ĐANG ĐĂNG KÝ…' : 'ĐĂNG KÝ VÂN TAY / KHUÔN MẶT CHO TÀI KHOẢN NÀY'}
+              </button>
+              <p className="text-[11px] text-stone-500">Chỉ đăng ký sau khi đã vào bằng đúng mật khẩu Admin hoặc Thành viên.</p>
+              {passkeyErr && <p className="text-red-700 font-semibold">{passkeyErr}</p>}
+            </div>
+          )}
         </form>
       </div>
     </div>
