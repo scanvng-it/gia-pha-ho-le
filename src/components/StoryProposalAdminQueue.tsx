@@ -42,6 +42,25 @@ function getTextDiff(oldText: string, newText: string): DiffPart[] {
   return parts;
 }
 
+function getDiffChanges(oldText: string, newText: string) {
+  const parts = getTextDiff(oldText, newText);
+  const changes: { oldText: string; newText: string }[] = [];
+  let removed = '';
+  let added = '';
+  const flush = () => {
+    if (removed || added) changes.push({ oldText: removed, newText: added });
+    removed = '';
+    added = '';
+  };
+  for (const part of parts) {
+    if (part.kind === 'removed') removed += part.text;
+    else if (part.kind === 'added') added += part.text;
+    else flush();
+  }
+  flush();
+  return changes;
+}
+
 function DiffText({ oldText, newText, show }: { oldText: string; newText: string; show: 'old' | 'new' }) {
   const parts = getTextDiff(oldText, newText);
   return <span>{parts.map((part, index) => {
@@ -152,6 +171,37 @@ export function StoryProposalAdminQueue({
                       </div>
                       {member && <button type="button" onClick={() => onOpenMember(member)} className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-sky-50 px-2 py-1.5 text-xs font-bold text-sky-800"><Eye className="h-3.5 w-3.5"/>Hồ sơ</button>}
                     </div>
+
+                    {p.action === 'update' && previousStory && (() => {
+                      const titleChanges = getDiffChanges(previousStory.title || '', p.title || '');
+                      const contentChanges = getDiffChanges(previousStory.content || '', p.content || '');
+                      const changes = [
+                        ...titleChanges.map((change) => ({ ...change, field: 'Tiêu đề' })),
+                        ...contentChanges.map((change) => ({ ...change, field: 'Nội dung' })),
+                      ];
+                      return (
+                        <div className="mt-3 rounded-lg border border-sky-200 bg-sky-50 p-3">
+                          <p className="text-xs font-extrabold text-sky-900">ĐIỂM KHÁC SO VỚI BẢN GỐC ({changes.length})</p>
+                          <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] font-semibold">
+                            <span className="text-rose-800">Đỏ gạch ngang: phần bị xóa</span>
+                            <span className="text-amber-800">Vàng: phần được thêm / thay thế</span>
+                          </div>
+                          {changes.length === 0 ? (
+                            <p className="mt-2 text-xs text-stone-600">Không có thay đổi ở tiêu đề hoặc nội dung.</p>
+                          ) : (
+                            <div className="mt-2 space-y-2">
+                              {changes.map((change, index) => (
+                                <div key={index} className="rounded-md border border-sky-100 bg-white p-2">
+                                  <p className="mb-1 text-[10px] font-bold uppercase text-stone-500">{change.field} · Thay đổi {index + 1}</p>
+                                  {change.oldText && <p className="break-words text-xs"><span className="font-bold text-rose-800">Bỏ:</span> <span className="text-rose-900 line-through decoration-rose-600">{change.oldText}</span></p>}
+                                  {change.newText && <p className="mt-1 break-words text-xs"><span className="font-bold text-amber-800">Thêm:</span> <span className="rounded bg-amber-100 px-0.5 font-semibold text-amber-950">{change.newText}</span></p>}
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
 
                     {p.action !== 'add' && (
                       <div className="mt-3 rounded-lg border border-stone-200 bg-stone-50 p-3">
