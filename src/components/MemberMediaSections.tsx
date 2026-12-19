@@ -117,7 +117,7 @@ function PhotoSection({
       </h3>
 
       {avatar && (
-        <div className="mb-3 relative w-28">
+        <div className="mb-3 relative w-28 mx-auto">
           <button
             type="button"
             onClick={() => setLightbox(avatar)}
