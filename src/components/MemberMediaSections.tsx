@@ -117,14 +117,14 @@ function PhotoSection({
       </h3>
 
       {avatar && (
-        <div className="mb-3 relative w-28 mx-auto">
+        <div className="mb-3 relative w-32 mx-auto rounded-2xl border-2 border-amber-300 bg-gradient-to-br from-amber-50 via-white to-stone-100 p-1.5 shadow-md ring-1 ring-amber-100">
           <button
             type="button"
             onClick={() => setLightbox(avatar)}
-            className="block rounded-xl overflow-hidden border border-stone-200 cursor-pointer"
+            className="block w-full rounded-xl overflow-hidden border border-white cursor-pointer"
             title="Bấm để xem ảnh lớn"
           >
-            <img src={avatar.url} alt={member.ho_ten} className="w-28 h-28 object-cover" />
+            <img src={avatar.url} alt={member.ho_ten} className="w-full aspect-square object-cover" />
           </button>
           {isChoXoa(avatar) ? (
             <div className="absolute inset-x-0 bottom-0 rounded-b-xl bg-amber-500/95 text-amber-950 text-[11px] font-bold px-1 py-0.5 text-center" data-cho-xoa="true">
