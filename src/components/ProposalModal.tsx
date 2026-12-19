@@ -51,7 +51,7 @@ interface ProposalModalProps {
   hidePrivateFields?: boolean;
   /** Chỉ sửa hồ sơ hiện tại (ẩn tab thêm con/vợ). */
   editOnly?: boolean;
-  /** Tên hiển thị cũ từ trang xác nhận; không còn dùng để ghi người thực hiện. */
+  /** Điền sẵn tên người gửi (tên tự khai ở trang xác nhận). */
   initialSenderName?: string;
   /** Ghi chú điền sẵn (vd quan hệ tự khai ở trang xác nhận). */
   initialNote?: string;
@@ -98,14 +98,23 @@ export const ProposalModal: React.FC<ProposalModalProps> = ({
   requestTypeOverride,
   hidePrivateFields = false,
   editOnly = false,
+  initialSenderName,
   initialNote,
   editorName = '',
+  onEditorNameChange,
 }) => {
   const [passwordInput, setPasswordInput] = useState('');
   const [authError, setAuthError] = useState('');
 
   const [mode, setMode] = useState<'edit' | 'add_child' | 'add_spouse'>(initialMode);
   const [reqType, setReqType] = useState<RequestType>('CAP_NHAT_MOI');
+  const [senderName, setSenderName] = useState(() => {
+    try {
+      return localStorage.getItem('gia_pha_sender_name') || '';
+    } catch {
+      return '';
+    }
+  });
   const [note, setNote] = useState('');
   const [draft, setDraft] = useState<Record<string, string | number>>({});
   const [submitting, setSubmitting] = useState(false);
@@ -219,6 +228,7 @@ export const ProposalModal: React.FC<ProposalModalProps> = ({
     initKeyRef.current = key;
     setErrorMsg('');
     setNote(initialNote?.trim() ?? '');
+    if (initialSenderName?.trim()) setSenderName(initialSenderName.trim());
     setPickedMember(null);
     setSearchQuery('');
     setIdentityConfirmed(false);
@@ -371,6 +381,10 @@ export const ProposalModal: React.FC<ProposalModalProps> = ({
       return;
     }
 
+    if (!senderName.trim()) {
+      setErrorMsg('Vui lòng nhập Họ tên người gửi đề xuất.');
+      return;
+    }
     if (!note.trim()) {
       setErrorMsg('Vui lòng nhập Ghi chú (Note) mô tả nội dung/nguồn thông tin.');
       return;
@@ -400,14 +414,23 @@ export const ProposalModal: React.FC<ProposalModalProps> = ({
       return;
     }
 
-    const changedBy = editorName.trim();
+    let changedBy = editorName.trim();
     if (!changedBy) {
-      setErrorMsg('Chưa xác định được Người sửa từ tên đã chọn trong mục “Bạn là ai”.');
-      return;
+      changedBy = (window.prompt('Ai đang trực tiếp lập đề xuất? Nhập tên người thao tác (như mục “Bạn là ai”):') ?? '').trim();
+      if (!changedBy) {
+        setErrorMsg('Cần nhập tên người trực tiếp thao tác để ghi đúng lịch sử.');
+        return;
+      }
+      onEditorNameChange?.(changedBy);
     }
 
     setSubmitting(true);
     try {
+      try {
+        localStorage.setItem('gia_pha_sender_name', senderName.trim());
+      } catch {
+        // ignore
+      }
 
       const finalTargetId =
         mode === 'add_child' || mode === 'add_spouse'
@@ -419,7 +442,7 @@ export const ProposalModal: React.FC<ProposalModalProps> = ({
         baseVersion: mode === 'edit' ? activeMember.version : 0,
         type: requestTypeOverride ?? reqType,
         note: note.trim(),
-        by: changedBy,
+        by: senderName.trim(),
         changes: { ...computedChanges, _changed_by: { old: '', new: changedBy } },
       });
       onClose();
@@ -824,15 +847,24 @@ export const ProposalModal: React.FC<ProposalModalProps> = ({
               </div>
             )}
 
-            {/* Proposal metadata: người sửa lấy tự động từ mục Bạn là ai. */}
+            {/* Required Sender Metadata: Sender Name + Update Type + Mandatory Note */}
             <div className="bg-white rounded-xl border border-amber-300 p-3.5 space-y-3 shadow-2xs">
               <div className="font-bold text-red-900 uppercase tracking-wider text-[11px]">
-                1. Thông tin đề xuất
+                1. Thông tin người gửi đề xuất (Bắt buộc)
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-stone-700 mb-1">Người sửa</label>
-                  <div className="w-full px-3 py-1.5 border border-stone-200 rounded-lg bg-stone-50 text-stone-700">{editorName.trim() || 'Tự lấy từ mục “Bạn là ai”'}</div>
+                  <label className="block font-semibold text-stone-700 mb-1">
+                    Họ tên người gửi <span className="text-red-600">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={senderName}
+                    onChange={(e) => setSenderName(e.target.value)}
+                    placeholder="VD: Mẫu Văn An (chi 2, Đời 7)"
+                    className="w-full px-3 py-1.5 border border-stone-300 rounded-lg bg-white"
+                  />
                 </div>
                 <div>
                   <label className="block font-semibold text-stone-700 mb-1">
