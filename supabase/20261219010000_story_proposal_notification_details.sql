@@ -83,4 +83,19 @@ begin
 end;
 $function$;
 
+
+-- Cập nhật cả các thông báo ký ức đã tạo trước migration để thành viên hiểu rõ thao tác.
+update public.device_notifications n
+set sender_name = left(trim(p.requester_name),100),
+    note = 'Đề xuất ' ||
+      case p.action when 'add' then 'thêm ký ức' when 'update' then 'chỉnh sửa ký ức' else 'xóa ký ức' end ||
+      case when p.status = 'APPROVED' then ' đã được Admin duyệt.'
+           when p.status = 'REJECTED' then ' bị Admin từ chối.'
+           else ' đã được xử lý.' end ||
+      ' Admin xử lý: ' || coalesce(nullif(trim(p.reviewed_by),''),'Admin') || '.' ||
+      case when coalesce(trim(p.review_note),'') <> '' then ' Ghi chú: ' || left(trim(p.review_note),900) else '' end
+from public.member_story_proposals p
+where n.notification_type = 'STORY_PROPOSAL'
+  and n.request_id = p.id::text;
+
 grant execute on function public.review_member_story_proposal(uuid,boolean,text,text) to authenticated;
