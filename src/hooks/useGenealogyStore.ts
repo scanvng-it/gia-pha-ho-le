@@ -3242,11 +3242,35 @@ export function useGenealogyStore() {
     if (error) throw new Error(`Không tải được đề xuất ký ức: ${error.message}`);
     const proposals = (data ?? []) as MemberStoryProposal[];
     if (role === 'admin') {
-      const knownIds = knownStoryProposalIdsRef.current;
-      const hasNewPending = knownIds !== null && proposals.some((p) => p.status === 'PENDING' && !knownIds.has(p.id));
+      // Lưu mốc đề xuất đã nhận trên chính thiết bị Admin để vẫn phát âm báo
+      // cho đề xuất mới xuất hiện trong lúc Admin đăng xuất / tải lại ứng dụng.
+      // Lần đầu chưa có mốc thì chỉ khởi tạo, không báo dồn các đề xuất cũ.
+      const storageKey = `gia_pha_admin_story_known_ids_v1:${deviceIdentity.id}`;
+      let knownIds = knownStoryProposalIdsRef.current;
+      if (knownIds === null) {
+        try {
+          const saved = localStorage.getItem(storageKey);
+          if (saved) {
+            const parsed: unknown = JSON.parse(saved);
+            if (Array.isArray(parsed) && parsed.every((id) => typeof id === 'string')) {
+              knownIds = new Set(parsed);
+            }
+          }
+        } catch {
+          // Nếu bộ nhớ trình duyệt lỗi, vẫn dùng mốc trong phiên hiện tại.
+        }
+      }
+      const currentIds = new Set(proposals.map((p) => p.id));
+      const hasNewPending = knownIds !== null &&
+        proposals.some((p) => p.status === 'PENDING' && !knownIds!.has(p.id));
       if (hasNewPending) playStoryAdminChime();
-      // Ghi nhận cả đề xuất đã xử lý để không báo lại khi polling.
-      knownStoryProposalIdsRef.current = new Set(proposals.map((p) => p.id));
+      // Ghi nhận cả đề xuất đã xử lý để polling không báo lại.
+      knownStoryProposalIdsRef.current = currentIds;
+      try {
+        localStorage.setItem(storageKey, JSON.stringify([...currentIds]));
+      } catch {
+        // Không để lỗi localStorage ảnh hưởng tải danh sách đề xuất.
+      }
     }
     setStoryProposals(await Promise.all(proposals.map(async (p) => ({
       ...p, audio_url: p.audio_url ? await signedMediaUrl(p.audio_url) : p.audio_url,
