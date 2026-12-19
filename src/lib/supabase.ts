@@ -39,6 +39,9 @@ export async function getDeviceTokenHash(): Promise<string> {
   return Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+export const isVercelPasskeyHost =
+  typeof window !== 'undefined' && window.location.hostname === 'gia-pha-ho-le-iota.vercel.app';
+
 export const isSupabaseConfigured =
   Boolean(supabaseUrl) &&
   Boolean(supabaseAnonKey) &&
@@ -48,6 +51,7 @@ export const isSupabaseConfigured =
 
 export const supabase: SupabaseClient | null = isSupabaseConfigured
   ? createClient(supabaseUrl, supabaseAnonKey, {
+      auth: { experimental: { passkey: true } },
       global: {
         headers: {
           'x-device-token': deviceIdentity.token,
