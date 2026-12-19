@@ -107,7 +107,7 @@ export function MemberPendingProposals({ requests, media, members, onOpenMember,
                   <p className="flex items-center gap-1.5 text-xs font-bold text-stone-900"><BookOpen className="h-3.5 w-3.5 text-amber-700" />{actionLabel} · {member?.ho_ten || 'Hồ sơ thành viên'}</p>
                   {proposal.title && <p className="mt-1 text-xs font-semibold">{proposal.title}</p>}
                   {proposal.content && <p className="mt-1 whitespace-pre-wrap text-[11px] text-stone-600">{proposal.content}</p>}
-                  <p className="mt-1 text-[10px] text-stone-400">{displayTime(proposal.created_at)} · Người gửi: {proposal.requester_name}</p>
+                  <p className="mt-1 text-[10px] text-stone-400">{displayTime(proposal.created_at)} · Người sửa: {proposal.requester_name}</p>
                   <div className="mt-2 flex flex-wrap gap-2">
                     {member && <button type="button" onClick={() => onOpenMember(member)} className="inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-[11px] font-bold text-sky-800"><Eye className="h-3.5 w-3.5" /> Xem hồ sơ</button>}
                     {onCancelStory && <button type="button" disabled={busyId === 'story-' + proposal.id} onClick={() => runCancel('story-' + proposal.id, member?.ho_ten || 'Đề xuất ký ức', () => onCancelStory(proposal.id))} className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] font-bold text-rose-700 disabled:opacity-50"><XCircle className="h-3.5 w-3.5" /> {busyId === 'story-' + proposal.id ? 'Đang hủy…' : 'Hủy đề xuất'}</button>}
