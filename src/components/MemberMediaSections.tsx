@@ -416,7 +416,7 @@ function StorySection({
     <section>
       <h3 className="flex items-center gap-1.5 font-bold text-stone-900 mb-2"><BookOpen className="w-4 h-4" /> Ký ức &amp; lời kể</h3>
       {stories.length === 0 && editingId !== 'new' && <p className="text-stone-500 text-xs">Chưa có bài kể nào.{isAdmin ? ' Ghi lại chuyện kể, lời dặn dò của người này để con cháu sau này còn nghe được.' : ''}</p>}
-      <div className="space-y-3">
+      <div className="max-h-80 overflow-y-auto overscroll-y-contain touch-pan-y space-y-3 pr-1">
         {stories.map((story) => editingId === story.id ? (
           <StoryForm key={story.id} initial={story} preventUnchanged={!isAdmin} busy={busy} onCancel={() => setEditingId(null)}
             onSave={(title, content, audioBlob, removeAudio) => run(async () => {
@@ -456,7 +456,7 @@ function StorySection({
       {!isAdmin && ownProposals.length > 0 && <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-2">
         <p className="text-xs font-bold text-amber-900">Lịch sử đề xuất ký ức</p>
         <div className="space-y-0">
-        {[...ownProposals].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).map((p) => <div key={p.id} className="mt-2 border-t border-amber-200 pt-2 text-xs">
+        {[...ownProposals].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).slice(0, 2).map((p) => <div key={p.id} className="mt-2 border-t border-amber-200 pt-2 text-xs">
           <p className="font-semibold">{p.action === 'add' ? 'Thêm bài' : p.action === 'update' ? 'Sửa bài' : 'Xóa bài'} · {p.status === 'PENDING' ? 'Đang chờ duyệt' : p.status === 'APPROVED' ? 'Đã duyệt' : p.status === 'REJECTED' ? 'Bị từ chối' : 'Đã hủy'}</p>
           <p className="text-stone-600">{new Date(p.created_at).toLocaleString('vi-VN')} · Người sửa: {p.requester_name}</p>
           {p.reviewed_by && <p className="text-stone-600">Admin xử lý: {p.reviewed_by}{p.reviewed_at ? ' · ' + new Date(p.reviewed_at).toLocaleString('vi-VN') : ''}</p>}
