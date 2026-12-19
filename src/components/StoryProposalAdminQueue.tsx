@@ -59,7 +59,7 @@ export function StoryProposalAdminQueue({
         {unreadCount > 0 && <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-emerald-400 px-1 text-[9px] font-extrabold text-emerald-950 ring-1 ring-white">{unreadCount > 9 ? '9+' : unreadCount}</span>}
       </button>
       {open && (
-        <div className="fixed inset-0 z-[80] bg-black/25" onClick={close}>
+        <div className="fixed inset-0 z-[50] bg-black/25" onClick={close}>
           <section role="dialog" aria-modal="true" aria-label="Duyệt đề xuất ký ức" onClick={(e) => e.stopPropagation()} className="fixed right-3 top-16 flex max-h-[calc(100dvh-5rem)] w-[min(36rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-xl border border-stone-200 bg-white shadow-2xl">
             <header className="flex items-center justify-between border-b bg-amber-50 p-3">
               <div>
@@ -98,7 +98,7 @@ export function StoryProposalAdminQueue({
                         <p className="mt-1 break-words text-sm font-bold text-stone-900">{member?.ho_ten || 'Hồ sơ ' + p.member_id}</p>
                         <p className="mt-1 text-[11px] text-stone-500">Người sửa: {p.requester_name || 'Chưa ghi nhận'} · {new Date(p.created_at).toLocaleString('vi-VN')}</p>
                       </div>
-                      {member && <button type="button" onClick={() => { close(); onOpenMember(member); }} className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-sky-50 px-2 py-1.5 text-xs font-bold text-sky-800"><Eye className="h-3.5 w-3.5"/>Hồ sơ</button>}
+                      {member && <button type="button" onClick={() => onOpenMember(member)} className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-sky-50 px-2 py-1.5 text-xs font-bold text-sky-800"><Eye className="h-3.5 w-3.5"/>Hồ sơ</button>}
                     </div>
 
                     {p.action !== 'add' && (
