@@ -83,7 +83,7 @@ export function MemberPendingProposals({ requests, media, members, editorName, o
           <Clock3 className="h-4 w-4 shrink-0 text-amber-800" />
           <span className="font-bold">Đề xuất đang chờ duyệt</span>
           <span className="shrink-0 rounded-full bg-amber-200 px-2 py-0.5 text-[11px] font-extrabold text-amber-950">
-            {pending.length}
+            {ownPending.length}
           </span>
         </span>
         <span className="flex shrink-0 items-center gap-1 font-semibold text-amber-800">
