@@ -57,7 +57,11 @@ function getTextDiff(oldText: string, newText: string): DiffPart[] {
         push(oldMiddle[i], 'same');
         i++;
         j++;
-      } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+      } else if (dp[i + 1][j] > dp[i][j + 1]) {
+        // Khi có nhiều cách ghép cùng độ dài (thường do từ bị lặp như
+        // "Trong", "của", "và"), ưu tiên nhận phần mới trước. Nhờ vậy
+        // từ cũ được ghép với lần xuất hiện tương ứng ở vị trí mới,
+        // thay vì bị đánh dấu xóa nhầm tại vị trí vừa chèn thêm.
         push(oldMiddle[i], 'removed');
         i++;
       } else {
