@@ -3248,7 +3248,8 @@ export function useGenealogyStore() {
     if (role === 'admin') {
       // Lưu mốc đề xuất đã nhận trên chính thiết bị Admin để vẫn phát âm báo
       // cho đề xuất mới xuất hiện trong lúc Admin đăng xuất / tải lại ứng dụng.
-      // Lần đầu chưa có mốc thì chỉ khởi tạo, không báo dồn các đề xuất cũ.
+      // Nếu thiết bị chưa từng lưu mốc, báo một lần khi đang có đề xuất chờ
+      // duyệt để Admin không bỏ lỡ thông báo ngay lần đăng nhập đầu tiên.
       const storageKey = `gia_pha_admin_story_known_ids_v1:${deviceIdentity.id}`;
       let knownIds = knownStoryProposalIdsRef.current;
       if (knownIds === null) {
@@ -3265,8 +3266,9 @@ export function useGenealogyStore() {
         }
       }
       const currentIds = new Set(proposals.map((p) => p.id));
-      const hasNewPending = knownIds !== null &&
-        proposals.some((p) => p.status === 'PENDING' && !knownIds!.has(p.id));
+      const hasNewPending = knownIds === null
+        ? proposals.some((p) => p.status === 'PENDING')
+        : proposals.some((p) => p.status === 'PENDING' && !knownIds!.has(p.id));
       if (hasNewPending) playStoryAdminChime();
       // Ghi nhận cả đề xuất đã xử lý để polling không báo lại.
       knownStoryProposalIdsRef.current = currentIds;
