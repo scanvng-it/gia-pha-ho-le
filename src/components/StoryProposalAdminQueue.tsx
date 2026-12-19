@@ -7,39 +7,23 @@ type ProposalTab = 'add' | 'update' | 'delete';
 type DiffPart = { text: string; kind: 'same' | 'added' | 'removed' };
 
 function getTextDiff(oldText: string, newText: string): DiffPart[] {
-  const a = oldText.match(/\s+|[^\s]+/g) || [];
-  const b = newText.match(/\s+|[^\s]+/g) || [];
+  const a = oldText.match(/\\s+|[^\\s]+/g) || [];
+  const b = newText.match(/\\s+|[^\\s]+/g) || [];
   if (a.join('') === b.join('')) return [{ text: oldText, kind: 'same' }];
-  // Với văn bản dài, giữ nguyên phần đầu/cuối giống nhau rồi chỉ đánh dấu
-  // phần thực sự khác; tránh biến cả bài thành xóa/thêm khi vượt giới hạn LCS.
-  if (a.length * b.length > 1_000_000) {
-    let prefix = 0;
-    while (prefix < a.length && prefix < b.length && a[prefix] === b[prefix]) prefix++;
-    let suffix = 0;
-    while (
-      suffix < a.length - prefix &&
-      suffix < b.length - prefix &&
-      a[a.length - 1 - suffix] === b[b.length - 1 - suffix]
-    ) suffix++;
-    const parts: DiffPart[] = [];
-    const push = (text: string, kind: DiffPart['kind']) => {
-      if (!text) return;
-      const last = parts[parts.length - 1];
-      if (last?.kind === kind) last.text += text;
-      else parts.push({ text, kind });
-    };
-    push(a.slice(0, prefix).join(''), 'same');
-    push(a.slice(prefix, a.length - suffix).join(''), 'removed');
-    push(b.slice(prefix, b.length - suffix).join(''), 'added');
-    if (suffix) push(a.slice(a.length - suffix).join(''), 'same');
-    return parts;
-  }
-  const dp = Array.from({ length: a.length + 1 }, () => new Uint32Array(b.length + 1));
-  for (let i = a.length - 1; i >= 0; i--) {
-    for (let j = b.length - 1; j >= 0; j--) {
-      dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
-    }
-  }
+
+  // Luôn khóa phần giống nhau từ đầu và cuối trước khi chạy LCS.
+  // Điều này đặc biệt quan trọng khi người dùng dán lặp lại toàn bộ bài cũ
+  // ở cuối: thuật toán không được phép ghép bài cũ với bản sao ở phía sau.
+  let prefix = 0;
+  while (prefix < a.length && prefix < b.length && a[prefix] === b[prefix]) prefix++;
+
+  let suffix = 0;
+  while (
+    suffix < a.length - prefix &&
+    suffix < b.length - prefix &&
+    a[a.length - 1 - suffix] === b[b.length - 1 - suffix]
+  ) suffix++;
+
   const parts: DiffPart[] = [];
   const push = (text: string, kind: DiffPart['kind']) => {
     if (!text) return;
@@ -47,15 +31,45 @@ function getTextDiff(oldText: string, newText: string): DiffPart[] {
     if (last?.kind === kind) last.text += text;
     else parts.push({ text, kind });
   };
-  let i = 0;
-  let j = 0;
-  while (i < a.length && j < b.length) {
-    if (a[i] === b[j]) { push(a[i], 'same'); i++; j++; }
-    else if (dp[i + 1][j] >= dp[i][j + 1]) { push(a[i], 'removed'); i++; }
-    else { push(b[j], 'added'); j++; }
+
+  push(a.slice(0, prefix).join(''), 'same');
+
+  const oldMiddle = a.slice(prefix, a.length - suffix);
+  const newMiddle = b.slice(prefix, b.length - suffix);
+
+  if (oldMiddle.length * newMiddle.length > 1_000_000) {
+    push(oldMiddle.join(''), 'removed');
+    push(newMiddle.join(''), 'added');
+  } else {
+    const dp = Array.from({ length: oldMiddle.length + 1 }, () => new Uint32Array(newMiddle.length + 1));
+    for (let i = oldMiddle.length - 1; i >= 0; i--) {
+      for (let j = newMiddle.length - 1; j >= 0; j--) {
+        dp[i][j] = oldMiddle[i] === newMiddle[j]
+          ? dp[i + 1][j + 1] + 1
+          : Math.max(dp[i + 1][j], dp[i][j + 1]);
+      }
+    }
+
+    let i = 0;
+    let j = 0;
+    while (i < oldMiddle.length && j < newMiddle.length) {
+      if (oldMiddle[i] === newMiddle[j]) {
+        push(oldMiddle[i], 'same');
+        i++;
+        j++;
+      } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+        push(oldMiddle[i], 'removed');
+        i++;
+      } else {
+        push(newMiddle[j], 'added');
+        j++;
+      }
+    }
+    while (i < oldMiddle.length) push(oldMiddle[i++], 'removed');
+    while (j < newMiddle.length) push(newMiddle[j++], 'added');
   }
-  while (i < a.length) push(a[i++], 'removed');
-  while (j < b.length) push(b[j++], 'added');
+
+  if (suffix) push(a.slice(a.length - suffix).join(''), 'same');
   return parts;
 }
 
