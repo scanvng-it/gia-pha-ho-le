@@ -4,6 +4,58 @@ import type { Member, MemberStory, MemberStoryProposal } from '../types/genealog
 
 type ProposalTab = 'add' | 'update' | 'delete';
 
+type DiffPart = { text: string; kind: 'same' | 'added' | 'removed' };
+
+function getTextDiff(oldText: string, newText: string): DiffPart[] {
+  const a = oldText.match(/\\s+|[^\\s]+/g) || [];
+  const b = newText.match(/\\s+|[^\\s]+/g) || [];
+  if (a.join('') === b.join('')) return [{ text: oldText, kind: 'same' }];
+  // Tránh tạo ma trận quá lớn với bài viết đặc biệt dài.
+  if (a.length * b.length > 1_000_000) {
+    return [
+      ...(oldText ? [{ text: oldText, kind: 'removed' as const }] : []),
+      ...(newText ? [{ text: newText, kind: 'added' as const }] : []),
+    ];
+  }
+  const dp = Array.from({ length: a.length + 1 }, () => new Uint32Array(b.length + 1));
+  for (let i = a.length - 1; i >= 0; i--) {
+    for (let j = b.length - 1; j >= 0; j--) {
+      dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+    }
+  }
+  const parts: DiffPart[] = [];
+  const push = (text: string, kind: DiffPart['kind']) => {
+    if (!text) return;
+    const last = parts[parts.length - 1];
+    if (last?.kind === kind) last.text += text;
+    else parts.push({ text, kind });
+  };
+  let i = 0;
+  let j = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { push(a[i], 'same'); i++; j++; }
+    else if (dp[i + 1][j] >= dp[i][j + 1]) { push(a[i], 'removed'); i++; }
+    else { push(b[j], 'added'); j++; }
+  }
+  while (i < a.length) push(a[i++], 'removed');
+  while (j < b.length) push(b[j++], 'added');
+  return parts;
+}
+
+function DiffText({ oldText, newText, show }: { oldText: string; newText: string; show: 'old' | 'new' }) {
+  const parts = getTextDiff(oldText, newText);
+  return <span>{parts.map((part, index) => {
+    if (part.kind === 'same') return <span key={index}>{part.text}</span>;
+    if (show === 'old' && part.kind === 'removed') {
+      return <mark key={index} className="rounded-sm bg-rose-200 px-0.5 text-rose-950 line-through decoration-rose-700">{part.text}</mark>;
+    }
+    if (show === 'new' && part.kind === 'added') {
+      return <mark key={index} className="rounded-sm bg-amber-200 px-0.5 font-semibold text-amber-950">{part.text}</mark>;
+    }
+    return null;
+  })}</span>;
+}
+
 export function StoryProposalAdminQueue({
   proposals, members, stories, onReview, onOpenMember,
 }: {
@@ -106,8 +158,8 @@ export function StoryProposalAdminQueue({
                         <p className="text-[11px] font-extrabold uppercase text-stone-600">Nội dung ký ức hiện tại</p>
                         {previousStory ? (
                           <>
-                            {previousStory.title && <p className="mt-1 text-sm font-bold text-stone-800">{previousStory.title}</p>}
-                            <p className="mt-1 whitespace-pre-wrap break-words text-sm text-stone-700">{previousStory.content || '(Không có phần văn bản)'}</p>
+                            {previousStory.title && <p className="mt-1 text-sm font-bold text-stone-800">{p.action === 'update' ? <DiffText oldText={previousStory.title} newText={p.title || ''} show="old" /> : previousStory.title}</p>}
+                            <p className="mt-1 whitespace-pre-wrap break-words text-sm text-stone-700">{p.action === 'update' ? <DiffText oldText={previousStory.content || ''} newText={p.content || ''} show="old" /> : (previousStory.content || '(Không có phần văn bản)')}</p>
                             {previousStory.audio_url && <audio controls preload="none" src={previousStory.audio_url} className="mt-2 w-full"/>}
                           </>
                         ) : (
@@ -119,8 +171,8 @@ export function StoryProposalAdminQueue({
                     {p.action !== 'delete' && (
                       <div className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3">
                         <p className="text-[11px] font-extrabold uppercase text-emerald-800">{p.action === 'add' ? 'Nội dung thành viên đề xuất thêm' : 'Nội dung mới đề xuất thay thế'}</p>
-                        {p.title && <p className="mt-1 text-sm font-bold text-stone-900">{p.title}</p>}
-                        <p className="mt-1 whitespace-pre-wrap break-words text-sm text-stone-800">{p.content || '(Không có phần văn bản)'}</p>
+                        {p.title && <p className="mt-1 text-sm font-bold text-stone-900">{p.action === 'update' && previousStory ? <DiffText oldText={previousStory.title || ''} newText={p.title} show="new" /> : p.title}</p>}
+                        <p className="mt-1 whitespace-pre-wrap break-words text-sm text-stone-800">{p.action === 'update' && previousStory ? <DiffText oldText={previousStory.content || ''} newText={p.content || ''} show="new" /> : (p.content || '(Không có phần văn bản)')}</p>
                         {p.audio_url && <audio controls preload="none" src={p.audio_url} className="mt-2 w-full"/>}
                       </div>
                     )}
