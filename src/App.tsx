@@ -1265,6 +1265,7 @@ export function App() {
       {store.role === 'member' && (
         <MemberPendingProposals
           requests={store.pendingOnly}
+          editorName={store.editorName}
           media={store.media}
           members={store.members}
           onOpenMember={(member) => jumpAndFocusMember(member, true)}
