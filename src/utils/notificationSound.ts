@@ -2,6 +2,7 @@ let audioContext: AudioContext | null = null;
 let unlockInstalled = false;
 let pendingChime = false;
 let pendingStorySpeech = false;
+let storySpeechQueued = false;
 
 function playChimeNow() {
   if (!audioContext || audioContext.state !== 'running') return;
@@ -33,13 +34,13 @@ function playChimeNow() {
 
 function speakStoryReminder() {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-    // Fallback to the working notification bell if text-to-speech is unavailable.
+    pendingStorySpeech = false;
     playChimeNow();
     return;
   }
+  if (storySpeechQueued) return;
 
   try {
-    window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(
       'Có đề xuất ký ức mới cần duyệt.',
     );
@@ -47,9 +48,29 @@ function speakStoryReminder() {
     utterance.rate = 1;
     utterance.pitch = 1;
     utterance.volume = 1;
+    storySpeechQueued = true;
+    utterance.onstart = () => {
+      // Clear the pending reminder only after the browser actually starts speaking.
+      pendingStorySpeech = false;
+      storySpeechQueued = false;
+    };
+    utterance.onend = () => {
+      storySpeechQueued = false;
+    };
+    utterance.onerror = (event) => {
+      storySpeechQueued = false;
+      if (event.error === 'not-allowed') {
+        // Keep it pending; retry on the next real user gesture.
+        pendingStorySpeech = true;
+      } else if (event.error !== 'canceled' && event.error !== 'interrupted') {
+        pendingStorySpeech = false;
+        playChimeNow();
+      }
+    };
     window.speechSynthesis.speak(utterance);
   } catch {
-    // Keep notifications working even if speech synthesis is unavailable.
+    storySpeechQueued = false;
+    pendingStorySpeech = false;
     playChimeNow();
   }
 }
@@ -64,8 +85,12 @@ function unlockAudio() {
         playChimeNow();
       }
       if (pendingStorySpeech) {
-        pendingStorySpeech = false;
-        speakStoryReminder();
+        // A queued utterance may start when Android grants audio after a gesture.
+        window.speechSynthesis?.resume();
+        if (!window.speechSynthesis?.speaking && !window.speechSynthesis?.pending) {
+          storySpeechQueued = false;
+          speakStoryReminder();
+        }
       }
     };
     if (audioContext.state !== 'running') {
@@ -108,6 +133,7 @@ export function playNotificationChime() {
 
 export function cancelStoryAdminReminder() {
   pendingStorySpeech = false;
+  storySpeechQueued = false;
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
     // A queued reminder must never be spoken as a side effect of reviewing a proposal.
     window.speechSynthesis.cancel();
@@ -116,18 +142,12 @@ export function cancelStoryAdminReminder() {
 
 export function playStoryAdminChime() {
   installAudioUnlock();
+  // Keep the reminder pending until speechSynthesis fires onstart. Android browsers
+  // may accept speak() but defer playback until a user gesture unlocks speech.
   pendingStorySpeech = true;
-  // Text-to-speech is attempted immediately; if the browser blocks it,
-  // retain the reminder until the next user interaction.
   try {
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      speakStoryReminder();
-      pendingStorySpeech = false;
-    } else {
-      pendingStorySpeech = false;
-      playChimeNow();
-    }
+    speakStoryReminder();
   } catch {
-    // Leave it queued for the next unlock gesture.
+    // Leave it queued for the next user interaction.
   }
 }
