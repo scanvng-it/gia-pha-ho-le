@@ -163,7 +163,7 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
         ? action === 'delete' ? 'Bài ký ức đã được xóa khỏi hồ sơ.'
           : action === 'add' ? 'Bài ký ức mới đã được thêm vào hồ sơ.'
             : 'Bài ký ức đã được cập nhật theo đề xuất.'
-        : 'Admin không chấp nhận đề xuất này; nội dung ký ức hiện tại được giữ nguyên.';
+        : 'Admin không chấp nhận đề xuất này; nội dung ký ức hiện tại được giữ nguyên. Vui lòng liên hệ Admin nếu cần trao đổi hoặc biết thêm lý do.';
       return [result, adminNote ? `Admin xử lý: ${adminNote}.` : '', reviewNote ? `Lý do / ghi chú: ${reviewNote}` : ''].filter(Boolean).join(' ');
     }
     if (item.notification_type === 'CONFIRMATION' && item.status === 'APPROVED') {
