@@ -96,7 +96,7 @@ export function StoryProposalAdminQueue({
                       <div className="min-w-0">
                         <p className="text-xs font-extrabold text-amber-900">{actionLabel}</p>
                         <p className="mt-1 break-words text-sm font-bold text-stone-900">{member?.ho_ten || 'Hồ sơ ' + p.member_id}</p>
-                        <p className="mt-1 text-[11px] text-stone-500">Người gửi: {p.requester_name || 'Chưa ghi tên'} · {new Date(p.created_at).toLocaleString('vi-VN')}</p>
+                        <p className="mt-1 text-[11px] text-stone-500">Người sửa: {p.requester_name || 'Chưa ghi nhận'} · {new Date(p.created_at).toLocaleString('vi-VN')}</p>
                       </div>
                       {member && <button type="button" onClick={() => { close(); onOpenMember(member); }} className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-sky-50 px-2 py-1.5 text-xs font-bold text-sky-800"><Eye className="h-3.5 w-3.5"/>Hồ sơ</button>}
                     </div>

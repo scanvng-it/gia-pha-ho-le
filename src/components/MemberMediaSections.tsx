@@ -376,8 +376,8 @@ function StorySection({
   const ownProposals = storyProposals.filter((p) => p.member_id === member.id);
   const submit = async (params: { action: 'add' | 'update' | 'delete'; storyId?: string; title?: string; content?: string; audioBlob?: Blob | null; audioUrl?: string }) => {
     if (!onSubmitStoryProposal) throw new Error('Chức năng gửi đề xuất chưa sẵn sàng.');
-    const name = requesterName.trim() || (window.prompt('Nhập họ tên người gửi đề xuất ký ức:') ?? '').trim();
-    if (!name) throw new Error('Cần nhập tên người gửi để ghi nhật ký.');
+    const name = requesterName.trim();
+    if (!name) throw new Error('Chưa xác định được Người sửa. Vui lòng chọn tên trong mục “Bạn là ai” rồi thử lại.');
     await onSubmitStoryProposal({ memberId: member.id, ...params, requesterName: name });
   };
   return (
@@ -419,7 +419,7 @@ function StorySection({
         <p className="text-xs font-bold text-amber-900">Lịch sử đề xuất ký ức</p>
         {ownProposals.map((p) => <div key={p.id} className="mt-2 border-t border-amber-200 pt-2 text-xs">
           <p className="font-semibold">{p.action === 'add' ? 'Thêm bài' : p.action === 'update' ? 'Sửa bài' : 'Xóa bài'} · {p.status === 'PENDING' ? 'Đang chờ duyệt' : p.status === 'APPROVED' ? 'Đã duyệt' : p.status === 'REJECTED' ? 'Bị từ chối' : 'Đã hủy'}</p>
-          <p className="text-stone-600">{new Date(p.created_at).toLocaleString('vi-VN')} · Người gửi: {p.requester_name}</p>
+          <p className="text-stone-600">{new Date(p.created_at).toLocaleString('vi-VN')} · Người sửa: {p.requester_name}</p>
           {p.reviewed_by && <p className="text-stone-600">Admin xử lý: {p.reviewed_by}{p.reviewed_at ? ' · ' + new Date(p.reviewed_at).toLocaleString('vi-VN') : ''}</p>}
           {p.review_note && <p className="text-stone-600">Ghi chú: {p.review_note}</p>}
           {p.status === 'PENDING' && onCancelStoryProposal && <button type="button" disabled={busy} onClick={() => void run(() => onCancelStoryProposal(p.id))} className="mt-1 rounded border border-rose-200 px-2 py-1 text-rose-700 disabled:opacity-50">Hủy đề xuất</button>}

@@ -399,7 +399,7 @@ export function MemberDetailDrawer({
                 onSaveStory={onSaveStory}
                 onDeleteStory={onDeleteStory}
                 storyProposals={storyProposals}
-                requesterName={role === 'member' ? '' : editorName}
+                requesterName={editorName}
                 onSubmitStoryProposal={onSubmitStoryProposal}
                 onCancelStoryProposal={onCancelStoryProposal}
                 showToast={showToast}
