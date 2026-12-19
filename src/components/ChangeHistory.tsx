@@ -203,6 +203,8 @@ interface SectionProps {
   role: UserRole;
   fetchMemberChanges: (memberId: string) => Promise<MemberChangesResult>;
   pendingRequests: PendingRequest[];
+  /** Tên người đang đăng nhập; thành viên chỉ xem đề xuất do chính mình gửi. */
+  authorName?: string;
   /** Admin khôi phục old_value của một dòng (ghi mới, không xóa dòng cũ). */
   onRestoreChange?: (member: Member, change: MemberChange) => Promise<void>;
 }
@@ -213,6 +215,7 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
   role,
   fetchMemberChanges,
   pendingRequests,
+  authorName = '',
   onRestoreChange,
 }) => {
   const [state, setState] = useState<'loading' | 'ready' | 'unavailable'>('loading');
@@ -223,9 +226,15 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
   // Đề xuất thêm con/vợ tạo mã người mới làm target_id, còn hồ sơ gốc
   // được lưu trong _related_member_id. Hiển thị vòng đời đề xuất ở cả hai hồ sơ
   // để lịch sử không biến mất sau khi Admin duyệt/từ chối.
+  const normalizedAuthor = authorName.trim().toLocaleLowerCase('vi');
   const requestRows = pendingRequests.filter((request) => {
     const relatedMemberId = String(request.changes?._related_member_id?.new ?? '');
-    return request.target_id === member.id || relatedMemberId === member.id;
+    const belongsToMember = request.target_id === member.id || relatedMemberId === member.id;
+    // Không để thành viên khác xem đề xuất của nhau; Admin vẫn xem toàn bộ.
+    return belongsToMember && (role === 'admin' || (
+      normalizedAuthor !== '' &&
+      String(request.by || '').trim().toLocaleLowerCase('vi') === normalizedAuthor
+    ));
   });
   const timeline = [
     ...rows.map((change) => ({
@@ -269,6 +278,13 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
     }),
   ].sort((a, b) => b.timestamp - a.timestamp);
 
+  // Đánh số riêng các đề xuất còn chờ: mới nhất là 1. Khi đã xử lý,
+  // dòng lịch sử trở về bình thường và không còn số thứ tự.
+  const pendingRequestNumbers = new Map<string, number>();
+  timeline
+    .filter((entry) => entry.kind === 'request' && entry.event === 'submitted' && entry.request.status === 'PENDING')
+    .forEach((entry, index) => pendingRequestNumbers.set(entry.request.req_id, index + 1));
+
   useEffect(() => {
     let cancelled = false;
     setState('loading');
@@ -290,7 +306,14 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
           'huy-de-xoa-anh-member',
         ]);
         setRows(role === 'member'
-          ? res.rows.filter((row) => memberVisibleSources.has(row.source))
+          ? res.rows.filter((row) => {
+              if (!memberVisibleSources.has(row.source)) return false;
+              // Nhật ký duyệt đề xuất chỉ hiện với đúng người đã gửi đề xuất đó.
+              if (row.source === 'approve_request') {
+                return requestRows.some((request) => request.req_id === row.request_id);
+              }
+              return true;
+            })
           : res.rows);
         setState(res.available ? 'ready' : 'unavailable');
       })
@@ -300,7 +323,7 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [fetchMemberChanges, member.id, reloadNonce, role]);
+  }, [fetchMemberChanges, member.id, reloadNonce, role, requestRows.map((request) => request.req_id).join('|')]);
 
   const handleRestore = useCallback(
     async (change: MemberChange) => {
@@ -352,9 +375,17 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
               onRestore={handleRestore}
             />
           ) : (
-            <article key={`request-${entry.request.req_id}-${entry.event}`} className="rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs space-y-1">
+            <article
+              key={`request-${entry.request.req_id}-${entry.event}`}
+              className={entry.event === 'submitted' && entry.request.status === 'PENDING'
+                ? 'rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs space-y-1'
+                : 'rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs space-y-1'}
+            >
               <div className="flex flex-wrap items-center gap-2">
                 <strong className="text-stone-900">
+                  {pendingRequestNumbers.has(entry.request.req_id) && entry.event === 'submitted'
+                    ? <span className="mr-1.5 inline-flex items-center rounded bg-sky-200 px-1.5 py-0.5 text-sky-900">#{pendingRequestNumbers.get(entry.request.req_id)}</span>
+                    : null}
                   {entry.event === 'cancelled'
                     ? 'Thành viên hủy đề xuất'
                     : entry.event === 'reviewed'
