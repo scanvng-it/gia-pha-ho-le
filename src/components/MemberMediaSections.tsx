@@ -117,6 +117,7 @@ function PhotoSection({
       </h3>
 
       {avatar && (
+        <>
         <div className="mb-3 relative w-32 mx-auto rounded-2xl border-2 border-amber-300 bg-gradient-to-br from-amber-50 via-white to-stone-100 p-1.5 shadow-md ring-1 ring-amber-100">
           <button
             type="button"
@@ -157,6 +158,7 @@ function PhotoSection({
             </button>
           </div>
         ) : null}
+        </>
       )}
 
       {canEditAvatar && (
