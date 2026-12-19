@@ -483,6 +483,8 @@ export function App() {
           open={loginModalOpen}
           currentRole={store.role}
           onLogin={store.loginWithPassword}
+          onPasskeyLogin={store.loginWithPasskey}
+          onRegisterPasskey={store.registerPasskey}
           onLogout={store.logout}
           onClose={() => setLoginModalOpen(false)}
         />
