@@ -292,6 +292,10 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
   const isCancellationChange = (change: MemberChange) =>
     /^huy_de_xuat/.test(change.field) || change.field === 'ky_uc_de_xuat_huy' ||
     /^(huy-de-xuat-member|huy-de-xoa-anh-member)$/.test(change.source);
+  const isResolutionChange = (change: MemberChange) =>
+    /^ket_qua_de_xuat_/.test(change.field) ||
+    change.field === 'ky_uc_de_xuat_tu_choi' ||
+    /^(story-proposal-approved|story-proposal-rejected|xoa-anh-admin-da-duyet|xoa-anh-admin-tu-choi)$/.test(change.source);
   const isStillPendingChange = (change: MemberChange) => {
     if (!isProposalChange(change)) return false;
     const submittedAt = new Date(change.created_at).getTime() || 0;
@@ -300,12 +304,30 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
       : change.field === 'de_xuat_xoa_anh_mo'
         ? 'huy_de_xuat_xoa_anh_mo'
         : change.field.startsWith('ky_uc_de_xuat_') ? 'ky_uc_de_xuat_huy' : 'huy_de_xuat';
+    const resultField = change.field === 'de_xuat_xoa_anh_dai_dien'
+      ? 'ket_qua_de_xuat_xoa_anh_dai_dien'
+      : change.field === 'de_xuat_xoa_anh_mo'
+        ? 'ket_qua_de_xuat_xoa_anh_mo'
+        : '';
     return !rows.some((candidate) => {
-      if (!isCancellationChange(candidate) || candidate.member_id !== change.member_id) return false;
-      const cancelledAt = new Date(candidate.created_at).getTime() || 0;
-      if (cancelledAt < submittedAt) return false;
-      if (change.request_id && candidate.request_id) return change.request_id === candidate.request_id;
-      return candidate.field === cancellationField || candidate.field === 'huy_de_xuat';
+      if (candidate.member_id !== change.member_id) return false;
+      const resolvedAt = new Date(candidate.created_at).getTime() || 0;
+      if (resolvedAt < submittedAt) return false;
+      if (change.request_id && candidate.request_id) {
+        return change.request_id === candidate.request_id &&
+          (isCancellationChange(candidate) || isResolutionChange(candidate));
+      }
+      if (isCancellationChange(candidate)) {
+        return candidate.field === cancellationField || candidate.field === 'huy_de_xuat';
+      }
+      if (isResolutionChange(candidate)) {
+        return (resultField !== '' && candidate.field === resultField) ||
+          (change.field.startsWith('ky_uc_de_xuat_') &&
+            /^(story-proposal-approved|story-proposal-rejected)$/.test(candidate.source)) ||
+          (change.field.startsWith('ky_uc_de_xuat_') &&
+            candidate.field === 'ky_uc_de_xuat_tu_choi');
+      }
+      return false;
     });
   };
   const pendingRequestNumbers = new Map<string, number>();
