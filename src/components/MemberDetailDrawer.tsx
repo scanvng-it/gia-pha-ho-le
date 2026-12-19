@@ -634,16 +634,6 @@ export function MemberDetailDrawer({
           </section>
 
 
-          {fetchMemberChanges && (
-            <MemberHistorySection
-              member={member}
-              role={role}
-              fetchMemberChanges={fetchMemberChanges}
-              pendingRequests={pendingRequests}
-              onRestoreChange={onRestoreChange}
-            />
-          )}
-
           <div className="rounded-xl border border-stone-200 bg-stone-50 p-3">
             <div className="flex flex-wrap items-center gap-2 font-bold text-stone-900">
               Xác nhận cả họ
@@ -696,6 +686,18 @@ export function MemberDetailDrawer({
               </label>
             )}
           </div>
+
+
+          {fetchMemberChanges && (
+            <MemberHistorySection
+              member={member}
+              role={role}
+              fetchMemberChanges={fetchMemberChanges}
+              pendingRequests={pendingRequests}
+              onRestoreChange={onRestoreChange}
+            />
+          )}
+
 
 
           <p className="flex items-start gap-1.5 text-base text-stone-500 ">
