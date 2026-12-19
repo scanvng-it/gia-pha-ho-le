@@ -385,6 +385,10 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
                           )}
                           <div className="text-stone-500 flex flex-wrap items-center gap-2">
                             <span>
+                              Người đề xuất: <strong className="text-stone-800">{req.by || 'Chưa rõ'}</strong>
+                            </span>
+                            <span>•</span>
+                            <span>
                               Người sửa: <strong className="text-stone-800">{String(req.changes?._changed_by?.new ?? req.by ?? '').trim() || 'Chưa ghi nhận người sửa'}</strong>
                             </span>
                             <span>•</span>
@@ -784,6 +788,7 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
                           </span>
                         </div>
                         <div className="mt-1 space-y-0.5 text-stone-600">
+                          <div>Người đề xuất: <strong>{r.by || 'Chưa rõ'}</strong></div>
                           <div>Người sửa: <strong>{String(r.changes?._changed_by?.new ?? r.by ?? '').trim() || 'Chưa ghi nhận người sửa'}</strong></div>
                           {r.reviewed_by && <div>Người xử lý: <strong>Admin ({r.reviewed_by})</strong></div>}
                           {Object.entries(r.changes || {}).filter(([field]) => !field.startsWith('_')).map(([field, delta]) => (
