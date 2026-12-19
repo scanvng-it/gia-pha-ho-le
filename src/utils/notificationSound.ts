@@ -106,6 +106,14 @@ export function playNotificationChime() {
   unlockAudio();
 }
 
+export function cancelStoryAdminReminder() {
+  pendingStorySpeech = false;
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    // A queued reminder must never be spoken as a side effect of reviewing a proposal.
+    window.speechSynthesis.cancel();
+  }
+}
+
 export function playStoryAdminChime() {
   installAudioUnlock();
   pendingStorySpeech = true;
