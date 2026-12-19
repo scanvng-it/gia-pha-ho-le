@@ -21,7 +21,7 @@ import {
   XacNhanStatus,
 } from '../types/genealogy';
 import { parseMembersCsv } from '../utils/csv';
-import { playStoryAdminChime } from '../utils/notificationSound';
+import { playStoryAdminChime, prepareNotificationAudio } from '../utils/notificationSound';
 import {
   CHANGE_CONTEXT_COLUMNS,
   isMissingChangeContextColumnError,
@@ -343,6 +343,10 @@ function normalizeConfirmationRow(row: any): MemberConfirmation {
 export type RealtimeStatus = 'connecting' | 'connected' | 'local' | 'error';
 
 export function useGenealogyStore() {
+  useEffect(() => {
+    prepareNotificationAudio();
+  }, []);
+
   const bundledMembers = useMemo(() => parseMembersCsv(rawBundledCsv), []);
 
   const [members, setMembers] = useState<Member[]>(() => {
@@ -3242,11 +3246,37 @@ export function useGenealogyStore() {
     if (error) throw new Error(`Không tải được đề xuất ký ức: ${error.message}`);
     const proposals = (data ?? []) as MemberStoryProposal[];
     if (role === 'admin') {
-      const knownIds = knownStoryProposalIdsRef.current;
-      const hasNewPending = knownIds !== null && proposals.some((p) => p.status === 'PENDING' && !knownIds.has(p.id));
+      // Lưu mốc đề xuất đã nhận trên chính thiết bị Admin để vẫn phát âm báo
+      // cho đề xuất mới xuất hiện trong lúc Admin đăng xuất / tải lại ứng dụng.
+      // Nếu thiết bị chưa từng lưu mốc, báo một lần khi đang có đề xuất chờ
+      // duyệt để Admin không bỏ lỡ thông báo ngay lần đăng nhập đầu tiên.
+      const storageKey = `gia_pha_admin_story_known_ids_v1:${deviceIdentity.id}`;
+      let knownIds = knownStoryProposalIdsRef.current;
+      if (knownIds === null) {
+        try {
+          const saved = localStorage.getItem(storageKey);
+          if (saved) {
+            const parsed: unknown = JSON.parse(saved);
+            if (Array.isArray(parsed) && parsed.every((id) => typeof id === 'string')) {
+              knownIds = new Set(parsed);
+            }
+          }
+        } catch {
+          // Nếu bộ nhớ trình duyệt lỗi, vẫn dùng mốc trong phiên hiện tại.
+        }
+      }
+      const currentIds = new Set(proposals.map((p) => p.id));
+      const hasNewPending = knownIds === null
+        ? proposals.some((p) => p.status === 'PENDING')
+        : proposals.some((p) => p.status === 'PENDING' && !knownIds!.has(p.id));
       if (hasNewPending) playStoryAdminChime();
-      // Ghi nhận cả đề xuất đã xử lý để không báo lại khi polling.
-      knownStoryProposalIdsRef.current = new Set(proposals.map((p) => p.id));
+      // Ghi nhận cả đề xuất đã xử lý để polling không báo lại.
+      knownStoryProposalIdsRef.current = currentIds;
+      try {
+        localStorage.setItem(storageKey, JSON.stringify([...currentIds]));
+      } catch {
+        // Không để lỗi localStorage ảnh hưởng tải danh sách đề xuất.
+      }
     }
     setStoryProposals(await Promise.all(proposals.map(async (p) => ({
       ...p, audio_url: p.audio_url ? await signedMediaUrl(p.audio_url) : p.audio_url,
@@ -3268,11 +3298,12 @@ export function useGenealogyStore() {
       .select('id')
       .eq('device_id', deviceIdentity.id)
       .eq('device_token_hash', deviceTokenHash)
+      .eq('member_id', params.memberId)
       .eq('status', 'PENDING')
       .limit(1)
       .maybeSingle();
     if (!pendingLookupError && pendingProposal) {
-      throw new Error('Bạn đang có một đề xuất Ký ức & lời kể chờ Admin duyệt. Vui lòng chờ Admin xử lý hoặc hủy đề xuất hiện tại trước khi gửi đề xuất mới.');
+      throw new Error('Bạn đã có một đề xuất Ký ức & lời kể của người này đang chờ Admin duyệt. Vui lòng chờ Admin xử lý hoặc hủy đề xuất hiện tại trước khi gửi đề xuất khác cho cùng người.');
     }
     let audioUrl = params.audioUrl ? (storagePathFromUrl(params.audioUrl) ?? params.audioUrl) : '';
     if (params.audioBlob) audioUrl = await uploadStoryProposalAudio(params.memberId, params.audioBlob);

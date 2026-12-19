@@ -101,6 +101,12 @@ function installAudioUnlock() {
   });
 }
 
+export function prepareNotificationAudio() {
+  // Cài listener ngay khi app khởi tạo để thao tác chạm/click của Admin
+  // mở khóa AudioContext trước khi có đề xuất mới đến qua polling.
+  installAudioUnlock();
+}
+
 export function playNotificationChime() {
   installAudioUnlock();
   pendingChime = true;
