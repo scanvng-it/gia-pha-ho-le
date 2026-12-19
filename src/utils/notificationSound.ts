@@ -4,6 +4,27 @@ let pendingChime = false;
 let pendingStorySpeech = false;
 let storySpeechQueued = false;
 let speechUnlockedByGesture = false;
+let vietnameseSpeechVoice: SpeechSynthesisVoice | null = null;
+let speechVoicesListenerInstalled = false;
+
+function prepareSpeechEngine() {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  const synthesis = window.speechSynthesis;
+  const loadVietnameseVoice = () => {
+    const voices = synthesis.getVoices();
+    vietnameseSpeechVoice =
+      voices.find((voice) => voice.lang.toLowerCase() === 'vi-vn') ??
+      voices.find((voice) => voice.lang.toLowerCase().startsWith('vi')) ??
+      null;
+  };
+  // Request the available voice list as soon as the app opens so Android can
+  // initialize its speech service before an actual reminder is needed.
+  loadVietnameseVoice();
+  if (!speechVoicesListenerInstalled) {
+    speechVoicesListenerInstalled = true;
+    synthesis.addEventListener('voiceschanged', loadVietnameseVoice);
+  }
+}
 
 function playChimeNow() {
   if (!audioContext || audioContext.state !== 'running') return;
@@ -46,6 +67,7 @@ function speakStoryReminder() {
       'Có đề xuất ký ức mới cần duyệt.',
     );
     utterance.lang = 'vi-VN';
+    if (vietnameseSpeechVoice) utterance.voice = vietnameseSpeechVoice;
     utterance.rate = 1;
     utterance.pitch = 1;
     utterance.volume = 1;
@@ -151,6 +173,7 @@ function installAudioUnlock() {
 }
 
 export function prepareNotificationAudio() {
+  prepareSpeechEngine();
   // Install listeners at app startup so the Admin's first interaction
   // unlocks audio and can release any notification queued by polling.
   installAudioUnlock();
