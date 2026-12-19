@@ -21,7 +21,7 @@ import {
   XacNhanStatus,
 } from '../types/genealogy';
 import { parseMembersCsv } from '../utils/csv';
-import { playStoryAdminChime } from '../utils/notificationSound';
+import { playStoryAdminChime, prepareNotificationAudio } from '../utils/notificationSound';
 import {
   CHANGE_CONTEXT_COLUMNS,
   isMissingChangeContextColumnError,
@@ -343,6 +343,10 @@ function normalizeConfirmationRow(row: any): MemberConfirmation {
 export type RealtimeStatus = 'connecting' | 'connected' | 'local' | 'error';
 
 export function useGenealogyStore() {
+  useEffect(() => {
+    prepareNotificationAudio();
+  }, []);
+
   const bundledMembers = useMemo(() => parseMembersCsv(rawBundledCsv), []);
 
   const [members, setMembers] = useState<Member[]>(() => {
