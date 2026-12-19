@@ -7,8 +7,8 @@ type ProposalTab = 'add' | 'update' | 'delete';
 type DiffPart = { text: string; kind: 'same' | 'added' | 'removed' };
 
 function getTextDiff(oldText: string, newText: string): DiffPart[] {
-  const a = oldText.match(/\\s+|[^\\s]+/g) || [];
-  const b = newText.match(/\\s+|[^\\s]+/g) || [];
+  const a = oldText.match(/\s+|[^\s]+/g) || [];
+  const b = newText.match(/\s+|[^\s]+/g) || [];
   if (a.join('') === b.join('')) return [{ text: oldText, kind: 'same' }];
 
   // Luôn khóa phần giống nhau từ đầu và cuối trước khi chạy LCS.
