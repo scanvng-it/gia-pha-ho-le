@@ -3,6 +3,7 @@ let unlockInstalled = false;
 let pendingChime = false;
 let pendingStorySpeech = false;
 let storySpeechQueued = false;
+let speechUnlockedByGesture = false;
 
 function playChimeNow() {
   if (!audioContext || audioContext.state !== 'running') return;
@@ -75,6 +76,32 @@ function speakStoryReminder() {
   }
 }
 
+function unlockSpeechFromGesture() {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window) || speechUnlockedByGesture) return;
+  try {
+    // Prime Android/Chrome speech synthesis during the user's actual login/tap gesture.
+    // The silent utterance unlocks later asynchronous reminders after Supabase finishes loading.
+    const primer = new SpeechSynthesisUtterance('.');
+    primer.lang = 'vi-VN';
+    primer.volume = 0;
+    primer.rate = 10;
+    primer.onstart = () => {
+      speechUnlockedByGesture = true;
+    };
+    primer.onend = () => {
+      speechUnlockedByGesture = true;
+      if (pendingStorySpeech) speakStoryReminder();
+    };
+    primer.onerror = () => {
+      // Keep the reminder pending; a later gesture can try again.
+    };
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(primer);
+  } catch {
+    // Browser may not support speech priming.
+  }
+}
+
 function unlockAudio() {
   if (typeof window === 'undefined' || !window.AudioContext) return;
   try {
@@ -110,9 +137,13 @@ function installAudioUnlock() {
   if (unlockInstalled || typeof window === 'undefined') return;
   unlockInstalled = true;
   const unlock = () => unlockAudio();
-  window.addEventListener('pointerdown', unlock, { passive: true });
-  window.addEventListener('touchstart', unlock, { passive: true });
-  window.addEventListener('keydown', unlock);
+  const unlockFromGesture = () => {
+    unlockSpeechFromGesture();
+    unlockAudio();
+  };
+  window.addEventListener('pointerdown', unlockFromGesture, { passive: true });
+  window.addEventListener('touchstart', unlockFromGesture, { passive: true });
+  window.addEventListener('keydown', unlockFromGesture);
   window.addEventListener('focus', unlock);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') unlockAudio();
