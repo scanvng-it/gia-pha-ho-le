@@ -1,7 +1,7 @@
 let audioContext: AudioContext | null = null;
 let unlockInstalled = false;
 let pendingChime = false;
-let pendingStoryChime = false;
+let pendingStorySpeech = false;
 
 function playChimeNow() {
   if (!audioContext || audioContext.state !== 'running') return;
@@ -31,57 +31,50 @@ function playChimeNow() {
   }
 }
 
-function playStoryChimeNow() {
-  if (!audioContext || audioContext.state !== 'running') return;
+function speakStoryReminder() {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    // Fallback to the working notification bell if text-to-speech is unavailable.
+    playChimeNow();
+    return;
+  }
+
   try {
-    const now = audioContext.currentTime;
-    // Âm báo riêng khi Admin nhận đề xuất Ký ức & lời kể: hai tiếng ting ngắn,
-    // trầm hơn âm báo chung của thành viên để dễ phân biệt.
-    const notes = [
-      { frequency: 659.25, start: 0, duration: 0.16 },
-      { frequency: 523.25, start: 0.19, duration: 0.22 },
-    ];
-    for (const note of notes) {
-      const oscillator = audioContext.createOscillator();
-      const gain = audioContext.createGain();
-      oscillator.type = 'sine';
-      oscillator.frequency.setValueAtTime(note.frequency, now + note.start);
-      gain.gain.setValueAtTime(0.0001, now + note.start);
-      gain.gain.exponentialRampToValueAtTime(0.85, now + note.start + 0.018);
-      gain.gain.setValueAtTime(0.85, now + note.start + note.duration * 0.45);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + note.start + note.duration);
-      oscillator.connect(gain);
-      gain.connect(audioContext.destination);
-      oscillator.start(now + note.start);
-      oscillator.stop(now + note.start + note.duration + 0.01);
-    }
-  } catch { /* Âm thanh không được làm gián đoạn thao tác duyệt. */ }
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(
+      'Có đề xuất ký ức mới cần duyệt.',
+    );
+    utterance.lang = 'vi-VN';
+    utterance.rate = 1;
+    utterance.pitch = 1;
+    utterance.volume = 1;
+    window.speechSynthesis.speak(utterance);
+  } catch {
+    // Keep notifications working even if speech synthesis is unavailable.
+    playChimeNow();
+  }
 }
 
 function unlockAudio() {
   if (typeof window === 'undefined' || !window.AudioContext) return;
   try {
     audioContext ??= new window.AudioContext();
-    if (audioContext.state === 'suspended') {
-      void audioContext.resume().then(() => {
-        if (pendingChime && audioContext?.state === 'running') {
-          pendingChime = false;
-          playChimeNow();
-        }
-        if (pendingStoryChime && audioContext?.state === 'running') {
-          pendingStoryChime = false;
-          playStoryChimeNow();
-        }
-      }).catch(() => {
-        // Keep the pending chime; the next user gesture can unlock audio.
+    const flushPendingNotifications = () => {
+      if (audioContext?.state === 'running' && pendingChime) {
+        pendingChime = false;
+        playChimeNow();
+      }
+      if (pendingStorySpeech) {
+        pendingStorySpeech = false;
+        speakStoryReminder();
+      }
+    };
+    if (audioContext.state !== 'running') {
+      // Retry resume on user interaction, including interrupted mobile contexts.
+      void audioContext.resume().then(flushPendingNotifications).catch(() => {
+        // Keep pending notifications for the next user gesture.
       });
-    } else if (pendingChime && audioContext.state === 'running') {
-      pendingChime = false;
-      playChimeNow();
-    }
-    if (pendingStoryChime && audioContext.state === 'running') {
-      pendingStoryChime = false;
-      playStoryChimeNow();
+    } else {
+      flushPendingNotifications();
     }
   } catch {
     // Audio may be unavailable or blocked by the browser.
@@ -102,8 +95,8 @@ function installAudioUnlock() {
 }
 
 export function prepareNotificationAudio() {
-  // Cài listener ngay khi app khởi tạo để thao tác chạm/click của Admin
-  // mở khóa AudioContext trước khi có đề xuất mới đến qua polling.
+  // Install listeners at app startup so the Admin's first interaction
+  // unlocks audio and can release any notification queued by polling.
   installAudioUnlock();
 }
 
@@ -115,6 +108,18 @@ export function playNotificationChime() {
 
 export function playStoryAdminChime() {
   installAudioUnlock();
-  pendingStoryChime = true;
-  unlockAudio();
+  pendingStorySpeech = true;
+  // Text-to-speech is attempted immediately; if the browser blocks it,
+  // retain the reminder until the next user interaction.
+  try {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      speakStoryReminder();
+      pendingStorySpeech = false;
+    } else {
+      pendingStorySpeech = false;
+      playChimeNow();
+    }
+  } catch {
+    // Leave it queued for the next unlock gesture.
+  }
 }
