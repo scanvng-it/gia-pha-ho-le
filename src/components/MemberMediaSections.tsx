@@ -149,12 +149,12 @@ function PhotoSection({
                 if (!ok) return;
                 void run(() => (onXoaAnh ? onXoaAnh(avatar) : onRemoveAvatar(member.id)));
               }}
-              className="rounded-md px-2 py-1 text-[11px] text-stone-500 hover:text-rose-700 hover:bg-rose-50 cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 shadow-sm hover:border-rose-300 hover:bg-rose-100 hover:text-rose-800 cursor-pointer disabled:opacity-50"
               aria-label={isAdmin ? 'Xóa ảnh đại diện' : 'Đề xuất xóa ảnh đại diện'}
               title={isAdmin ? 'Xóa ảnh đại diện' : 'Đề xuất xóa ảnh đại diện (chờ Admin duyệt)'}
               data-nut-xoa-anh="true"
             >
-              Gỡ ảnh đại diện
+              <Trash2 className="h-3.5 w-3.5" /> Gỡ ảnh đại diện
             </button>
           </div>
         ) : null}
