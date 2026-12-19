@@ -173,11 +173,12 @@ export function MemberDetailDrawer({
     const owner = String(request.changes?._changed_by?.new ?? '').trim().toLocaleLowerCase('vi');
     return related && !!currentEditor && owner === currentEditor;
   });
-  const memberPendingPhotos = media.filter((item) =>
-    item.member_id === member.id &&
-    Boolean(item.xoa_de_xuat_boi?.trim()) &&
-    item.xoa_de_xuat_boi.trim().toLocaleLowerCase('vi') === currentEditor
-  );
+  const memberPendingPhotos = media.filter((item) => {
+    const requester = item.xoa_de_xuat_boi?.trim() ?? '';
+    return item.member_id === member.id &&
+      !!requester &&
+      requester.toLocaleLowerCase('vi') === currentEditor;
+  });
   const memberPendingStories = storyProposals.filter(
     (proposal) => proposal.member_id === member.id &&
       proposal.status === 'PENDING' &&
