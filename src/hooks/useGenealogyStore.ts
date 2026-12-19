@@ -21,6 +21,7 @@ import {
   XacNhanStatus,
 } from '../types/genealogy';
 import { parseMembersCsv } from '../utils/csv';
+import { playStoryAdminChime } from '../utils/notificationSound';
 import {
   CHANGE_CONTEXT_COLUMNS,
   isMissingChangeContextColumnError,
@@ -3310,6 +3311,7 @@ export function useGenealogyStore() {
     const { data } = await supabase.from('member_stories').select('*').order('created_at', { ascending: true }).limit(5000);
     if (data) setStories(await Promise.all(data.map(normalizeStoryRow).map(async (r) => ({ ...r, audio_url: r.audio_url ? await signedMediaUrl(r.audio_url) : r.audio_url }))));
     showToast(approve ? 'Đã duyệt đề xuất ký ức.' : 'Đã từ chối đề xuất ký ức.', 'success');
+    playStoryAdminChime();
   }, [role, editorName, setEditorName, refreshStoryProposals, showToast]);
 
   useEffect(() => {
