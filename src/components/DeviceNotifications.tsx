@@ -138,7 +138,7 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
       return item.status === 'APPROVED' ? 'Đề xuất xóa ảnh đã được duyệt' : 'Admin đã quyết định giữ ảnh';
     }
     if (item.notification_type === 'STORY_PROPOSAL') {
-      return item.status === 'APPROVED' ? 'Đề xuất ký ức đã được Admin duyệt' : 'Đề xuất ký ức đã bị Admin từ chối';
+      return item.status === 'APPROVED' ? 'Đề xuất ký ức đã được Admin duyệt' : 'Đề xuất của bạn chưa được Admin chấp nhận';
     }
     if (item.notification_type === 'CONFIRMATION') {
       return item.status === 'APPROVED' ? 'Xác nhận cả họ đã được duyệt' : 'Admin đã gỡ xác nhận cả họ';
@@ -154,7 +154,7 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
       return 'Admin đã chấp nhận yêu cầu xóa ảnh.';
     }
     if (item.notification_type === 'STORY_PROPOSAL') {
-      return item.status === 'APPROVED' ? 'Nội dung ký ức đã được cập nhật theo đề xuất.' : 'Nội dung ký ức chưa thay đổi. ' + (item.note || 'Admin đã từ chối đề xuất.');
+      return item.status === 'APPROVED' ? 'Nội dung ký ức đã được cập nhật theo đề xuất.' : 'Admin chưa chấp nhận đề xuất này. Vui lòng liên hệ Admin để biết thêm thông tin.';
     }
     if (item.notification_type === 'CONFIRMATION' && item.status === 'APPROVED') {
       return 'Admin đã xem xét và duyệt xác nhận cả họ.';
