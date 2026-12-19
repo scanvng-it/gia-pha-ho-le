@@ -384,7 +384,7 @@ function StorySection({
     <section>
       <h3 className="flex items-center gap-1.5 font-bold text-stone-900 mb-2"><BookOpen className="w-4 h-4" /> Ký ức &amp; lời kể</h3>
       {stories.length === 0 && editingId !== 'new' && <p className="text-stone-500 text-xs">Chưa có bài kể nào.{isAdmin ? ' Ghi lại chuyện kể, lời dặn dò của người này để con cháu sau này còn nghe được.' : ''}</p>}
-      <div className="space-y-3">
+      <div className="max-h-80 space-y-3 overflow-y-auto overscroll-contain pr-1">
         {stories.map((story) => editingId === story.id ? (
           <StoryForm key={story.id} initial={story} preventUnchanged={!isAdmin} busy={busy} onCancel={() => setEditingId(null)}
             onSave={(title, content, audioBlob, removeAudio) => run(async () => {
@@ -395,7 +395,7 @@ function StorySection({
         ) : (
           <article key={story.id} className="rounded-xl border border-stone-200 bg-stone-50 p-3">
             {story.title && <h4 className="font-bold text-stone-900">{story.title}</h4>}
-            {story.content && <p className="mt-1 text-stone-700 whitespace-pre-wrap break-words">{story.content}</p>}
+            {story.content && <div className="mt-1 max-h-40 overflow-y-auto overscroll-contain pr-1"><p className="text-stone-700 whitespace-pre-wrap break-words">{story.content}</p></div>}
             {story.audio_url && <audio controls preload="none" src={story.audio_url} className="mt-2 w-full" />}
             {(isAdmin || onSubmitStoryProposal) && <div className="mt-2 flex gap-2">
               <button type="button" onClick={() => setEditingId(story.id)} className="px-2.5 py-1 rounded-lg border border-stone-300 bg-white text-xs font-bold flex items-center gap-1 cursor-pointer"><Pencil className="w-3.5 h-3.5" /> {isAdmin ? 'Sửa' : 'Đề xuất sửa'}</button>
