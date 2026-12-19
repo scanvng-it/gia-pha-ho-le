@@ -149,7 +149,7 @@ const ChangeRow: React.FC<{
       </div>
     )}
     <div className="break-words">
-      {change.field === 'ky_uc_update' && parseStorySnapshot(change.old_value) && parseStorySnapshot(change.new_value)
+      {(change.field === 'ky_uc_update' || change.field === 'ky_uc_de_xuat_update') && parseStorySnapshot(change.old_value) && parseStorySnapshot(change.new_value)
         ? <StoryChangeSummary change={change} />
         : <>
           <span className="text-stone-500 line-through decoration-stone-400">{formatChangeValue(change.field, change.old_value)}</span>
