@@ -27,7 +27,7 @@ function readKnownQueueIds(): string[] | null {
 function readNotices(): AdminNotice[] {
   try {
     const value = JSON.parse(localStorage.getItem(NOTICES_KEY) || '[]');
-    return Array.isArray(value) ? value.filter((x) => x && typeof x.id === 'string') : [];
+    return Array.isArray(value) ? value.filter((x) => x && typeof x.id === 'string' && !x.id.startsWith('story-proposal:')) : [];
   } catch { return []; }
 }
 
