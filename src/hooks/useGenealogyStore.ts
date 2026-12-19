@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import rawBundledCsv from '../../data/gia-pha-mau.csv?raw';
-import { deviceIdentity, getDeviceTokenHash, isSupabaseConfigured, supabase } from '../lib/supabase';
+import { deviceIdentity, getDeviceTokenHash, isSupabaseConfigured, isVercelPasskeyHost, supabase } from '../lib/supabase';
 import { loginAttemptsFor, missingLoginEmailVars } from '../lib/loginAccounts';
 import {
   AppSettings,
@@ -1687,6 +1687,36 @@ export function useGenealogyStore() {
     },
     [setRole, showToast],
   );
+
+  // Passkeys chỉ xuất hiện trên hostname Vercel đã chốt; Cloudflare vẫn đăng nhập mật khẩu như cũ.
+  const registerPasskey = useCallback(async (): Promise<void> => {
+    if (!isVercelPasskeyHost || !supabase) throw new Error('Đăng nhập vân tay chỉ được bật trên trang Vercel.');
+    const { data: sessionData } = await supabase.auth.getSession();
+    const r = sessionData.session?.user?.app_metadata?.role;
+    if (r !== 'admin' && r !== 'member') throw new Error('Bạn cần đăng nhập bằng mật khẩu trước khi đăng ký vân tay/khuôn mặt.');
+    const { error } = await supabase.auth.registerPasskey();
+    if (error) throw new Error(error.message || 'Không đăng ký được Passkey.');
+    showToast('Đã đăng ký Passkey cho đúng tài khoản hiện tại trên thiết bị này.', 'success');
+  }, [showToast]);
+
+  const loginWithPasskey = useCallback(async (): Promise<UserRole | null> => {
+    if (!isVercelPasskeyHost || !supabase) return null;
+    const { data, error } = await supabase.auth.signInWithPasskey();
+    if (error || !data.user) {
+      showToast(error?.message || 'Không đăng nhập được bằng Passkey.', 'error');
+      return null;
+    }
+    const r = data.user.app_metadata?.role;
+    if (r !== 'admin' && r !== 'member') {
+      await supabase.auth.signOut();
+      setRole('guest');
+      showToast('Tài khoản Passkey chưa được gán quyền hợp lệ. Đã hủy đăng nhập.', 'error');
+      return null;
+    }
+    setRole(r);
+    showToast(r === 'admin' ? 'Đã đăng nhập Passkey với quyền Admin.' : 'Đã đăng nhập Passkey với quyền Thành viên.', 'success');
+    return r;
+  }, [setRole, showToast]);
 
   const verifyAdminForEditTab = useCallback(
     (_password?: string): boolean => {
@@ -3493,6 +3523,8 @@ export function useGenealogyStore() {
     toast,
     showToast,
     loginWithPassword,
+    loginWithPasskey,
+    registerPasskey,
     verifyAdminForEditTab,
     checkAdminPassword,
     logout,
