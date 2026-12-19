@@ -73,17 +73,14 @@ function getDiffChanges(oldText: string, newText: string) {
   return changes;
 }
 
-function DiffText({ oldText, newText, show }: { oldText: string; newText: string; show: 'old' | 'new' }) {
+function ComparisonText({ oldText, newText }: { oldText: string; newText: string }) {
   const parts = getTextDiff(oldText, newText);
   return <span>{parts.map((part, index) => {
     if (part.kind === 'same') return <span key={index}>{part.text}</span>;
-    if (show === 'old' && part.kind === 'removed') {
+    if (part.kind === 'removed') {
       return <mark key={index} className="rounded-sm bg-rose-200 px-0.5 text-rose-950 line-through decoration-rose-700">{part.text}</mark>;
     }
-    if (show === 'new' && part.kind === 'added') {
-      return <mark key={index} className="rounded-sm bg-amber-200 px-0.5 font-semibold text-amber-950">{part.text}</mark>;
-    }
-    return null;
+    return <mark key={index} className="rounded-sm bg-emerald-200 px-0.5 font-semibold text-emerald-950">{part.text}</mark>;
   })}</span>;
 }
 
@@ -189,8 +186,8 @@ export function StoryProposalAdminQueue({
                         <p className="text-[11px] font-extrabold uppercase text-stone-600">BẢN GỐC – TRƯỚC KHI SỬA</p>
                         {previousStory ? (
                           <>
-                            {previousStory.title && <p className="mt-1 text-sm font-bold text-stone-800">{p.action === 'update' ? <DiffText oldText={previousStory.title} newText={p.title || ''} show="old" /> : previousStory.title}</p>}
-                            <p className="mt-1 whitespace-pre-wrap break-words text-sm text-stone-700">{p.action === 'update' ? <DiffText oldText={previousStory.content || ''} newText={p.content || ''} show="old" /> : (previousStory.content || '(Không có phần văn bản)')}</p>
+                            {previousStory.title && <p className="mt-1 text-sm font-bold text-stone-800">{p.action === 'update' ? {previousStory.title} : previousStory.title}</p>}
+                            <p className="mt-1 whitespace-pre-wrap break-words text-sm text-stone-700">{p.action === 'update' ? {previousStory.content || '(Không có phần văn bản)'} : (previousStory.content || '(Không có phần văn bản)')}</p>
                             {previousStory.audio_url && <audio controls preload="none" src={previousStory.audio_url} className="mt-2 w-full"/>}
                           </>
                         ) : (
@@ -201,9 +198,9 @@ export function StoryProposalAdminQueue({
 
                     {p.action !== 'delete' && (
                       <div className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3">
-                        <p className="text-[11px] font-extrabold uppercase text-emerald-800">{p.action === 'add' ? 'Nội dung thành viên đề xuất thêm' : 'BẢN SO SÁNH – SAU KHI SỬA (phần thêm được tô vàng)'}</p>
-                        {p.title && <p className="mt-1 text-sm font-bold text-stone-900">{p.action === 'update' && previousStory ? <DiffText oldText={previousStory.title || ''} newText={p.title} show="new" /> : p.title}</p>}
-                        <p className="mt-1 whitespace-pre-wrap break-words text-sm text-stone-800">{p.action === 'update' && previousStory ? <DiffText oldText={previousStory.content || ''} newText={p.content || ''} show="new" /> : (p.content || '(Không có phần văn bản)')}</p>
+                        <p className="text-[11px] font-extrabold uppercase text-emerald-800">{p.action === 'add' ? 'Nội dung thành viên đề xuất thêm' : 'BẢN SO SÁNH (SAU KHI SỬA)'}</p>
+                        {p.title && <p className="mt-1 text-sm font-bold text-stone-900">{p.action === 'update' && previousStory ? <ComparisonText oldText={previousStory.title || ''} newText={p.title} /> : p.title}</p>}
+                        <p className="mt-1 whitespace-pre-wrap break-words text-sm text-stone-800">{p.action === 'update' && previousStory ? <ComparisonText oldText={previousStory.content || ''} newText={p.content || ''} /> : (p.content || '(Không có phần văn bản)')}</p>
                         {p.audio_url && <audio controls preload="none" src={p.audio_url} className="mt-2 w-full"/>}
                       </div>
                     )}
