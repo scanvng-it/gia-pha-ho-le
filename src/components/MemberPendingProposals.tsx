@@ -106,7 +106,7 @@ export function MemberPendingProposals({ requests, media, members, onOpenMember,
                 <article key={'story-' + proposal.id} className="rounded-lg border border-stone-100 bg-stone-50 p-2.5">
                   <p className="flex items-center gap-1.5 text-xs font-bold text-stone-900"><BookOpen className="h-3.5 w-3.5 text-amber-700" />{actionLabel} · {member?.ho_ten || 'Hồ sơ thành viên'}</p>
                   {proposal.title && <p className="mt-1 text-xs font-semibold">{proposal.title}</p>}
-                  {proposal.content && <p className="mt-1 whitespace-pre-wrap text-[11px] text-stone-600">{proposal.content}</p>}
+                  {proposal.content && <p className="mt-1 line-clamp-3 whitespace-pre-wrap break-words text-[11px] leading-relaxed text-stone-600">{proposal.content}</p>}
                   <p className="mt-1 text-[10px] text-stone-400">{displayTime(proposal.created_at)} · Người sửa: {proposal.requester_name}</p>
                   <div className="mt-2 flex flex-wrap gap-2">
                     {member && <button type="button" onClick={() => onOpenMember(member)} className="inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-[11px] font-bold text-sky-800"><Eye className="h-3.5 w-3.5" /> Xem hồ sơ</button>}
