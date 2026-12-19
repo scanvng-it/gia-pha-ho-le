@@ -8,6 +8,8 @@ import {
   Square,
   Trash2,
   Upload,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
 import type { Member, MemberMedia, MemberStory, MemberStoryProposal, UserRole } from '../types/genealogy';
@@ -368,6 +370,36 @@ function StorySection({
 }: Props & { isAdmin: boolean }) {
   const [editingId, setEditingId] = useState<string | 'new' | null>(null);
   const [busy, setBusy] = useState(false);
+  const [speakingStoryId, setSpeakingStoryId] = useState<string | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
+
+  const toggleStorySpeech = (story: MemberStory) => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+      showToast('Thiết bị hoặc trình duyệt chưa hỗ trợ đọc lời kể tự động.', 'info');
+      return;
+    }
+    if (speakingStoryId === story.id) {
+      window.speechSynthesis.cancel();
+      setSpeakingStoryId(null);
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const textToRead = [story.title, story.content].filter(Boolean).join('. ').trim();
+    if (!textToRead) return;
+    const utterance = new SpeechSynthesisUtterance(textToRead);
+    utterance.lang = 'vi-VN';
+    utterance.onend = () => setSpeakingStoryId(null);
+    utterance.onerror = () => setSpeakingStoryId(null);
+    setSpeakingStoryId(story.id);
+    window.speechSynthesis.speak(utterance);
+  };
   const run = async (fn: () => Promise<void>) => {
     setBusy(true);
     try { await fn(); } catch (err: any) { showToast(err?.message || 'Có lỗi xảy ra, vui lòng thử lại.', 'error'); }
@@ -397,13 +429,19 @@ function StorySection({
             {story.title && <h4 className="font-bold text-stone-900">{story.title}</h4>}
             {story.content && <div className="mt-1 max-h-40 overflow-y-auto overscroll-contain pr-1"><p className="text-stone-700 whitespace-pre-wrap break-words">{story.content}</p></div>}
             {story.audio_url && <audio controls preload="none" src={story.audio_url} className="mt-2 w-full" />}
-            {(isAdmin || onSubmitStoryProposal) && <div className="mt-2 flex gap-2">
+            <div className="mt-2 flex flex-wrap gap-2">
+              {story.content && <button type="button" onClick={() => toggleStorySpeech(story)} className={`px-2.5 py-1 rounded-lg border text-xs font-bold flex items-center gap-1 cursor-pointer ${speakingStoryId === story.id ? 'border-amber-400 bg-amber-50 text-amber-900' : 'border-stone-300 bg-white text-stone-700'}`}>
+                {speakingStoryId === story.id ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+                {speakingStoryId === story.id ? 'Tắt đọc' : 'Nghe lời kể'}
+              </button>}
+              {(isAdmin || onSubmitStoryProposal) && <>
               <button type="button" onClick={() => setEditingId(story.id)} className="px-2.5 py-1 rounded-lg border border-stone-300 bg-white text-xs font-bold flex items-center gap-1 cursor-pointer"><Pencil className="w-3.5 h-3.5" /> {isAdmin ? 'Sửa' : 'Đề xuất sửa'}</button>
               <button type="button" disabled={busy} onClick={() => {
                 if (window.confirm(isAdmin ? 'Xóa bài kể này?' : 'Gửi đề xuất xóa bài kể này? Admin duyệt xong mới xóa.')) {
                   void run(() => isAdmin ? onDeleteStory(story) : submit({ action: 'delete', storyId: story.id }));
                 }
               }} className="px-2.5 py-1 rounded-lg border border-rose-300 bg-white text-rose-800 text-xs font-bold flex items-center gap-1 cursor-pointer disabled:opacity-50"><Trash2 className="w-3.5 h-3.5" /> {isAdmin ? 'Xóa' : 'Đề xuất xóa'}</button>
+              </>}
             </div>}
           </article>
         ))}
@@ -417,7 +455,7 @@ function StorySection({
       ) : <button type="button" onClick={() => setEditingId('new')} className="mt-3 px-3 py-1.5 rounded-lg bg-red-800 hover:bg-red-900 text-white text-xs font-bold flex items-center gap-1 cursor-pointer"><BookOpen className="w-3.5 h-3.5" /> {isAdmin ? 'Thêm bài ký ức & lời kể' : 'Đề xuất thêm ký ức & lời kể'}</button>)}
       {!isAdmin && ownProposals.length > 0 && <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-2">
         <p className="text-xs font-bold text-amber-900">Lịch sử đề xuất ký ức</p>
-        <div className="max-h-80 space-y-0 overflow-y-auto overscroll-contain pr-1">
+        <div className="max-h-36 space-y-0 overflow-y-auto overscroll-contain pr-1">
         {[...ownProposals].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).map((p) => <div key={p.id} className="mt-2 border-t border-amber-200 pt-2 text-xs">
           <p className="font-semibold">{p.action === 'add' ? 'Thêm bài' : p.action === 'update' ? 'Sửa bài' : 'Xóa bài'} · {p.status === 'PENDING' ? 'Đang chờ duyệt' : p.status === 'APPROVED' ? 'Đã duyệt' : p.status === 'REJECTED' ? 'Bị từ chối' : 'Đã hủy'}</p>
           <p className="text-stone-600">{new Date(p.created_at).toLocaleString('vi-VN')} · Người sửa: {p.requester_name}</p>
