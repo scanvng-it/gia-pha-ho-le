@@ -156,7 +156,14 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
     if (item.notification_type === 'STORY_PROPOSAL') {
       const adminNote = item.note?.match(/Admin xử lý: ([^.]+)/)?.[1];
       const reviewNote = item.note?.match(/Ghi chú: ([\\s\\S]*)$/)?.[1]?.trim();
-      const result = item.status === 'APPROVED' ? 'Admin đã thực hiện theo đề xuất; nội dung ký ức đã được cập nhật.' : 'Admin không chấp nhận đề xuất này; nội dung ký ức hiện tại được giữ nguyên.';
+      const action = item.note?.includes('Đề xuất thêm ký ức') ? 'add'
+        : item.note?.includes('Đề xuất chỉnh sửa ký ức') ? 'update'
+          : item.note?.includes('Đề xuất xóa ký ức') ? 'delete' : '';
+      const result = item.status === 'APPROVED'
+        ? action === 'delete' ? 'Bài ký ức đã được xóa khỏi hồ sơ.'
+          : action === 'add' ? 'Bài ký ức mới đã được thêm vào hồ sơ.'
+            : 'Bài ký ức đã được cập nhật theo đề xuất.'
+        : 'Admin không chấp nhận đề xuất này; nội dung ký ức hiện tại được giữ nguyên.';
       return [result, adminNote ? `Admin xử lý: ${adminNote}.` : '', reviewNote ? `Lý do / ghi chú: ${reviewNote}` : ''].filter(Boolean).join(' ');
     }
     if (item.notification_type === 'CONFIRMATION' && item.status === 'APPROVED') {
