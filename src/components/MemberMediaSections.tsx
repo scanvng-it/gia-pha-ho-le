@@ -408,7 +408,7 @@ function StorySection({
     try { await fn(); } catch (err: any) { showToast(err?.message || 'Có lỗi xảy ra, vui lòng thử lại.', 'error'); }
     finally { setBusy(false); }
   };
-  const ownProposals = storyProposals.filter((p) => p.member_id === member.id);
+  const ownProposals = storyProposals.filter((p) => p.member_id === member.id && p.requester_name.trim().toLocaleLowerCase('vi') === requesterName.trim().toLocaleLowerCase('vi'));
   const submit = async (params: { action: 'add' | 'update' | 'delete'; storyId?: string; title?: string; content?: string; audioBlob?: Blob | null; audioUrl?: string }) => {
     if (!onSubmitStoryProposal) throw new Error('Chức năng gửi đề xuất chưa sẵn sàng.');
     const name = requesterName.trim();
