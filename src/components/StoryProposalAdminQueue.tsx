@@ -10,12 +10,29 @@ function getTextDiff(oldText: string, newText: string): DiffPart[] {
   const a = oldText.match(/\s+|[^\s]+/g) || [];
   const b = newText.match(/\s+|[^\s]+/g) || [];
   if (a.join('') === b.join('')) return [{ text: oldText, kind: 'same' }];
-  // Tránh tạo ma trận quá lớn với bài viết đặc biệt dài.
+  // Với văn bản dài, giữ nguyên phần đầu/cuối giống nhau rồi chỉ đánh dấu
+  // phần thực sự khác; tránh biến cả bài thành xóa/thêm khi vượt giới hạn LCS.
   if (a.length * b.length > 1_000_000) {
-    return [
-      ...(oldText ? [{ text: oldText, kind: 'removed' as const }] : []),
-      ...(newText ? [{ text: newText, kind: 'added' as const }] : []),
-    ];
+    let prefix = 0;
+    while (prefix < a.length && prefix < b.length && a[prefix] === b[prefix]) prefix++;
+    let suffix = 0;
+    while (
+      suffix < a.length - prefix &&
+      suffix < b.length - prefix &&
+      a[a.length - 1 - suffix] === b[b.length - 1 - suffix]
+    ) suffix++;
+    const parts: DiffPart[] = [];
+    const push = (text: string, kind: DiffPart['kind']) => {
+      if (!text) return;
+      const last = parts[parts.length - 1];
+      if (last?.kind === kind) last.text += text;
+      else parts.push({ text, kind });
+    };
+    push(a.slice(0, prefix).join(''), 'same');
+    push(a.slice(prefix, a.length - suffix).join(''), 'removed');
+    push(b.slice(prefix, b.length - suffix).join(''), 'added');
+    if (suffix) push(a.slice(a.length - suffix).join(''), 'same');
+    return parts;
   }
   const dp = Array.from({ length: a.length + 1 }, () => new Uint32Array(b.length + 1));
   for (let i = a.length - 1; i >= 0; i--) {
