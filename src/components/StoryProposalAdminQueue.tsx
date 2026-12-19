@@ -14,6 +14,12 @@ export function StoryProposalAdminQueue({
   onOpenMember: (member: Member) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [seenIds, setSeenIds] = useState<string[]>(() => {
+    try {
+      const value = JSON.parse(localStorage.getItem('gia_pha_story_notice_seen_v1') || '[]');
+      return Array.isArray(value) ? value.filter((id) => typeof id === 'string') : [];
+    } catch { return []; }
+  });
   const [tab, setTab] = useState<ProposalTab>('add');
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
@@ -24,6 +30,7 @@ export function StoryProposalAdminQueue({
     delete: pending.filter((p) => p.action === 'delete').length,
   };
   const visible = pending.filter((p) => p.action === tab);
+  const unreadCount = pending.filter((p) => !seenIds.includes(p.id)).length;
   const review = async (id: string, approve: boolean) => {
     setBusy(id);
     try {
@@ -39,9 +46,17 @@ export function StoryProposalAdminQueue({
 
   return (
     <div className="relative">
-      <button type="button" onClick={() => setOpen((v) => !v)} className="relative px-2.5 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-bold inline-flex items-center gap-1">
+      <button type="button" onClick={() => {
+        if (!open) {
+          const nextSeen = Array.from(new Set([...seenIds, ...pending.map((p) => p.id)])).slice(-1000);
+          setSeenIds(nextSeen);
+          try { localStorage.setItem('gia_pha_story_notice_seen_v1', JSON.stringify(nextSeen)); } catch { /* storage may be unavailable */ }
+        }
+        setOpen((v) => !v);
+      }} className="relative px-2.5 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-bold inline-flex items-center gap-1">
         <BookOpen className="w-3.5 h-3.5" /> Ký ức
         <span className="rounded-full bg-red-900 px-1.5 text-white text-[10px]">{pending.length}</span>
+        {unreadCount > 0 && <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-emerald-400 px-1 text-[9px] font-extrabold text-emerald-950 ring-1 ring-white">{unreadCount > 9 ? '9+' : unreadCount}</span>}
       </button>
       {open && (
         <div className="fixed inset-0 z-[80] bg-black/25" onClick={close}>
