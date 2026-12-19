@@ -3378,8 +3378,18 @@ export function useGenealogyStore() {
 
   useEffect(() => {
     if (!supabase || !storiesAvailable || (role !== 'admin' && role !== 'member')) return;
+
+    // Fetch immediately when the story feature becomes ready for the signed-in
+    // user. Previously this effect waited for the first 6-second interval,
+    // adding avoidable delay before the Admin's pending-proposal reminder.
+    if (document.visibilityState === 'visible') {
+      void refreshStoryProposals().catch((e) => console.error(e));
+    }
+
     const timer = window.setInterval(() => {
-      if (document.visibilityState === 'visible') void refreshStoryProposals().catch((e) => console.error(e));
+      if (document.visibilityState === 'visible') {
+        void refreshStoryProposals().catch((e) => console.error(e));
+      }
     }, 6000);
     return () => window.clearInterval(timer);
   }, [role, storiesAvailable, refreshStoryProposals]);
