@@ -1,7 +1,7 @@
 let audioContext: AudioContext | null = null;
 let unlockInstalled = false;
 let pendingChime = false;
-let pendingStoryChime = false;
+let pendingStorySpeech = false;
 
 function playChimeNow() {
   if (!audioContext || audioContext.state !== 'running') return;
@@ -31,35 +31,50 @@ function playChimeNow() {
   }
 }
 
-function playStoryChimeNow() {
-  // Dùng đúng chuông chung đã hoạt động: cùng AudioContext, waveform,
-  // ba nốt triangle và mức gain; tránh một đường phát âm riêng dễ lỗi.
-  playChimeNow();
+function speakStoryReminder() {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    // Fallback to the working notification bell if text-to-speech is unavailable.
+    playChimeNow();
+    return;
+  }
+
+  try {
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(
+      'Có đề xuất ký ức mới cần duyệt.',
+    );
+    utterance.lang = 'vi-VN';
+    utterance.rate = 1;
+    utterance.pitch = 1;
+    utterance.volume = 1;
+    window.speechSynthesis.speak(utterance);
+  } catch {
+    // Keep notifications working even if speech synthesis is unavailable.
+    playChimeNow();
+  }
 }
 
 function unlockAudio() {
   if (typeof window === 'undefined' || !window.AudioContext) return;
   try {
     audioContext ??= new window.AudioContext();
-    const flushPendingChimes = () => {
-      if (audioContext?.state !== 'running') return;
-      if (pendingChime) {
+    const flushPendingNotifications = () => {
+      if (audioContext?.state === 'running' && pendingChime) {
         pendingChime = false;
         playChimeNow();
       }
-      if (pendingStoryChime) {
-        pendingStoryChime = false;
-        playStoryChimeNow();
+      if (pendingStorySpeech) {
+        pendingStorySpeech = false;
+        speakStoryReminder();
       }
     };
     if (audioContext.state !== 'running') {
-      // Thử resume với mọi trạng thái chưa chạy (kể cả trạng thái interrupted
-      // trên một số trình duyệt di động), đặc biệt khi được gọi từ thao tác chạm.
-      void audioContext.resume().then(flushPendingChimes).catch(() => {
-        // Giữ âm đang chờ để lần chạm tiếp theo thử mở khóa lại.
+      // Retry resume on user interaction, including interrupted mobile contexts.
+      void audioContext.resume().then(flushPendingNotifications).catch(() => {
+        // Keep pending notifications for the next user gesture.
       });
     } else {
-      flushPendingChimes();
+      flushPendingNotifications();
     }
   } catch {
     // Audio may be unavailable or blocked by the browser.
@@ -80,8 +95,8 @@ function installAudioUnlock() {
 }
 
 export function prepareNotificationAudio() {
-  // Cài listener ngay khi app khởi tạo để thao tác chạm/click của Admin
-  // mở khóa AudioContext trước khi có đề xuất mới đến qua polling.
+  // Install listeners at app startup so the Admin's first interaction
+  // unlocks audio and can release any notification queued by polling.
   installAudioUnlock();
 }
 
@@ -93,6 +108,18 @@ export function playNotificationChime() {
 
 export function playStoryAdminChime() {
   installAudioUnlock();
-  pendingStoryChime = true;
-  unlockAudio();
+  pendingStorySpeech = true;
+  // Text-to-speech is attempted immediately; if the browser blocks it,
+  // retain the reminder until the next user interaction.
+  try {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      speakStoryReminder();
+      pendingStorySpeech = false;
+    } else {
+      pendingStorySpeech = false;
+      playChimeNow();
+    }
+  } catch {
+    // Leave it queued for the next unlock gesture.
+  }
 }
