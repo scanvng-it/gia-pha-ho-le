@@ -102,9 +102,11 @@ function StoryChangeSummary({ change }: { change: MemberChange }) {
       return <div key={label} className="break-words">
         <strong className="text-stone-700">{label}:</strong>
         {label === 'Ghi âm' ? <span className="ml-1">{before} → <strong>{after}</strong></span> : <>
-          {diff.removed && <span className="ml-1 rounded bg-rose-100 px-1 text-rose-800 line-through">{diff.removed}</span>}
-          {diff.added && <span className="ml-1 rounded bg-amber-100 px-1 font-semibold text-amber-950">{diff.added}</span>}
-          {!diff.removed && !diff.added && <span className="ml-1 text-stone-500">(định dạng thay đổi)</span>}
+          <div className={label === 'Nội dung' ? 'mt-0.5 line-clamp-3 overflow-hidden' : 'inline'}>
+            {diff.removed && <span className="ml-1 rounded bg-rose-100 px-1 text-rose-800 line-through">{diff.removed}</span>}
+            {diff.added && <span className="ml-1 rounded bg-amber-100 px-1 font-semibold text-amber-950">{diff.added}</span>}
+            {!diff.removed && !diff.added && <span className="ml-1 text-stone-500">(định dạng thay đổi)</span>}
+          </div>
         </>}
       </div>;
     })}
