@@ -3292,11 +3292,12 @@ export function useGenealogyStore() {
       .select('id')
       .eq('device_id', deviceIdentity.id)
       .eq('device_token_hash', deviceTokenHash)
+      .eq('member_id', params.memberId)
       .eq('status', 'PENDING')
       .limit(1)
       .maybeSingle();
     if (!pendingLookupError && pendingProposal) {
-      throw new Error('Bạn đang có một đề xuất Ký ức & lời kể chờ Admin duyệt. Vui lòng chờ Admin xử lý hoặc hủy đề xuất hiện tại trước khi gửi đề xuất mới.');
+      throw new Error('Bạn đã có một đề xuất Ký ức & lời kể của người này đang chờ Admin duyệt. Vui lòng chờ Admin xử lý hoặc hủy đề xuất hiện tại trước khi gửi đề xuất khác cho cùng người.');
     }
     let audioUrl = params.audioUrl ? (storagePathFromUrl(params.audioUrl) ?? params.audioUrl) : '';
     if (params.audioBlob) audioUrl = await uploadStoryProposalAudio(params.memberId, params.audioBlob);
