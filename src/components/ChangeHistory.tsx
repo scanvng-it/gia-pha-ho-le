@@ -66,7 +66,7 @@ function parseStorySnapshot(value: unknown): StorySnapshot | null {
   if (typeof value !== 'string') return null;
   try {
     const parsed = JSON.parse(value);
-    if (!parsed || typeof parsed !== 'object' || !('id' in parsed)) return null;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
     return parsed as StorySnapshot;
   } catch { return null; }
 }
@@ -83,15 +83,17 @@ function compactTextDiff(oldText: string, newText: string) {
 function StoryChangeSummary({ change }: { change: MemberChange }) {
   const oldStory = parseStorySnapshot(change.old_value);
   const newStory = parseStorySnapshot(change.new_value);
-  if (!oldStory || !newStory) return null;
+  if (!oldStory && !newStory) return null;
+  const beforeStory = oldStory || {};
+  const afterStory = newStory || {};
   const fields: Array<[string, string, string]> = [];
   for (const [key, label] of [['title', 'Tiêu đề'], ['content', 'Nội dung']] as Array<[keyof StorySnapshot, string]>) {
-    const before = String(oldStory[key] || '');
-    const after = String(newStory[key] || '');
+    const before = String(beforeStory[key] || '');
+    const after = String(afterStory[key] || '');
     if (before !== after) fields.push([label, before, after]);
   }
-  if ((oldStory.audio_url || '') !== (newStory.audio_url || '')) {
-    fields.push(['Ghi âm', oldStory.audio_url ? 'Có ghi âm' : 'Không có', newStory.audio_url ? 'Có ghi âm' : 'Không có']);
+  if ((beforeStory.audio_url || '') !== (afterStory.audio_url || '')) {
+    fields.push(['Ghi âm', beforeStory.audio_url ? 'Có ghi âm' : 'Không có', afterStory.audio_url ? 'Có ghi âm' : 'Không có']);
   }
   if (!fields.length) return <p className="text-stone-500 italic">Không phát hiện nội dung thay đổi.</p>;
   return <div className="space-y-1.5">
@@ -149,7 +151,7 @@ const ChangeRow: React.FC<{
       </div>
     )}
     <div className="break-words">
-      {(change.field === 'ky_uc_update' || change.field === 'ky_uc_de_xuat_update') && parseStorySnapshot(change.old_value) && parseStorySnapshot(change.new_value)
+      {(change.field === 'ky_uc_update' || change.field === 'ky_uc_de_xuat_update' || change.field === 'ky_uc_de_xuat_add') && (parseStorySnapshot(change.old_value) || parseStorySnapshot(change.new_value))
         ? <StoryChangeSummary change={change} />
         : <>
           <span className="text-stone-500 line-through decoration-stone-400">{formatChangeValue(change.field, change.old_value)}</span>
