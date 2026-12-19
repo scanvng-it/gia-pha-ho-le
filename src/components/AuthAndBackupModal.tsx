@@ -35,6 +35,8 @@ interface LoginModalProps {
   open: boolean;
   currentRole: UserRole;
   onLogin: (password: string, asAdmin?: boolean) => Promise<UserRole | null>;
+  onPasskeyLogin: () => Promise<UserRole | null>;
+  onRegisterPasskey: (password: string) => Promise<boolean>;
   onLogout: () => void;
   onClose: () => void;
 }
@@ -43,12 +45,16 @@ export const LoginModal: React.FC<LoginModalProps> = ({
   open,
   currentRole,
   onLogin,
+  onPasskeyLogin,
+  onRegisterPasskey,
   onLogout,
   onClose,
 }) => {
   const [password, setPassword] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  const [passkeyBusy, setPasskeyBusy] = useState(false);
+  const [passkeyMessage, setPasskeyMessage] = useState('');
 
   if (!open) return null;
   // Lệnh 037: một ô mật khẩu, một nút ĐĂNG NHẬP. App tự thử tài khoản
@@ -69,6 +75,36 @@ export const LoginModal: React.FC<LoginModalProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     void doLogin();
+  };
+
+  const doPasskeyLogin = async () => {
+    if (passkeyBusy || busy) return;
+    setPasskeyBusy(true);
+    setErr('');
+    const matched = await onPasskeyLogin();
+    setPasskeyBusy(false);
+    if (!matched) {
+      setErr('Không xác thực được passkey. Ông có thể thử lại hoặc dùng mật khẩu như trước.');
+      return;
+    }
+    setPasskeyMessage('');
+    onClose();
+  };
+
+  const doRegisterPasskey = async () => {
+    if (passkeyBusy || busy) return;
+    if (!password.trim()) {
+      setErr('Nhập mật khẩu Thành viên hoặc Admin hiện tại trước khi đăng ký.');
+      return;
+    }
+    setPasskeyBusy(true);
+    setErr('');
+    const ok = await onRegisterPasskey(password);
+    setPasskeyBusy(false);
+    if (ok) {
+      setPassword('');
+      setPasskeyMessage('Đã đăng ký xong. Lần sau khi cần đăng nhập, có thể dùng passkey trên thiết bị này.');
+    }
   };
 
   return (
@@ -138,6 +174,26 @@ export const LoginModal: React.FC<LoginModalProps> = ({
           >
             {busy ? 'ĐANG ĐĂNG NHẬP…' : 'ĐĂNG NHẬP'}
           </button>
+          {currentRole === 'guest' ? (
+            <button
+              type="button"
+              disabled={passkeyBusy || busy}
+              onClick={() => void doPasskeyLogin()}
+              className="w-full px-4 py-2.5 rounded-xl border border-amber-700 bg-amber-50 hover:bg-amber-100 text-amber-950 font-bold cursor-pointer disabled:opacity-50"
+            >
+              {passkeyBusy ? 'ĐANG XÁC THỰC…' : 'ĐĂNG NHẬP BẰNG VÂN TAY / KHUÔN MẶT'}
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={passkeyBusy || busy}
+              onClick={() => void doRegisterPasskey()}
+              className="w-full px-4 py-2.5 rounded-xl border border-amber-700 bg-amber-50 hover:bg-amber-100 text-amber-950 font-bold cursor-pointer disabled:opacity-50"
+            >
+              {passkeyBusy ? 'ĐANG ĐĂNG KÝ…' : 'ĐĂNG KÝ VÂN TAY / KHUÔN MẶT'}
+            </button>
+          )}
+          {passkeyMessage && <p className="text-emerald-700 font-semibold">{passkeyMessage}</p>}
         </form>
       </div>
     </div>
