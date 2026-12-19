@@ -85,7 +85,7 @@ function StoryChangeSummary({ change }: { change: MemberChange }) {
   const newStory = parseStorySnapshot(change.new_value);
   if (!oldStory || !newStory) return null;
   const fields: Array<[string, string, string]> = [];
-  for (const [key, label] of [['title', 'Tiêu đề', ''], ['content', 'Nội dung', '']] as Array<[keyof StorySnapshot, string, string]>) {
+  for (const [key, label] of [['title', 'Tiêu đề'], ['content', 'Nội dung']] as Array<[keyof StorySnapshot, string]>) {
     const before = String(oldStory[key] || '');
     const after = String(newStory[key] || '');
     if (before !== after) fields.push([label, before, after]);
