@@ -7,8 +7,8 @@ type ProposalTab = 'add' | 'update' | 'delete';
 type DiffPart = { text: string; kind: 'same' | 'added' | 'removed' };
 
 function getTextDiff(oldText: string, newText: string): DiffPart[] {
-  const a = oldText.match(/\\s+|[^\\s]+/g) || [];
-  const b = newText.match(/\\s+|[^\\s]+/g) || [];
+  const a = oldText.match(/\s+|[^\s]+/g) || [];
+  const b = newText.match(/\s+|[^\s]+/g) || [];
   if (a.join('') === b.join('')) return [{ text: oldText, kind: 'same' }];
   // Tránh tạo ma trận quá lớn với bài viết đặc biệt dài.
   if (a.length * b.length > 1_000_000) {
