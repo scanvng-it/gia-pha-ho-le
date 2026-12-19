@@ -31,6 +31,13 @@ export function formatChangeTime(iso: string): string {
 
 function fieldLabel(field: string): string {
   if (field === '*') return 'Thêm / xóa người';
+  const storyLabels: Record<string, string> = {
+    ky_uc_de_xuat_add: 'Đề xuất thêm ký ức', ky_uc_de_xuat_update: 'Đề xuất sửa ký ức',
+    ky_uc_de_xuat_delete: 'Đề xuất xóa ký ức', ky_uc_de_xuat_huy: 'Thành viên hủy đề xuất ký ức',
+    ky_uc_add: 'Thêm ký ức (đã duyệt)', ky_uc_update: 'Sửa ký ức (đã duyệt)',
+    ky_uc_delete: 'Xóa ký ức (đã duyệt)', ky_uc_de_xuat_tu_choi: 'Đề xuất ký ức bị từ chối',
+  };
+  if (storyLabels[field]) return storyLabels[field];
   const deleteRequestLabels: Record<string, string> = {
     de_xuat_xoa_anh_dai_dien: 'Đề xuất xóa ảnh đại diện',
     de_xuat_xoa_anh_mo: 'Đề xuất xóa ảnh mộ',
@@ -104,12 +111,20 @@ const ChangeRow: React.FC<{
     <div className="text-stone-600">
       Người sửa: <strong>{/^Admin\s*\(/i.test(change.changed_by)
         ? change.changed_by
-        : /^(xoa-anh-admin-da-duyet|xoa-anh-admin-tu-choi)$/.test(change.source)
-          ? (change.changed_by || '(chưa ghi tên)')
-          : /avatar-admin|mo-admin|admin.*(avatar|anh_mo)|xoa-anh-admin/i.test(change.field + ' ' + change.source) && change.changed_by
-            ? 'Admin (' + change.changed_by + ')'
-            : (change.changed_by || '(chưa ghi tên)')}</strong>
-      {change.confirmed_by && (
+        : /^(story-proposal-approved|story-proposal-rejected)$/.test(change.source)
+          ? 'Admin (' + (change.changed_by || 'chưa ghi tên') + ')'
+          : /^(xoa-anh-admin-da-duyet|xoa-anh-admin-tu-choi)$/.test(change.source)
+            ? (change.changed_by || '(chưa ghi tên)')
+            : /avatar-admin|mo-admin|admin.*(avatar|anh_mo)|xoa-anh-admin/i.test(change.field + ' ' + change.source) && change.changed_by
+              ? 'Admin (' + change.changed_by + ')'
+              : (change.changed_by || '(chưa ghi tên)')}</strong>
+      {/^(story-proposal-approved|story-proposal-rejected)$/.test(change.source) && (
+        <>
+          {' '}• Người xử lý: <strong>Admin ({change.changed_by || 'chưa ghi tên'})</strong>
+          {' '}• Người đề xuất: <strong>{change.confirmed_by?.match(/của (.*?)(?::|$)/)?.[1] || '(chưa ghi tên)'}</strong>
+        </>
+      )}
+      {change.confirmed_by && !/^(story-proposal-approved|story-proposal-rejected)$/.test(change.source) && (
         <>
           {' '}• Người xác nhận / nguồn: <strong>{change.confirmed_by}</strong>
         </>

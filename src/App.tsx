@@ -45,6 +45,7 @@ import { ProposalModal } from './components/ProposalModal';
 import { DeviceNotifications } from './components/DeviceNotifications';
 import { MemberPendingProposals } from './components/MemberPendingProposals';
 import { AdminProposalNotifications } from './components/AdminProposalNotifications';
+import { StoryProposalAdminQueue } from './components/StoryProposalAdminQueue';
 import { GuideModal, guideSeen, markGuideSeen } from './components/HuongDan';
 import { StatisticsModal } from './components/StatisticsModal';
 import { ConfirmationPage } from './components/ConfirmationPage';
@@ -846,6 +847,7 @@ export function App() {
                   queueOpen={approvalModalOpen && approvalInitialTab === 'PENDING'}
                   onOpenQueue={() => { setApprovalInitialTab('PENDING'); setApprovalModalOpen(true); }}
                 />
+                <StoryProposalAdminQueue proposals={store.storyProposals} members={store.members} stories={store.stories} onReview={store.reviewStoryProposal} onOpenMember={(m) => jumpAndFocusMember(m, true)} />
 
                 {/* 16/12/2026 anh Hán: nút riêng mở thẳng Đổi mật khẩu cả hai */}
                 <button
@@ -1268,6 +1270,8 @@ export function App() {
           onOpenMember={(member) => jumpAndFocusMember(member, true)}
           onCancelRequest={store.cancelOwnPendingRequest}
           onCancelPhoto={store.cancelOwnPhotoDeleteProposal}
+          storyProposals={store.storyProposals}
+          onCancelStory={store.cancelStoryProposal}
         />
       )}
 
@@ -1342,6 +1346,9 @@ export function App() {
         onAddGravePhoto={store.addGravePhoto}
         onSaveStory={store.saveStory}
         onDeleteStory={store.deleteStory}
+        storyProposals={store.storyProposals}
+        onSubmitStoryProposal={store.submitStoryProposal}
+        onCancelStoryProposal={store.cancelStoryProposal}
         onAssignChildMother={(child, motherId) => {
           const motherName = motherId
             ? (store.members.find((m) => m.id === motherId)?.ho_ten ?? motherId)

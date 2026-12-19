@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Bell, ClipboardList, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { playNotificationChime } from '../utils/notificationSound';
-import type { Member, MemberMedia, PendingRequest } from '../types/genealogy';
+import type { Member, MemberMedia, MemberStoryProposal, PendingRequest } from '../types/genealogy';
 
 type AdminNotice = {
   id: string;
@@ -27,7 +27,7 @@ function readKnownQueueIds(): string[] | null {
 function readNotices(): AdminNotice[] {
   try {
     const value = JSON.parse(localStorage.getItem(NOTICES_KEY) || '[]');
-    return Array.isArray(value) ? value.filter((x) => x && typeof x.id === 'string') : [];
+    return Array.isArray(value) ? value.filter((x) => x && typeof x.id === 'string' && !x.id.startsWith('story-proposal:')) : [];
   } catch { return []; }
 }
 
@@ -111,6 +111,8 @@ export function AdminProposalNotifications({
       }
     }
 
+
+    // Ký ức có khu vực thông báo riêng trong nút Ký ức; không trộn vào chuông Duyệt.
     // If Admin opened the FIFO queue, also consume notices from a poll
     // that finishes after the modal has already been closed.
     if (queueOpenRef.current || queueVisitPendingRef.current) {

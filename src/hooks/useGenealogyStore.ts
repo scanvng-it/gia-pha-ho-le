@@ -14,6 +14,7 @@ import {
   MemberConfirmation,
   MemberMedia,
   MemberStory,
+  MemberStoryProposal,
   PendingRequest,
   UndoAction,
   UserRole,
@@ -43,7 +44,7 @@ import {
 } from '../utils/genealogyRules';
 import { motherConfirmRows } from '../utils/motherProposal';
 import type { SelectedWritePlan } from '../utils/diffCompare';
-import { compressGravePhoto, compressImage, deleteMediaFile, resolveMediaUrls, signedMediaUrl, uploadMediaFile } from '../utils/media';
+import { compressGravePhoto, compressImage, deleteMediaFile, resolveMediaUrls, signedMediaUrl, storagePathFromUrl, uploadMediaFile, uploadStoryProposalAudio } from '../utils/media';
 import { newPasswordProblem, type DoiMatKhauTarget } from '../utils/matKhau';
 import { CHO_XOA_THONG_BAO, graveRealCount, graveSlotLabel, graveSlotProblem, isChoXoa, slotFromCaption, SERVER_MAX_GRAVE_ROWS, upsertMediaById } from '../utils/moPhan';
 import {
@@ -398,6 +399,7 @@ export function useGenealogyStore() {
   // và giao diện ẩn các mục nâng cấp, app chạy như cũ.
   const [media, setMedia] = useState<MemberMedia[]>([]);
   const [stories, setStories] = useState<MemberStory[]>([]);
+  const [storyProposals, setStoryProposals] = useState<MemberStoryProposal[]>([]);
   // Mục 4: lượt xác nhận "Đúng" + trạng thái kích hoạt (bảng/cột đã có chưa).
   const [confirmations, setConfirmations] = useState<MemberConfirmation[]>([]);
   // Chạy local không Supabase: nút xác nhận ghi localStorage nên coi như đã kích hoạt.
@@ -580,6 +582,12 @@ export function useGenealogyStore() {
         if (!storiesRes.error && storiesRes.data) {
           setStories(await Promise.all(storiesRes.data.map(normalizeStoryRow).map(async (r) => ({ ...r, audio_url: r.audio_url ? await signedMediaUrl(r.audio_url) : r.audio_url }))));
           setStoriesAvailable(true);
+        }
+        const proposalsRes = await supabase.from('member_story_proposals').select('*').order('created_at', { ascending: false }).limit(1000);
+        if (!cancelled && !proposalsRes.error && proposalsRes.data) {
+          setStoryProposals(await Promise.all((proposalsRes.data as MemberStoryProposal[]).map(async (p) => ({
+            ...p, audio_url: p.audio_url ? await signedMediaUrl(p.audio_url) : p.audio_url,
+          }))));
         }
         // Chỉ đăng ký realtime cho bảng đã tồn tại, trên kênh riêng để lỗi của
         // kênh nâng cấp không làm kênh chính báo "mất kết nối".
@@ -3224,6 +3232,94 @@ export function useGenealogyStore() {
    * Admin: thêm/sửa bài ký ức & lời kể. `audioBlob` (ghi âm mới hoặc file
    * tải lên) được tải lên kho trước; `removeAudio` gỡ ghi âm hiện có.
    */
+
+  const refreshStoryProposals = useCallback(async () => {
+    if (!supabase || !isSupabaseConfigured) return;
+    const { data, error } = await supabase.from('member_story_proposals').select('*').order('created_at', { ascending: false }).limit(1000);
+    if (error) throw new Error(`Không tải được đề xuất ký ức: ${error.message}`);
+    setStoryProposals(await Promise.all(((data ?? []) as MemberStoryProposal[]).map(async (p) => ({
+      ...p, audio_url: p.audio_url ? await signedMediaUrl(p.audio_url) : p.audio_url,
+    }))));
+  }, []);
+
+  const submitStoryProposal = useCallback(async (params: {
+    memberId: string; action: 'add' | 'update' | 'delete'; storyId?: string;
+    title?: string; content?: string; audioBlob?: Blob | null; audioUrl?: string; requesterName: string;
+  }) => {
+    if (role !== 'member') throw new Error('Chỉ Thành viên mới được gửi đề xuất ký ức.');
+    if (!supabase || !storiesAvailable) throw new Error('Ký ức & lời kể chưa được kích hoạt.');
+    if (!params.requesterName.trim()) throw new Error('Vui lòng nhập tên người đề xuất.');
+    let audioUrl = params.audioUrl ? (storagePathFromUrl(params.audioUrl) ?? params.audioUrl) : '';
+    if (params.audioBlob) audioUrl = await uploadStoryProposalAudio(params.memberId, params.audioBlob);
+    const { error } = await supabase.rpc('submit_member_story_proposal', {
+      p_member_id: params.memberId, p_action: params.action, p_story_id: params.storyId ?? null,
+      p_title: params.title ?? '', p_content: params.content ?? '', p_audio_url: audioUrl,
+      p_requester_name: params.requesterName.trim(),
+    });
+    if (error) {
+      if (params.audioBlob && audioUrl) await deleteMediaFile(audioUrl);
+      throw new Error(`Không gửi được đề xuất ký ức: ${error.message}`);
+    }
+    await refreshStoryProposals();
+    showToast('Đã gửi đề xuất ký ức. Nội dung chỉ được cập nhật sau khi Admin duyệt.', 'success');
+  }, [role, storiesAvailable, refreshStoryProposals, showToast]);
+
+  const cancelStoryProposal = useCallback(async (proposalId: string) => {
+    if (!supabase || role !== 'member') throw new Error('Không đủ quyền hủy đề xuất.');
+    const { data: proposal } = await supabase.from('member_story_proposals').select('*').eq('id', proposalId).maybeSingle();
+    const { error } = await supabase.rpc('cancel_member_story_proposal', { p_proposal_id: proposalId });
+    if (error) throw new Error(`Không hủy được đề xuất: ${error.message}`);
+    if (proposal?.audio_url) {
+      let currentAudio = '';
+      if (proposal.story_id) {
+        const { data: story } = await supabase.from('member_stories').select('audio_url').eq('id', proposal.story_id).maybeSingle();
+        currentAudio = storagePathFromUrl(story?.audio_url ?? '') ?? '';
+      }
+      const proposedAudio = storagePathFromUrl(proposal.audio_url) ?? proposal.audio_url;
+      if (proposedAudio && proposedAudio !== currentAudio) await deleteMediaFile(proposedAudio);
+    }
+    await refreshStoryProposals();
+    showToast('Đã hủy đề xuất ký ức.', 'info');
+  }, [role, refreshStoryProposals, showToast]);
+
+  const reviewStoryProposal = useCallback(async (proposalId: string, approve: boolean, note: string) => {
+    if (!supabase || role !== 'admin') throw new Error('Chỉ Admin mới được duyệt đề xuất ký ức.');
+    let reviewer = editorName.trim();
+    if (!reviewer) {
+      reviewer = (window.prompt('Nhập họ tên Admin đang duyệt đề xuất ký ức:') ?? '').trim();
+      if (!reviewer) throw new Error('Cần nhập tên Admin để ghi nhật ký chính xác.');
+      setEditorName(reviewer);
+    }
+    const { data: proposal } = await supabase.from('member_story_proposals').select('*').eq('id', proposalId).maybeSingle();
+    let previousAudio = '';
+    if (proposal?.story_id) {
+      const { data: previousStory } = await supabase.from('member_stories').select('audio_url').eq('id', proposal.story_id).maybeSingle();
+      previousAudio = storagePathFromUrl(previousStory?.audio_url ?? '') ?? '';
+    }
+    const { error } = await supabase.rpc('review_member_story_proposal', {
+      p_proposal_id: proposalId, p_approve: approve, p_reviewed_by: reviewer, p_review_note: note.trim(),
+    });
+    if (error) throw new Error(`Không xử lý được đề xuất ký ức: ${error.message}`);
+    const proposedAudio = storagePathFromUrl(proposal?.audio_url ?? '') ?? '';
+    if (proposal && previousAudio && ((approve && proposal.action === 'delete') || (approve && proposal.action === 'update' && previousAudio !== proposedAudio))) {
+      await deleteMediaFile(previousAudio);
+    } else if (proposal && !approve && proposedAudio && proposedAudio !== previousAudio) {
+      await deleteMediaFile(proposedAudio);
+    }
+    await refreshStoryProposals();
+    const { data } = await supabase.from('member_stories').select('*').order('created_at', { ascending: true }).limit(5000);
+    if (data) setStories(await Promise.all(data.map(normalizeStoryRow).map(async (r) => ({ ...r, audio_url: r.audio_url ? await signedMediaUrl(r.audio_url) : r.audio_url }))));
+    showToast(approve ? 'Đã duyệt đề xuất ký ức.' : 'Đã từ chối đề xuất ký ức.', 'success');
+  }, [role, editorName, setEditorName, refreshStoryProposals, showToast]);
+
+  useEffect(() => {
+    if (!supabase || !storiesAvailable || (role !== 'admin' && role !== 'member')) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void refreshStoryProposals().catch((e) => console.error(e));
+    }, 6000);
+    return () => window.clearInterval(timer);
+  }, [role, storiesAvailable, refreshStoryProposals]);
+
   const saveStory = useCallback(
     async (params: {
       id?: string;
@@ -3319,6 +3415,10 @@ export function useGenealogyStore() {
     // Bản Nâng cấp
     media,
     stories,
+    storyProposals,
+    submitStoryProposal,
+    cancelStoryProposal,
+    reviewStoryProposal,
     mediaAvailable,
     storiesAvailable,
     avatarUrls,

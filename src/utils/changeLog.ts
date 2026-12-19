@@ -132,6 +132,10 @@ export function changeSourceLabel(source: string): string {
     'photo-delete-admin': 'ADMIN XÓA ẢNH TƯ LIỆU',
     'huy-de-xuat-member': 'THÀNH VIÊN HỦY ĐỀ XUẤT',
     'huy-de-xoa-anh-member': 'THÀNH VIÊN HỦY ĐỀ XUẤT XÓA ẢNH',
+    'story-proposal-submitted': 'THÀNH VIÊN GỬI ĐỀ XUẤT KÝ ỨC',
+    'story-proposal-cancelled': 'THÀNH VIÊN HỦY ĐỀ XUẤT KÝ ỨC',
+    'story-proposal-approved': 'ADMIN DUYỆT ĐỀ XUẤT KÝ ỨC',
+    'story-proposal-rejected': 'ADMIN TỪ CHỐI ĐỀ XUẤT KÝ ỨC',
   };
   return mediaDeleteLabels[source] ?? CHANGE_SOURCE_LABELS[source as ChangeSource] ?? source;
 }

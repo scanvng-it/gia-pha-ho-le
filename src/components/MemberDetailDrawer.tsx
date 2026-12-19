@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { X, Users, Calendar, MapPin, Phone, ShieldCheck, Cake, Heart, Info, AlertTriangle, Clock, GitBranch, Pencil, UserPlus, HeartHandshake } from 'lucide-react';
-import type { Member, MemberChange, MemberMedia, MemberStory, PendingRequest, UserRole } from '../types/genealogy';
+import type { Member, MemberChange, MemberMedia, MemberStory, MemberStoryProposal, PendingRequest, UserRole } from '../types/genealogy';
 import { MemberMediaSections } from './MemberMediaSections';
 import { MoPhanSection } from './MoPhanSection';
 import { HelpButton } from './HuongDan';
@@ -42,6 +42,9 @@ interface Props {
     removeAudio?: boolean;
   }) => Promise<void>;
   onDeleteStory?: (story: MemberStory) => Promise<void>;
+  storyProposals?: MemberStoryProposal[];
+  onSubmitStoryProposal?: (params: { memberId: string; action: 'add' | 'update' | 'delete'; storyId?: string; title?: string; content?: string; audioBlob?: Blob | null; audioUrl?: string; requesterName: string }) => Promise<void>;
+  onCancelStoryProposal?: (proposalId: string) => Promise<void>;
   /** Admin: gán/gỡ mẹ cho một người con (id_me). */
   onAssignChildMother?: (child: Member, motherId: string) => Promise<void>;
   /** Thành viên: tích chọn + xác nhận thông tin, áp dụng gán/gỡ mẹ ngay. */
@@ -86,6 +89,9 @@ export function MemberDetailDrawer({
   onAddGravePhoto,
   onSaveStory,
   onDeleteStory,
+  storyProposals = [],
+  onSubmitStoryProposal,
+  onCancelStoryProposal,
   onAssignChildMother,
   onConfirmChildMother,
   showToast,
@@ -392,6 +398,10 @@ export function MemberDetailDrawer({
                 onXoaAnh={onXoaAnh}
                 onSaveStory={onSaveStory}
                 onDeleteStory={onDeleteStory}
+                storyProposals={storyProposals}
+                requesterName={role === 'member' ? '' : editorName}
+                onSubmitStoryProposal={onSubmitStoryProposal}
+                onCancelStoryProposal={onCancelStoryProposal}
                 showToast={showToast}
               />
             )}
