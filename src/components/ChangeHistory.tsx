@@ -133,8 +133,12 @@ const ChangeRow: React.FC<{
   onRestore?: (change: MemberChange) => void;
   onMemberClick?: () => void;
   memberLabel?: string;
-}> = ({ change, memberName, onMemberClick, memberLabel = 'Người có thay đổi:', canRestore, restoring, onRestore }) => (
-  <div className="rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs space-y-1">
+}> = ({ change, memberName, onMemberClick, memberLabel = 'Người có thay đổi:', canRestore, restoring, onRestore }) => {
+  const isPendingPhotoDeletion = /^(de_xuat_xoa_anh_dai_dien|de_xuat_xoa_anh_mo)$/.test(change.field);
+  return (
+  <div className={isPendingPhotoDeletion
+    ? 'rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs space-y-1'
+    : 'rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs space-y-1'}>
     <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
       <span className="font-bold text-stone-900">{mediaActionLabel(change) ?? fieldLabel(change.field)}</span>
       <span className="text-stone-500">{formatChangeTime(change.created_at)}</span>
@@ -196,7 +200,8 @@ const ChangeRow: React.FC<{
       </button>
     )}
   </div>
-);
+  );
+};
 
 interface SectionProps {
   member: Member;
