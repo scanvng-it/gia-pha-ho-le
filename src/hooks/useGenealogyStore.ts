@@ -401,6 +401,8 @@ export function useGenealogyStore() {
   const [media, setMedia] = useState<MemberMedia[]>([]);
   const [stories, setStories] = useState<MemberStory[]>([]);
   const [storyProposals, setStoryProposals] = useState<MemberStoryProposal[]>([]);
+  // Chỉ Admin cần âm báo khi xuất hiện đề xuất ký ức PENDING mới.
+  const knownStoryProposalIdsRef = useRef<Set<string> | null>(null);
   // Mục 4: lượt xác nhận "Đúng" + trạng thái kích hoạt (bảng/cột đã có chưa).
   const [confirmations, setConfirmations] = useState<MemberConfirmation[]>([]);
   // Chạy local không Supabase: nút xác nhận ghi localStorage nên coi như đã kích hoạt.
@@ -3238,10 +3240,18 @@ export function useGenealogyStore() {
     if (!supabase || !isSupabaseConfigured) return;
     const { data, error } = await supabase.from('member_story_proposals').select('*').order('created_at', { ascending: false }).limit(1000);
     if (error) throw new Error(`Không tải được đề xuất ký ức: ${error.message}`);
-    setStoryProposals(await Promise.all(((data ?? []) as MemberStoryProposal[]).map(async (p) => ({
+    const proposals = (data ?? []) as MemberStoryProposal[];
+    if (role === 'admin') {
+      const knownIds = knownStoryProposalIdsRef.current;
+      const hasNewPending = knownIds !== null && proposals.some((p) => p.status === 'PENDING' && !knownIds.has(p.id));
+      if (hasNewPending) playStoryAdminChime();
+      // Ghi nhận cả đề xuất đã xử lý để không báo lại khi polling.
+      knownStoryProposalIdsRef.current = new Set(proposals.map((p) => p.id));
+    }
+    setStoryProposals(await Promise.all(proposals.map(async (p) => ({
       ...p, audio_url: p.audio_url ? await signedMediaUrl(p.audio_url) : p.audio_url,
     }))));
-  }, []);
+  }, [role]);
 
   const submitStoryProposal = useCallback(async (params: {
     memberId: string; action: 'add' | 'update' | 'delete'; storyId?: string;
@@ -3310,8 +3320,10 @@ export function useGenealogyStore() {
     await refreshStoryProposals();
     const { data } = await supabase.from('member_stories').select('*').order('created_at', { ascending: true }).limit(5000);
     if (data) setStories(await Promise.all(data.map(normalizeStoryRow).map(async (r) => ({ ...r, audio_url: r.audio_url ? await signedMediaUrl(r.audio_url) : r.audio_url }))));
-    showToast(approve ? 'Đã duyệt đề xuất ký ức.' : 'Đã từ chối đề xuất ký ức.', 'success');
-    playStoryAdminChime();
+    showToast(
+      approve ? 'Đã duyệt đề xuất ký ức.' : 'Đã từ chối đề xuất ký ức.',
+      approve ? 'success' : 'error',
+    );
   }, [role, editorName, setEditorName, refreshStoryProposals, showToast]);
 
   useEffect(() => {

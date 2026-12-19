@@ -35,8 +35,8 @@ function playStoryChimeNow() {
   if (!audioContext || audioContext.state !== 'running') return;
   try {
     const now = audioContext.currentTime;
-    // Âm báo riêng cho Admin duyệt ký ức: hai tiếng ting ngắn, trầm hơn,
-    // dùng sine thay cho chuỗi ba nốt triangle của thông báo thành viên.
+    // Âm báo riêng khi Admin nhận đề xuất Ký ức & lời kể: hai tiếng ting ngắn,
+    // trầm hơn âm báo chung của thành viên để dễ phân biệt.
     const notes = [
       { frequency: 659.25, start: 0, duration: 0.16 },
       { frequency: 523.25, start: 0.19, duration: 0.22 },
