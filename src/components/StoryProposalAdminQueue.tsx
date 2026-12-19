@@ -184,44 +184,9 @@ export function StoryProposalAdminQueue({
                       {member && <button type="button" onClick={() => onOpenMember(member)} className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-sky-50 px-2 py-1.5 text-xs font-bold text-sky-800"><Eye className="h-3.5 w-3.5"/>Hồ sơ</button>}
                     </div>
 
-                    {p.action === 'update' && previousStory && (() => {
-                      const titleChanges = getDiffChanges(previousStory.title || '', p.title || '');
-                      const contentChanges = getDiffChanges(previousStory.content || '', p.content || '');
-                      const changes = [
-                        ...titleChanges.map((change) => ({ ...change, field: 'Tiêu đề' })),
-                        ...contentChanges.map((change) => ({ ...change, field: 'Nội dung' })),
-                      ];
-                      return (
-                        <div className="mt-2 rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-2">
-                          <div className="flex items-center justify-between gap-2">
-                            <p className="text-xs font-extrabold text-sky-900">VỊ TRÍ ĐÃ THAY ĐỔI ({changes.length})</p>
-                            <p className="text-[10px] text-stone-500">Đỏ: bỏ · Vàng: thêm</p>
-                          </div>
-                          {changes.length === 0 ? (
-                            <p className="mt-1 text-xs text-stone-600">Không có thay đổi.</p>
-                          ) : (
-                            <div className="mt-1.5 space-y-1.5">
-                              {changes.map((change, index) => (
-                                <div key={index} className="rounded-md bg-white px-2 py-1.5 text-xs leading-relaxed">
-                                  <p className="mb-0.5 text-[10px] font-bold text-stone-500">{change.field} · Vị trí {index + 1}</p>
-                                  <p className="break-words text-stone-700">
-                                    {change.before && <span>…{change.before}</span>}
-                                    {change.oldText && <span className="rounded bg-rose-100 px-0.5 font-semibold text-rose-900 line-through decoration-rose-700">{change.oldText}</span>}
-                                    {change.newText && <span className="mx-0.5 font-bold text-stone-500">→</span>}
-                                    {change.newText && <span className="rounded bg-amber-200 px-0.5 font-semibold text-amber-950">{change.newText}</span>}
-                                    {change.after && <span>{change.after}…</span>}
-                                  </p>
-                                </div>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })()}
-
                     {p.action !== 'add' && (
                       <div className="mt-3 rounded-lg border border-stone-200 bg-stone-50 p-3">
-                        <p className="text-[11px] font-extrabold uppercase text-stone-600">Nội dung ký ức hiện tại</p>
+                        <p className="text-[11px] font-extrabold uppercase text-stone-600">BẢN GỐC – TRƯỚC KHI SỬA</p>
                         {previousStory ? (
                           <>
                             {previousStory.title && <p className="mt-1 text-sm font-bold text-stone-800">{p.action === 'update' ? <DiffText oldText={previousStory.title} newText={p.title || ''} show="old" /> : previousStory.title}</p>}
@@ -236,12 +201,38 @@ export function StoryProposalAdminQueue({
 
                     {p.action !== 'delete' && (
                       <div className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3">
-                        <p className="text-[11px] font-extrabold uppercase text-emerald-800">{p.action === 'add' ? 'Nội dung thành viên đề xuất thêm' : 'Nội dung mới đề xuất thay thế'}</p>
+                        <p className="text-[11px] font-extrabold uppercase text-emerald-800">{p.action === 'add' ? 'Nội dung thành viên đề xuất thêm' : 'BẢN SO SÁNH – SAU KHI SỬA (phần thêm được tô vàng)'}</p>
                         {p.title && <p className="mt-1 text-sm font-bold text-stone-900">{p.action === 'update' && previousStory ? <DiffText oldText={previousStory.title || ''} newText={p.title} show="new" /> : p.title}</p>}
                         <p className="mt-1 whitespace-pre-wrap break-words text-sm text-stone-800">{p.action === 'update' && previousStory ? <DiffText oldText={previousStory.content || ''} newText={p.content || ''} show="new" /> : (p.content || '(Không có phần văn bản)')}</p>
                         {p.audio_url && <audio controls preload="none" src={p.audio_url} className="mt-2 w-full"/>}
                       </div>
                     )}
+
+                    {p.action === 'update' && previousStory && (() => {
+                      const changes = [
+                        ...getDiffChanges(previousStory.title || '', p.title || '').map((change) => ({ ...change, field: 'Tiêu đề' })),
+                        ...getDiffChanges(previousStory.content || '', p.content || '').map((change) => ({ ...change, field: 'Nội dung' })),
+                      ];
+                      return (
+                        <div className="mt-2 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2">
+                          <p className="text-xs font-extrabold text-sky-900">GHI CHÚ THAY ĐỔI ({changes.length})</p>
+                          {changes.length === 0 ? (
+                            <p className="mt-1 text-xs text-stone-600">Không có chữ nào thay đổi.</p>
+                          ) : (
+                            <ol className="mt-1.5 space-y-2">
+                              {changes.map((change, index) => (
+                                <li key={index} className="border-t border-sky-100 pt-1.5 text-xs leading-relaxed">
+                                  <p className="font-bold text-stone-700">{index + 1}. {change.field} – vị trí {change.before ? <>ngay sau “{change.before.slice(-45)}”</> : 'đầu đoạn'}</p>
+                                  {change.oldText && <p className="mt-0.5 break-words"><span className="font-bold text-rose-800">Đã xóa:</span> <span className="text-rose-900 line-through">{change.oldText}</span></p>}
+                                  {change.newText && <p className="mt-0.5 break-words"><span className="font-bold text-amber-800">Đã thêm:</span> <span className="rounded bg-amber-200 px-0.5 font-semibold text-amber-950">{change.newText}</span></p>}
+                                  {change.oldText && change.newText && <p className="mt-0.5 text-[10px] font-semibold text-stone-500">Đã thay nội dung cũ bằng nội dung mới.</p>}
+                                </li>
+                              ))}
+                            </ol>
+                          )}
+                        </div>
+                      );
+                    })()}
 
                     {p.action === 'delete' && <p className="mt-3 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">Thành viên đề nghị xóa bài ký ức trên. Admin kiểm tra nội dung hiện tại ở khung phía trên trước khi quyết định.</p>}
 
