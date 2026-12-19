@@ -111,12 +111,20 @@ const ChangeRow: React.FC<{
     <div className="text-stone-600">
       Người sửa: <strong>{/^Admin\s*\(/i.test(change.changed_by)
         ? change.changed_by
-        : /^(xoa-anh-admin-da-duyet|xoa-anh-admin-tu-choi)$/.test(change.source)
-          ? (change.changed_by || '(chưa ghi tên)')
-          : /avatar-admin|mo-admin|admin.*(avatar|anh_mo)|xoa-anh-admin/i.test(change.field + ' ' + change.source) && change.changed_by
-            ? 'Admin (' + change.changed_by + ')'
-            : (change.changed_by || '(chưa ghi tên)')}</strong>
-      {change.confirmed_by && (
+        : /^(story-proposal-approved|story-proposal-rejected)$/.test(change.source)
+          ? 'Admin (' + (change.changed_by || 'chưa ghi tên') + ')'
+          : /^(xoa-anh-admin-da-duyet|xoa-anh-admin-tu-choi)$/.test(change.source)
+            ? (change.changed_by || '(chưa ghi tên)')
+            : /avatar-admin|mo-admin|admin.*(avatar|anh_mo)|xoa-anh-admin/i.test(change.field + ' ' + change.source) && change.changed_by
+              ? 'Admin (' + change.changed_by + ')'
+              : (change.changed_by || '(chưa ghi tên)')}</strong>
+      {/^(story-proposal-approved|story-proposal-rejected)$/.test(change.source) && (
+        <>
+          {' '}• Người xử lý: <strong>Admin ({change.changed_by || 'chưa ghi tên'})</strong>
+          {' '}• Người đề xuất: <strong>{change.confirmed_by?.match(/của (.*?)(?::|$)/)?.[1] || '(chưa ghi tên)'}</strong>
+        </>
+      )}
+      {change.confirmed_by && !/^(story-proposal-approved|story-proposal-rejected)$/.test(change.source) && (
         <>
           {' '}• Người xác nhận / nguồn: <strong>{change.confirmed_by}</strong>
         </>
