@@ -131,8 +131,9 @@ function PhotoSection({
               Chờ Admin duyệt xóa
             </div>
           ) : null}
-          {/* Lệnh 031: thùng rác góc trên phải (Admin xóa ngay; Thành viên gửi đề xuất). */}
-          {canEditAvatar && (onXoaAnh || isAdmin) && (!isChoXoa(avatar) || isAdmin) ? (
+        </div>
+        {canEditAvatar && (onXoaAnh || isAdmin) && (!isChoXoa(avatar) || isAdmin) ? (
+          <div className="mb-3 flex justify-center">
             <button
               type="button"
               disabled={busy}
@@ -147,15 +148,15 @@ function PhotoSection({
                 if (!ok) return;
                 void run(() => (onXoaAnh ? onXoaAnh(avatar) : onRemoveAvatar(member.id)));
               }}
-              className="absolute top-1 right-1 w-9 h-9 flex items-center justify-center rounded-full bg-white/95 border border-rose-200 text-rose-700 shadow cursor-pointer disabled:opacity-50"
+              className="rounded-md px-2 py-1 text-[11px] text-stone-500 hover:text-rose-700 hover:bg-rose-50 cursor-pointer disabled:opacity-50"
               aria-label={isAdmin ? 'Xóa ảnh đại diện' : 'Đề xuất xóa ảnh đại diện'}
               title={isAdmin ? 'Xóa ảnh đại diện' : 'Đề xuất xóa ảnh đại diện (chờ Admin duyệt)'}
               data-nut-xoa-anh="true"
             >
-              <Trash2 className="w-4 h-4" />
+              Gỡ ảnh đại diện
             </button>
-          ) : null}
-        </div>
+          </div>
+        ) : null}
       )}
 
       {canEditAvatar && (
