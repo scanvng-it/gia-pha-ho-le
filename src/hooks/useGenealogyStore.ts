@@ -752,9 +752,12 @@ export function useGenealogyStore() {
           .select('*')
           .order('ts', { ascending: true })
           .limit(2000);
-        const [requestsRes, mediaRes] = await Promise.all([
+        const [requestsRes, mediaRes, storyProposalsRes] = await Promise.all([
           requestsPromise,
           sb.from('member_media').select('*').order('created_at', { ascending: true }).limit(5000),
+          // Đề xuất ký ức là bảng riêng; phải đối soát định kỳ như hồ sơ và ảnh
+          // để Admin/thành viên thấy số chờ mới mà không cần tải lại ứng dụng.
+          sb.from('member_story_proposals').select('*').order('created_at', { ascending: false }).limit(1000),
         ]);
         if (!active) return;
         if (requestsRes && !requestsRes.error && requestsRes.data) {
@@ -766,6 +769,15 @@ export function useGenealogyStore() {
         if (!mediaRes.error && mediaRes.data) {
           const refreshedMedia = await resolveMediaUrls(mediaRes.data.map(normalizeMediaRow));
           if (active) setMedia(refreshedMedia);
+        }
+        if (!storyProposalsRes.error && storyProposalsRes.data) {
+          const refreshedStoryProposals = await Promise.all(
+            (storyProposalsRes.data as MemberStoryProposal[]).map(async (proposal) => ({
+              ...proposal,
+              audio_url: proposal.audio_url ? await signedMediaUrl(proposal.audio_url) : proposal.audio_url,
+            })),
+          );
+          if (active) setStoryProposals(refreshedStoryProposals);
         }
       } catch (error) {
         console.warn('Shared media/queue refresh failed:', error);
