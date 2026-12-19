@@ -44,20 +44,32 @@ function getTextDiff(oldText: string, newText: string): DiffPart[] {
 
 function getDiffChanges(oldText: string, newText: string) {
   const parts = getTextDiff(oldText, newText);
-  const changes: { oldText: string; newText: string }[] = [];
-  let removed = '';
-  let added = '';
-  const flush = () => {
-    if (removed || added) changes.push({ oldText: removed, newText: added });
-    removed = '';
-    added = '';
-  };
-  for (const part of parts) {
-    if (part.kind === 'removed') removed += part.text;
-    else if (part.kind === 'added') added += part.text;
-    else flush();
+  const changes: { oldText: string; newText: string; before: string; after: string }[] = [];
+  let previousSame = '';
+  let index = 0;
+  while (index < parts.length) {
+    if (parts[index].kind === 'same') {
+      previousSame = parts[index].text;
+      index++;
+      continue;
+    }
+    let removed = '';
+    let added = '';
+    while (index < parts.length && parts[index].kind !== 'same') {
+      if (parts[index].kind === 'removed') removed += parts[index].text;
+      if (parts[index].kind === 'added') added += parts[index].text;
+      index++;
+    }
+    const nextSame = parts[index]?.kind === 'same' ? parts[index].text : '';
+    changes.push({
+      oldText: removed,
+      newText: added,
+      before: previousSame.slice(-55),
+      after: nextSame.slice(0, 55),
+    });
+    previousSame = nextSame;
+    if (parts[index]?.kind === 'same') index++;
   }
-  flush();
   return changes;
 }
 
@@ -180,21 +192,25 @@ export function StoryProposalAdminQueue({
                         ...contentChanges.map((change) => ({ ...change, field: 'Nội dung' })),
                       ];
                       return (
-                        <div className="mt-3 rounded-lg border border-sky-200 bg-sky-50 p-3">
-                          <p className="text-xs font-extrabold text-sky-900">ĐIỂM KHÁC SO VỚI BẢN GỐC ({changes.length})</p>
-                          <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] font-semibold">
-                            <span className="text-rose-800">Đỏ gạch ngang: phần bị xóa</span>
-                            <span className="text-amber-800">Vàng: phần được thêm / thay thế</span>
+                        <div className="mt-2 rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="text-xs font-extrabold text-sky-900">VỊ TRÍ ĐÃ THAY ĐỔI ({changes.length})</p>
+                            <p className="text-[10px] text-stone-500">Đỏ: bỏ · Vàng: thêm</p>
                           </div>
                           {changes.length === 0 ? (
-                            <p className="mt-2 text-xs text-stone-600">Không có thay đổi ở tiêu đề hoặc nội dung.</p>
+                            <p className="mt-1 text-xs text-stone-600">Không có thay đổi.</p>
                           ) : (
-                            <div className="mt-2 space-y-2">
+                            <div className="mt-1.5 space-y-1.5">
                               {changes.map((change, index) => (
-                                <div key={index} className="rounded-md border border-sky-100 bg-white p-2">
-                                  <p className="mb-1 text-[10px] font-bold uppercase text-stone-500">{change.field} · Thay đổi {index + 1}</p>
-                                  {change.oldText && <p className="break-words text-xs"><span className="font-bold text-rose-800">Bỏ:</span> <span className="text-rose-900 line-through decoration-rose-600">{change.oldText}</span></p>}
-                                  {change.newText && <p className="mt-1 break-words text-xs"><span className="font-bold text-amber-800">Thêm:</span> <span className="rounded bg-amber-100 px-0.5 font-semibold text-amber-950">{change.newText}</span></p>}
+                                <div key={index} className="rounded-md bg-white px-2 py-1.5 text-xs leading-relaxed">
+                                  <p className="mb-0.5 text-[10px] font-bold text-stone-500">{change.field} · Vị trí {index + 1}</p>
+                                  <p className="break-words text-stone-700">
+                                    {change.before && <span>…{change.before}</span>}
+                                    {change.oldText && <span className="rounded bg-rose-100 px-0.5 font-semibold text-rose-900 line-through decoration-rose-700">{change.oldText}</span>}
+                                    {change.newText && <span className="mx-0.5 font-bold text-stone-500">→</span>}
+                                    {change.newText && <span className="rounded bg-amber-200 px-0.5 font-semibold text-amber-950">{change.newText}</span>}
+                                    {change.after && <span>{change.after}…</span>}
+                                  </p>
                                 </div>
                               ))}
                             </div>
