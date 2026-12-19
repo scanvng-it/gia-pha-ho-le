@@ -60,6 +60,55 @@ function fieldLabel(field: string): string {
   return mediaLabels[field] ?? FIELD_LABELS[field as CsvColumnKey] ?? field;
 }
 
+
+type StorySnapshot = { title?: string; content?: string; audio_url?: string };
+function parseStorySnapshot(value: unknown): StorySnapshot | null {
+  if (typeof value !== 'string') return null;
+  try {
+    const parsed = JSON.parse(value);
+    if (!parsed || typeof parsed !== 'object' || !('id' in parsed)) return null;
+    return parsed as StorySnapshot;
+  } catch { return null; }
+}
+function compactTextDiff(oldText: string, newText: string) {
+  let start = 0;
+  while (start < oldText.length && start < newText.length && oldText[start] === newText[start]) start++;
+  let oldEnd = oldText.length;
+  let newEnd = newText.length;
+  while (oldEnd > start && newEnd > start && oldText[oldEnd - 1] === newText[newEnd - 1]) {
+    oldEnd--; newEnd--;
+  }
+  return { removed: oldText.slice(start, oldEnd), added: newText.slice(start, newEnd) };
+}
+function StoryChangeSummary({ change }: { change: MemberChange }) {
+  const oldStory = parseStorySnapshot(change.old_value);
+  const newStory = parseStorySnapshot(change.new_value);
+  if (!oldStory || !newStory) return null;
+  const fields: Array<[string, string, string]> = [];
+  for (const [key, label] of [['title', 'Tiêu đề', ''], ['content', 'Nội dung', '']] as Array<[keyof StorySnapshot, string, string]>) {
+    const before = String(oldStory[key] || '');
+    const after = String(newStory[key] || '');
+    if (before !== after) fields.push([label, before, after]);
+  }
+  if ((oldStory.audio_url || '') !== (newStory.audio_url || '')) {
+    fields.push(['Ghi âm', oldStory.audio_url ? 'Có ghi âm' : 'Không có', newStory.audio_url ? 'Có ghi âm' : 'Không có']);
+  }
+  if (!fields.length) return <p className="text-stone-500 italic">Không phát hiện nội dung thay đổi.</p>;
+  return <div className="space-y-1.5">
+    {fields.map(([label, before, after]) => {
+      const diff = compactTextDiff(before, after);
+      return <div key={label} className="break-words">
+        <strong className="text-stone-700">{label}:</strong>
+        {label === 'Ghi âm' ? <span className="ml-1">{before} → <strong>{after}</strong></span> : <>
+          {diff.removed && <span className="ml-1 rounded bg-rose-100 px-1 text-rose-800 line-through">{diff.removed}</span>}
+          {diff.added && <span className="ml-1 rounded bg-amber-100 px-1 font-semibold text-amber-950">{diff.added}</span>}
+          {!diff.removed && !diff.added && <span className="ml-1 text-stone-500">(định dạng thay đổi)</span>}
+        </>}
+      </div>;
+    })}
+  </div>;
+}
+
 function mediaActionLabel(change: MemberChange): string | null {
   const field = change.field;
   const label = fieldLabel(field);
@@ -100,13 +149,13 @@ const ChangeRow: React.FC<{
       </div>
     )}
     <div className="break-words">
-      <span className="text-stone-500 line-through decoration-stone-400">
-        {formatChangeValue(change.field, change.old_value)}
-      </span>
-      <span className="mx-1.5 text-stone-400">→</span>
-      <span className="font-semibold text-stone-900">
-        {formatChangeValue(change.field, change.new_value)}
-      </span>
+      {change.field === 'ky_uc_update' && parseStorySnapshot(change.old_value) && parseStorySnapshot(change.new_value)
+        ? <StoryChangeSummary change={change} />
+        : <>
+          <span className="text-stone-500 line-through decoration-stone-400">{formatChangeValue(change.field, change.old_value)}</span>
+          <span className="mx-1.5 text-stone-400">→</span>
+          <span className="font-semibold text-stone-900">{formatChangeValue(change.field, change.new_value)}</span>
+        </>}
     </div>
     <div className="text-stone-600">
       Người sửa: <strong>{/^Admin\s*\(/i.test(change.changed_by)
