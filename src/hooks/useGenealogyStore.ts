@@ -21,7 +21,7 @@ import {
   XacNhanStatus,
 } from '../types/genealogy';
 import { parseMembersCsv } from '../utils/csv';
-import { playStoryAdminChime, prepareNotificationAudio } from '../utils/notificationSound';
+import { cancelStoryAdminReminder, playStoryAdminChime, prepareNotificationAudio } from '../utils/notificationSound';
 import {
   CHANGE_CONTEXT_COLUMNS,
   isMissingChangeContextColumnError,
@@ -3344,6 +3344,8 @@ export function useGenealogyStore() {
 
   const reviewStoryProposal = useCallback(async (proposalId: string, approve: boolean, note: string) => {
     if (!supabase || role !== 'admin') throw new Error('Chỉ Admin mới được duyệt đề xuất ký ức.');
+    // Do not let a browser-queued arrival reminder play when Admin taps Duyệt/Từ chối.
+    cancelStoryAdminReminder();
     let reviewer = editorName.trim();
     if (!reviewer) {
       reviewer = (window.prompt('Nhập họ tên Admin đang duyệt đề xuất ký ức:') ?? '').trim();
