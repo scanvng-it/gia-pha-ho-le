@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { BookOpen, Check, Eye, X } from 'lucide-react';
 import type { Member, MemberStory, MemberStoryProposal } from '../types/genealogy';
+
+type ProposalTab = 'add' | 'update' | 'delete';
 
 export function StoryProposalAdminQueue({
   proposals, members, stories, onReview, onOpenMember,
@@ -12,48 +14,118 @@ export function StoryProposalAdminQueue({
   onOpenMember: (member: Member) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [tab, setTab] = useState<ProposalTab>('add');
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
-  const pending = proposals.filter((p) => p.status === 'PENDING');
+  const pending = useMemo(() => proposals.filter((p) => p.status === 'PENDING'), [proposals]);
+  const counts: Record<ProposalTab, number> = {
+    add: pending.filter((p) => p.action === 'add').length,
+    update: pending.filter((p) => p.action === 'update').length,
+    delete: pending.filter((p) => p.action === 'delete').length,
+  };
+  const visible = pending.filter((p) => p.action === tab);
   const review = async (id: string, approve: boolean) => {
     setBusy(id);
-    try { await onReview(id, approve, notes[id] || ''); }
-    catch (e) { window.alert(e instanceof Error ? e.message : 'Không xử lý được đề xuất.'); }
-    finally { setBusy(null); }
+    try {
+      await onReview(id, approve, notes[id] || '');
+      setNotes((current) => { const next = { ...current }; delete next[id]; return next; });
+    } catch (e) {
+      window.alert(e instanceof Error ? e.message : 'Không xử lý được đề xuất.');
+    } finally {
+      setBusy(null);
+    }
   };
+  const close = () => setOpen(false);
+
   return (
     <div className="relative">
       <button type="button" onClick={() => setOpen((v) => !v)} className="relative px-2.5 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-bold inline-flex items-center gap-1">
         <BookOpen className="w-3.5 h-3.5" /> Ký ức
         <span className="rounded-full bg-red-900 px-1.5 text-white text-[10px]">{pending.length}</span>
       </button>
-      {open && <section className="fixed right-3 top-20 z-[80] flex max-h-[78vh] w-[min(32rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-xl border border-stone-200 bg-white shadow-2xl">
-        <header className="flex items-center justify-between border-b p-3">
-          <div><h2 className="text-sm font-extrabold">Duyệt đề xuất ký ức</h2><p className="text-[11px] text-stone-500">{pending.length} đề xuất đang chờ</p></div>
-          <button type="button" onClick={() => setOpen(false)} aria-label="Đóng"><X className="h-5 w-5" /></button>
-        </header>
-        <div className="overflow-y-auto p-3 space-y-3">
-          {pending.length === 0 ? <p className="py-6 text-center text-sm text-stone-500">Không có đề xuất ký ức đang chờ.</p> : pending.map((p) => {
-            const member = members.find((m) => m.id === p.member_id);
-            const previousStory = p.story_id ? stories.find((story) => story.id === p.story_id) : undefined;
-            return <article key={p.id} className="rounded-lg border border-stone-200 p-3">
-              <div className="flex items-start justify-between gap-2"><div>
-                <p className="text-sm font-bold">{p.action === 'add' ? 'Đề xuất thêm ký ức' : p.action === 'update' ? 'Đề xuất sửa ký ức' : 'Đề xuất xóa ký ức'} · {member?.ho_ten || p.member_id}</p>
-                <p className="text-[11px] text-stone-500">Người gửi: {p.requester_name} · {new Date(p.created_at).toLocaleString('vi-VN')}</p>
-              </div>{member && <button type="button" onClick={() => onOpenMember(member)} className="shrink-0 text-xs text-sky-700 inline-flex items-center gap-1"><Eye className="h-3.5 w-3.5"/>Hồ sơ</button>}</div>
-              {previousStory && <div className="mt-2 rounded bg-stone-100 p-2 text-xs"><p className="font-bold text-stone-600">Nội dung hiện tại</p>{previousStory.title && <p className="font-semibold">{previousStory.title}</p>}<p className="whitespace-pre-wrap">{previousStory.content}</p></div>}
-              {p.title && <p className="mt-2 text-sm font-semibold">{p.title}</p>}
-              {p.content && <p className="mt-1 whitespace-pre-wrap break-words text-sm text-stone-700">{p.content}</p>}
-              {p.audio_url && <audio controls preload="none" src={p.audio_url} className="mt-2 w-full"/>}
-              <textarea value={notes[p.id] || ''} onChange={(e) => setNotes((v) => ({...v,[p.id]:e.target.value}))} rows={2} placeholder="Ghi chú duyệt / lý do từ chối (không bắt buộc)" className="mt-2 w-full rounded-lg border p-2 text-xs"/>
-              <div className="mt-2 flex gap-2">
-                <button type="button" disabled={busy === p.id} onClick={() => void review(p.id,true)} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white disabled:opacity-50"><Check className="mr-1 inline h-3.5 w-3.5"/>Duyệt</button>
-                <button type="button" disabled={busy === p.id} onClick={() => void review(p.id,false)} className="rounded-lg bg-rose-700 px-3 py-2 text-xs font-bold text-white disabled:opacity-50"><X className="mr-1 inline h-3.5 w-3.5"/>Từ chối</button>
+      {open && (
+        <div className="fixed inset-0 z-[80] bg-black/25" onClick={close}>
+          <section role="dialog" aria-modal="true" aria-label="Duyệt đề xuất ký ức" onClick={(e) => e.stopPropagation()} className="fixed right-3 top-16 flex max-h-[calc(100dvh-5rem)] w-[min(36rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-xl border border-stone-200 bg-white shadow-2xl">
+            <header className="flex items-center justify-between border-b bg-amber-50 p-3">
+              <div>
+                <h2 className="text-sm font-extrabold">Duyệt đề xuất ký ức</h2>
+                <p className="text-[11px] text-stone-600">{pending.length} đề xuất đang chờ · {visible.length} mục đang xem</p>
               </div>
-            </article>;
-          })}
+              <button type="button" onClick={close} aria-label="Đóng bảng đề xuất ký ức" title="Đóng" className="flex h-9 w-9 items-center justify-center rounded-full border border-stone-300 bg-white text-stone-700 shadow-sm hover:bg-rose-50 hover:text-rose-700">
+                <X className="h-5 w-5" />
+              </button>
+            </header>
+
+            <nav className="grid grid-cols-3 gap-1 border-b bg-white p-2" aria-label="Lọc loại đề xuất ký ức">
+              {([
+                ['add', 'Thêm mới'],
+                ['update', 'Chỉnh sửa'],
+                ['delete', 'Xóa'],
+              ] as [ProposalTab, string][]).map(([key, label]) => (
+                <button key={key} type="button" onClick={() => setTab(key)} aria-pressed={tab === key} className={`rounded-lg px-2 py-2 text-xs font-bold ${tab === key ? 'bg-amber-200 text-amber-950 ring-1 ring-amber-400' : 'bg-stone-100 text-stone-600 hover:bg-stone-200'}`}>
+                  {label} <span className="ml-1 rounded-full bg-white/80 px-1.5 py-0.5">{counts[key]}</span>
+                </button>
+              ))}
+            </nav>
+
+            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
+              {visible.length === 0 ? (
+                <p className="py-8 text-center text-sm text-stone-500">Không có đề xuất {tab === 'add' ? 'thêm mới' : tab === 'update' ? 'chỉnh sửa' : 'xóa'} ký ức đang chờ.</p>
+              ) : visible.map((p) => {
+                const member = members.find((m) => m.id === p.member_id);
+                const previousStory = p.story_id ? stories.find((story) => story.id === p.story_id) : undefined;
+                const actionLabel = p.action === 'add' ? 'ĐỀ XUẤT THÊM KÝ ỨC' : p.action === 'update' ? 'ĐỀ XUẤT CHỈNH SỬA KÝ ỨC' : 'ĐỀ XUẤT XÓA KÝ ỨC';
+                return (
+                  <article key={p.id} className="rounded-xl border border-stone-200 bg-white p-3 shadow-sm">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-xs font-extrabold text-amber-900">{actionLabel}</p>
+                        <p className="mt-1 break-words text-sm font-bold text-stone-900">{member?.ho_ten || 'Hồ sơ ' + p.member_id}</p>
+                        <p className="mt-1 text-[11px] text-stone-500">Người gửi: {p.requester_name || 'Chưa ghi tên'} · {new Date(p.created_at).toLocaleString('vi-VN')}</p>
+                      </div>
+                      {member && <button type="button" onClick={() => { close(); onOpenMember(member); }} className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-sky-50 px-2 py-1.5 text-xs font-bold text-sky-800"><Eye className="h-3.5 w-3.5"/>Hồ sơ</button>}
+                    </div>
+
+                    {p.action !== 'add' && (
+                      <div className="mt-3 rounded-lg border border-stone-200 bg-stone-50 p-3">
+                        <p className="text-[11px] font-extrabold uppercase text-stone-600">Nội dung ký ức hiện tại</p>
+                        {previousStory ? (
+                          <>
+                            {previousStory.title && <p className="mt-1 text-sm font-bold text-stone-800">{previousStory.title}</p>}
+                            <p className="mt-1 whitespace-pre-wrap break-words text-sm text-stone-700">{previousStory.content || '(Không có phần văn bản)'}</p>
+                            {previousStory.audio_url && <audio controls preload="none" src={previousStory.audio_url} className="mt-2 w-full"/>}
+                          </>
+                        ) : (
+                          <p className="mt-1 text-xs text-rose-700">Không tải được bài ký ức gốc (mã: {p.story_id || 'không có'}). Vui lòng kiểm tra dữ liệu bài gốc trước khi duyệt.</p>
+                        )}
+                      </div>
+                    )}
+
+                    {p.action !== 'delete' && (
+                      <div className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3">
+                        <p className="text-[11px] font-extrabold uppercase text-emerald-800">{p.action === 'add' ? 'Nội dung thành viên đề xuất thêm' : 'Nội dung mới đề xuất thay thế'}</p>
+                        {p.title && <p className="mt-1 text-sm font-bold text-stone-900">{p.title}</p>}
+                        <p className="mt-1 whitespace-pre-wrap break-words text-sm text-stone-800">{p.content || '(Không có phần văn bản)'}</p>
+                        {p.audio_url && <audio controls preload="none" src={p.audio_url} className="mt-2 w-full"/>}
+                      </div>
+                    )}
+
+                    {p.action === 'delete' && <p className="mt-3 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">Thành viên đề nghị xóa bài ký ức trên. Admin kiểm tra nội dung hiện tại ở khung phía trên trước khi quyết định.</p>}
+
+                    <label className="mt-3 block text-[11px] font-semibold text-stone-600">Ghi chú duyệt / lý do từ chối</label>
+                    <textarea value={notes[p.id] || ''} onChange={(e) => setNotes((v) => ({...v,[p.id]:e.target.value}))} rows={2} placeholder="Nhập ghi chú (nếu cần)..." className="mt-1 w-full rounded-lg border border-stone-300 p-2 text-xs"/>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <button type="button" disabled={busy === p.id || (p.action !== 'add' && !previousStory)} onClick={() => void review(p.id,true)} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white disabled:opacity-40"><Check className="mr-1 inline h-3.5 w-3.5"/>Duyệt</button>
+                      <button type="button" disabled={busy === p.id} onClick={() => void review(p.id,false)} className="rounded-lg bg-rose-700 px-3 py-2 text-xs font-bold text-white disabled:opacity-50"><X className="mr-1 inline h-3.5 w-3.5"/>Từ chối</button>
+                      {busy === p.id && <span className="self-center text-xs text-stone-500">Đang xử lý…</span>}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
         </div>
-      </section>}
+      )}
     </div>
   );
 }
