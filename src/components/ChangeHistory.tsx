@@ -281,9 +281,12 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
   // Đánh số riêng các đề xuất còn chờ: mới nhất là 1. Khi đã xử lý,
   // dòng lịch sử trở về bình thường và không còn số thứ tự.
   const pendingRequestNumbers = new Map<string, number>();
-  timeline
-    .filter((entry) => entry.kind === 'request' && entry.event === 'submitted' && entry.request.status === 'PENDING')
-    .forEach((entry, index) => pendingRequestNumbers.set(entry.request.req_id, index + 1));
+  let nextPendingNumber = 1;
+  timeline.forEach((entry) => {
+    if (entry.kind === 'request' && entry.event === 'submitted' && entry.request.status === 'PENDING') {
+      pendingRequestNumbers.set(entry.request.req_id, nextPendingNumber++);
+    }
+  });
 
   useEffect(() => {
     let cancelled = false;
