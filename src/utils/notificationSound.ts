@@ -59,7 +59,10 @@ function speakStoryReminder() {
     };
     utterance.onerror = (event) => {
       storySpeechQueued = false;
-      if (event.error !== 'canceled' && event.error !== 'interrupted') {
+      if (event.error === 'not-allowed') {
+        // Keep it pending; retry on the next real user gesture.
+        pendingStorySpeech = true;
+      } else if (event.error !== 'canceled' && event.error !== 'interrupted') {
         pendingStorySpeech = false;
         playChimeNow();
       }
@@ -139,7 +142,6 @@ export function cancelStoryAdminReminder() {
 
 export function playStoryAdminChime() {
   installAudioUnlock();
-  pendingStorySpeech = true;
   // Keep the reminder pending until speechSynthesis fires onstart. Android browsers
   // may accept speak() but defer playback until a user gesture unlocks speech.
   pendingStorySpeech = true;
