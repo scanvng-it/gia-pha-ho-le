@@ -138,14 +138,30 @@ thêm biến phía server `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`,
 
 ## Đăng nhập
 
-Hộp đăng nhập chỉ có ô mật khẩu và một nút **ĐĂNG NHẬP** duy nhất: gõ mật
-khẩu Thành viên thì vào tư cách Thành viên, gõ mật khẩu Admin thì vào tư
-cách Admin (quyền lấy từ vai trò trong phiên đăng nhập, không chọn nhầm
-nút được). Khách chưa đăng nhập không xem được dữ liệu. Admin đổi được mật
-khẩu cả Thành viên và Admin bằng nút "Đổi mật khẩu" trên thanh trên (chỉ
-Admin thấy), bắt buộc xác nhận mật khẩu Admin hiện tại; mật khẩu Admin
-không được trùng mật khẩu Thành viên. Quên mật khẩu Admin thì đặt lại trong
-Supabase Dashboard (Authentication → Users).
+Hộp đăng nhập vẫn giữ ô mật khẩu và nút **ĐĂNG NHẬP** như cũ: mật khẩu
+Thành viên vào đúng tài khoản Thành viên, mật khẩu Admin vào đúng tài khoản
+Admin. Sau khi đăng nhập bằng mật khẩu, mở lại hộp đăng nhập khi đang ở
+trong app, nhập lại mật khẩu của tài khoản hiện tại và chọn **ĐĂNG KÝ VÂN
+TAY / KHUÔN MẶT** để tạo passkey cho thiết bị này. Khi phiên đăng nhập hết
+hạn hoặc đã đăng xuất, có thể chọn **ĐĂNG NHẬP BẰNG VÂN TAY / KHUÔN MẶT**.
+Nếu phiên còn hiệu lực, app vẫn tự mở như trước, không hỏi xác thực lại.
+
+Passkey được Supabase Auth gắn trực tiếp với đúng tài khoản đã đăng ký;
+Admin và Thành viên không dùng chung passkey. Thiết bị tự xác thực bằng
+vân tay, khuôn mặt, PIN hoặc phương thức mở khóa an toàn mà hệ điều hành
+hỗ trợ. Dữ liệu sinh trắc học không được gửi lên Supabase; máy chủ chỉ lưu
+thông tin khóa công khai để xác minh. Có thể tiếp tục đăng nhập bằng mật
+khẩu nếu thiết bị không hỗ trợ passkey.
+
+**Bật passkey một lần trên Supabase:** vào Authentication → Passkeys,
+bật Enable Passkey authentication, đặt:
+- Relying Party Display Name: `Gia Phả Họ Lê`
+- Relying Party ID: `gia-pha-ho-le.pages.dev`
+- Relying Party Origins: `https://gia-pha-ho-le.pages.dev`
+
+Không thêm dấu gạch cuối URL hoặc các tên miền preview. Không đổi Relying
+Party ID sau khi đã đăng ký passkey, vì sẽ làm các passkey cũ không dùng
+được. Tính năng passkey dùng Supabase JS 2.120.0 trở lên.
 
 ## Cập nhật từ bản cũ
 

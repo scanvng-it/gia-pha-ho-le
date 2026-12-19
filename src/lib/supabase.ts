@@ -48,6 +48,9 @@ export const isSupabaseConfigured =
 
 export const supabase: SupabaseClient | null = isSupabaseConfigured
   ? createClient(supabaseUrl, supabaseAnonKey, {
+      auth: {
+        experimental: { passkey: true },
+      },
       global: {
         headers: {
           'x-device-token': deviceIdentity.token,

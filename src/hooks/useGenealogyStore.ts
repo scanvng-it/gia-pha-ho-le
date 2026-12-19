@@ -1688,6 +1688,80 @@ export function useGenealogyStore() {
     [setRole, showToast],
   );
 
+  // Đăng nhập bằng passkey đã đăng ký cho đúng tài khoản Supabase (Admin hoặc Thành viên).
+  const loginWithPasskey = useCallback(
+    async (): Promise<UserRole | null> => {
+      if (!supabase) return null;
+      try {
+        const { data, error } = await supabase.auth.signInWithPasskey();
+        if (error || !data.user) {
+          showToast(error?.message || 'Không đăng nhập được bằng passkey trên thiết bị này.', 'error');
+          return null;
+        }
+        const r = data.user.app_metadata?.role;
+        const nextRole: UserRole | null = r === 'admin' || r === 'member' ? r : null;
+        if (!nextRole) {
+          await supabase.auth.signOut();
+          showToast('Tài khoản passkey chưa được cấp quyền Admin hoặc Thành viên.', 'error');
+          return null;
+        }
+        setRole(nextRole);
+        showToast(
+          nextRole === 'admin'
+            ? 'Đã đăng nhập Admin bằng passkey.'
+            : 'Đã đăng nhập Thành viên bằng passkey.',
+          'success',
+        );
+        return nextRole;
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Thiết bị chưa hỗ trợ passkey.';
+        showToast(`Không dùng được vân tay/khuôn mặt: ${message}`, 'error');
+        return null;
+      }
+    },
+    [setRole, showToast],
+  );
+
+  // Chỉ đăng ký sau khi người dùng nhập lại đúng mật khẩu của tài khoản đang đăng nhập.
+  const registerPasskey = useCallback(
+    async (password: string): Promise<boolean> => {
+      if (!supabase || (role !== 'admin' && role !== 'member')) return false;
+      const pw = password.trim();
+      if (!pw) {
+        showToast('Ô mật khẩu đang trống. Nhập mật khẩu hiện tại để đăng ký passkey.', 'error');
+        return false;
+      }
+      try {
+        const { data: current, error: currentError } = await supabase.auth.getUser();
+        const email = current.user?.email;
+        if (currentError || !email) {
+          showToast('Phiên đăng nhập không còn hợp lệ. Hãy đăng nhập lại bằng mật khẩu.', 'error');
+          return false;
+        }
+        const { data: verified, error: passwordError } = await supabase.auth.signInWithPassword({
+          email,
+          password: pw,
+        });
+        if (passwordError || !verified.user || verified.user.app_metadata?.role !== role) {
+          showToast('Mật khẩu không đúng với tài khoản đang đăng nhập. Không đăng ký passkey.', 'error');
+          return false;
+        }
+        const { data: passkey, error: passkeyError } = await supabase.auth.registerPasskey();
+        if (passkeyError || !passkey) {
+          showToast(passkeyError?.message || 'Chưa đăng ký được passkey trên thiết bị này.', 'error');
+          return false;
+        }
+        showToast('Đã đăng ký passkey cho đúng tài khoản trên thiết bị này.', 'success');
+        return true;
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Thiết bị chưa hỗ trợ passkey.';
+        showToast(`Đăng ký vân tay/khuôn mặt không thành công: ${message}`, 'error');
+        return false;
+      }
+    },
+    [role, showToast],
+  );
+
   const verifyAdminForEditTab = useCallback(
     (_password?: string): boolean => {
       if (role === 'admin') {
@@ -3493,6 +3567,8 @@ export function useGenealogyStore() {
     toast,
     showToast,
     loginWithPassword,
+    loginWithPasskey,
+    registerPasskey,
     verifyAdminForEditTab,
     checkAdminPassword,
     logout,
