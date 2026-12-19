@@ -3251,6 +3251,7 @@ export function useGenealogyStore() {
       // Nếu thiết bị chưa từng lưu mốc, báo một lần khi đang có đề xuất chờ
       // duyệt để Admin không bỏ lỡ thông báo ngay lần đăng nhập đầu tiên.
       const storageKey = `gia_pha_admin_story_known_ids_v1:${deviceIdentity.id}`;
+      const isFirstAdminFetchThisSession = knownStoryProposalIdsRef.current === null;
       let knownIds = knownStoryProposalIdsRef.current;
       if (knownIds === null) {
         try {
@@ -3266,7 +3267,10 @@ export function useGenealogyStore() {
         }
       }
       const currentIds = new Set(proposals.map((p) => p.id));
-      const hasNewPending = knownIds === null
+      // Mỗi lần tải lại app / mở phiên Admin mới: báo nếu đang có đề xuất chờ,
+      // kể cả ID đã được lưu từ phiên trước. Các lần polling tiếp theo chỉ báo
+      // khi thực sự xuất hiện đề xuất PENDING mới.
+      const hasNewPending = isFirstAdminFetchThisSession
         ? proposals.some((p) => p.status === 'PENDING')
         : proposals.some((p) => p.status === 'PENDING' && !knownIds!.has(p.id));
       if (hasNewPending) playStoryAdminChime();

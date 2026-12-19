@@ -47,8 +47,8 @@ function playStoryChimeNow() {
       oscillator.type = 'sine';
       oscillator.frequency.setValueAtTime(note.frequency, now + note.start);
       gain.gain.setValueAtTime(0.0001, now + note.start);
-      gain.gain.exponentialRampToValueAtTime(0.55, now + note.start + 0.018);
-      gain.gain.setValueAtTime(0.55, now + note.start + note.duration * 0.45);
+      gain.gain.exponentialRampToValueAtTime(0.85, now + note.start + 0.018);
+      gain.gain.setValueAtTime(0.85, now + note.start + note.duration * 0.45);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + note.start + note.duration);
       oscillator.connect(gain);
       gain.connect(audioContext.destination);
