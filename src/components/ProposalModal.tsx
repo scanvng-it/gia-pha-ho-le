@@ -23,6 +23,26 @@ import {
   showsContactInfo,
 } from '../types/genealogy';
 
+function uniquePendingMemberId(baseId: string, allMembers: Member[], pendingRequests: PendingRequest[]): string {
+  const reserved = new Set<string>(allMembers.map((member) => String(member.id).trim()));
+  for (const request of pendingRequests) {
+    if (request.status !== 'PENDING' || request.changes?._action?.new !== 'CREATE_MEMBER') continue;
+    const pendingId = String(request.changes?.id?.new ?? '').trim();
+    if (pendingId) reserved.add(pendingId);
+  }
+  const match = baseId.match(/^(.*?)(\\d+)$/);
+  if (!match || !reserved.has(baseId)) return baseId;
+  const prefix = match[1];
+  const width = match[2].length;
+  let number = Number(match[2]);
+  let candidate = baseId;
+  while (reserved.has(candidate)) {
+    number += 1;
+    candidate = prefix + String(number).padStart(width, '0');
+  }
+  return candidate;
+}
+
 interface ProposalModalProps {
   open: boolean;
   targetMember: Member | null;
@@ -149,7 +169,7 @@ export const ProposalModal: React.FC<ProposalModalProps> = ({
       const newDoi = member.doi + 1;
       const vaiTro = childRole ?? 'xuat_dinh';
       return {
-        id: generateNextMemberId(newDoi, 'xuat_dinh'),
+        id: uniquePendingMemberId(generateNextMemberId(newDoi, 'xuat_dinh'), allMembers, pendingRequests),
         ho_ten: '',
         vai_tro: vaiTro,
         gioi_tinh: vaiTro === 'xuat_dinh' ? 'Nam' : 'Nu',
