@@ -24,18 +24,31 @@ import {
 } from '../types/genealogy';
 
 function uniquePendingMemberId(baseId: string, allMembers: Member[], pendingRequests: PendingRequest[]): string {
-  const reserved = new Set<string>(allMembers.map((member) => String(member.id).trim()));
+  const reserved = new Set<string>(
+    allMembers.map((member) => String(member.id).trim()).filter(Boolean),
+  );
   for (const request of pendingRequests) {
     if (request.status !== 'PENDING' || request.changes?._action?.new !== 'CREATE_MEMBER') continue;
-    const pendingId = String(request.changes?.id?.new ?? '').trim();
+    const pendingId = String(request.changes?.id?.new ?? request.target_id ?? '').trim();
     if (pendingId) reserved.add(pendingId);
   }
-  const match = baseId.match(/^(.*?)(\\d+)$/);
-  if (!match || !reserved.has(baseId)) return baseId;
+
+  const match = baseId.trim().match(/^(.*?)(\d+)$/);
+  if (!match) {
+    if (!reserved.has(baseId.trim())) return baseId.trim();
+    let suffix = 1;
+    let candidate = `${baseId.trim()}_${String(suffix).padStart(3, '0')}`;
+    while (reserved.has(candidate)) {
+      suffix += 1;
+      candidate = `${baseId.trim()}_${String(suffix).padStart(3, '0')}`;
+    }
+    return candidate;
+  }
+
   const prefix = match[1];
   const width = match[2].length;
   let number = Number(match[2]);
-  let candidate = baseId;
+  let candidate = baseId.trim();
   while (reserved.has(candidate)) {
     number += 1;
     candidate = prefix + String(number).padStart(width, '0');
@@ -203,7 +216,7 @@ export const ProposalModal: React.FC<ProposalModalProps> = ({
       const nextWifeOrder =
         existingWives.length > 0 ? Math.max(...existingWives.map((w) => w.thu_tu)) + 1 : 1;
       return {
-        id: generateNextMemberId(member.doi, 'vo_dau', member.id),
+        id: uniquePendingMemberId(generateNextMemberId(member.doi, 'vo_dau', member.id), allMembers, pendingRequests),
         ho_ten: '',
         vai_tro: 'vo_dau',
         gioi_tinh: 'Nu',

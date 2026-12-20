@@ -389,7 +389,7 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
                             </span>
                             <span>•</span>
                             <span>
-                              Người sửa: <strong className="text-stone-800">{String(req.changes?._changed_by?.new ?? req.by ?? '').trim() || 'Chưa ghi nhận người sửa'}</strong>
+                              Người sửa: <strong className="text-stone-800">{String(req.changes?._changed_by?.new ?? '').trim() || 'Chưa ghi nhận người sửa'}</strong>
                             </span>
                             <span>•</span>
                             <span className="inline-flex items-center gap-1">
