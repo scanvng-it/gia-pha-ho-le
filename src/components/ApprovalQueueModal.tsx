@@ -41,7 +41,7 @@ interface ApprovalQueueModalProps {
   /** Lệnh 024: đổi mật khẩu Admin hoặc Thành viên, phải kèm mật khẩu Admin hiện tại. */
   onChangePassword: (target: DoiMatKhauTarget, currentAdminPassword: string, newPassword: string) => Promise<void>;
   /** Bản Nâng cấp: cài đặt nhắc giỗ qua email. */
-  onUpdateReminderSettings?: (email: string, daysBefore: number, printText?: { ten_ho: string; cau_doi_trai: string; cau_doi_phai: string }) => Promise<void>;
+  onUpdateReminderSettings?: (email: string, daysBefore: number, printText?: { ten_ho: string; cau_doi_trai: string; cau_doi_phai: string; admin_facebook_url?: string }) => Promise<void>;
   /** 16/12/2026: nút Đổi mật khẩu riêng của Admin mở thẳng tab PASSWORDS. */
   initialTab?: 'PENDING' | 'HISTORY' | 'PASSWORDS';
   /** Mở đúng hồ sơ thành viên được nhắc trong đề xuất. */
@@ -96,6 +96,7 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
   // Password form state
   // Nhắc giỗ qua email (bản Nâng cấp)
   const [reminderEmail, setReminderEmail] = useState(settings.reminder_email ?? '');
+  const [adminFacebookUrl, setAdminFacebookUrl] = useState(settings.admin_facebook_url ?? '');
   const [reminderDays, setReminderDays] = useState(settings.reminder_days_before ?? 3);
   const [reminderMsg, setReminderMsg] = useState('');
   const [tenHo, setTenHo] = useState(settings.ten_ho ?? '');
@@ -812,7 +813,7 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
                 e.preventDefault();
                 setReminderMsg('');
                 try {
-                  await onUpdateReminderSettings(reminderEmail, reminderDays, { ten_ho: tenHo, cau_doi_trai: cauDoiTrai, cau_doi_phai: cauDoiPhai });
+                  await onUpdateReminderSettings(reminderEmail, reminderDays, { ten_ho: tenHo, cau_doi_trai: cauDoiTrai, cau_doi_phai: cauDoiPhai, admin_facebook_url: adminFacebookUrl });
                   setReminderMsg('✅ Đã lưu cài đặt!');
                 } catch (err: any) {
                   setReminderMsg(`❌ ${err?.message || 'Lỗi lưu cài đặt nhắc giỗ'}`);
@@ -820,6 +821,12 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
               }}
               className="max-w-md mx-auto bg-white rounded-xl border border-stone-200 p-5 space-y-4 text-xs"
             >
+              <div className="rounded-xl border border-blue-200 bg-blue-50 p-3 space-y-2">
+                <div className="font-bold text-sm text-blue-950">Liên hệ Admin (độc lập với hồ sơ thành viên)</div>
+                <label className="block font-semibold text-stone-700">Đường dẫn Facebook / Messenger của Admin</label>
+                <input type="url" inputMode="url" value={adminFacebookUrl} onChange={(e) => setAdminFacebookUrl(e.target.value)} placeholder="https://www.facebook.com/... hoặc https://m.me/..." className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm" />
+                <p className="text-[11px] text-stone-600">Thành viên bấm “Liên hệ Admin” sẽ mở liên kết này; không lấy từ hồ sơ cá nhân trong cây gia phả.</p>
+              </div>
               <div className="font-bold text-sm text-red-900 flex items-center gap-2">
                 🔔 Nhắc giỗ qua email
               </div>
