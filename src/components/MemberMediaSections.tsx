@@ -687,29 +687,15 @@ function StoryProposalHistory({
   busy: boolean;
   onCancel?: (proposalId: string) => void;
 }) {
-  const [expanded, setExpanded] = useState(false);
   const sorted = [...proposals].sort(
     (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
   );
-  const visible = expanded ? sorted : sorted.slice(0, 2);
 
   return (
     <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-2">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-bold text-amber-900">Lịch sử đề xuất ký ức ({sorted.length})</p>
-        {sorted.length > 2 && (
-          <button
-            type="button"
-            aria-expanded={expanded}
-            onClick={() => setExpanded((value) => !value)}
-            className="shrink-0 rounded-md border border-amber-300 bg-white px-2.5 py-1 text-xs font-bold text-amber-900 hover:bg-amber-100"
-          >
-            {expanded ? 'Thu gọn' : 'Xem tất cả'}
-          </button>
-        )}
-      </div>
-      <div className={expanded ? 'mt-1 max-h-40 space-y-0 overflow-y-auto overscroll-contain pr-1' : 'mt-1 space-y-0'}>
-        {visible.map((p) => (
+      <p className="text-xs font-bold text-amber-900">Lịch sử đề xuất ký ức ({sorted.length})</p>
+      <div className="mt-1 max-h-[min(70vh,32rem)] space-y-0 overflow-y-auto overscroll-contain pr-1">
+        {sorted.map((p) => (
           <div key={p.id} className="mt-2 border-t border-amber-200 pt-2 text-xs">
             <p className="font-semibold">{p.action === 'add' ? 'Thêm bài' : p.action === 'update' ? 'Sửa bài' : 'Xóa bài'} · {p.status === 'PENDING' ? 'Đang chờ duyệt' : p.status === 'APPROVED' ? 'Đã duyệt' : p.status === 'REJECTED' ? 'Bị từ chối' : 'Đã hủy'}</p>
             <p className="text-stone-600">{new Date(p.created_at).toLocaleString('vi-VN')} · Người đề xuất: {p.requester_name}</p>
