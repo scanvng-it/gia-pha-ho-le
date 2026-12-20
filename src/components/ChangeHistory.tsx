@@ -10,6 +10,7 @@ import {
   UserRole,
   PendingRequest,
   MemberMedia,
+  MemberStoryProposal,
 } from '../types/genealogy';
 import {
   CHANGE_LOG_NOT_ACTIVATED_MSG,
@@ -224,6 +225,8 @@ interface SectionProps {
   role: UserRole;
   fetchMemberChanges: (memberId: string) => Promise<MemberChangesResult>;
   pendingRequests: PendingRequest[];
+  storyProposals: MemberStoryProposal[];
+  media: MemberMedia[];
   /** Admin khôi phục old_value của một dòng (ghi mới, không xóa dòng cũ). */
   onRestoreChange?: (member: Member, change: MemberChange) => Promise<void>;
 }
@@ -234,6 +237,8 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
   role,
   fetchMemberChanges,
   pendingRequests,
+  storyProposals,
+  media,
   onRestoreChange,
 }) => {
   const [state, setState] = useState<'loading' | 'ready' | 'unavailable'>('loading');
@@ -310,6 +315,31 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
     /^(story-proposal-approved|story-proposal-rejected|xoa-anh-admin-da-duyet|xoa-anh-admin-tu-choi)$/.test(change.source);
   const isStillPendingChange = (change: MemberChange) => {
     if (!isProposalChange(change)) return false;
+    // Trạng thái ký ức luôn lấy từ bảng duyệt bằng đúng proposal UUID,
+    // không suy đoán từ log hủy/duyệt hoặc tên người thao tác.
+    if (change.field.startsWith('ky_uc_de_xuat_') || change.source === 'story-proposal-submitted') {
+      const proposal = change.request_id
+        ? storyProposals.find((item) => item.id === change.request_id)
+        : undefined;
+      return proposal?.status === 'PENDING';
+    }
+    // Ảnh: member_media là nguồn trạng thái chính; đối chiếu đúng đường dẫn
+    // và thời điểm gửi để không đánh nhầm lần đề xuất cũ cùng một ảnh.
+    if (change.field === 'de_xuat_xoa_anh_dai_dien' || change.field === 'de_xuat_xoa_anh_mo') {
+      const kind = change.field === 'de_xuat_xoa_anh_dai_dien' ? 'avatar' : 'mo';
+      const path = normalizePhotoAuditPath(change.old_value);
+      const active = media.find((item) => item.member_id === change.member_id && item.kind === kind &&
+        normalizePhotoAuditPath(item.url) === path && Boolean(item.xoa_de_xuat_boi?.trim()));
+      if (!active) return false;
+      const activeAt = new Date(active.xoa_de_xuat_luc || active.created_at).getTime() || 0;
+      const submittedAtForMedia = new Date(change.created_at).getTime() || 0;
+      return Math.abs(activeAt - submittedAtForMedia) <= 5000;
+    }
+    // Hồ sơ: pending_requests là nguồn trạng thái chính khi có request_id.
+    if (change.request_id) {
+      const request = pendingRequests.find((item) => item.req_id === change.request_id);
+      if (request) return request.status === 'PENDING';
+    }
     const submittedAt = new Date(change.created_at).getTime() || 0;
     const cancellationField = change.field === 'de_xuat_xoa_anh_dai_dien'
       ? 'huy_de_xuat_xoa_anh_dai_dien'
@@ -503,6 +533,7 @@ interface ModalProps {
   open: boolean;
   members: Member[];
   pendingRequests: PendingRequest[];
+  storyProposals: MemberStoryProposal[];
   media: MemberMedia[];
   fetchChangeHistory: (filters: {
     fromDate?: string;
@@ -537,6 +568,7 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
   open,
   members,
   pendingRequests,
+  storyProposals,
   media,
   fetchChangeHistory,
   onClose,
@@ -582,6 +614,18 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
     change.source === 'story-proposal-submitted'
   );
   const isResolvedProposal = (change: MemberChange) => {
+    // Ký ức: trạng thái từ member_story_proposals, nối bằng request_id = id.
+    if (change.field.startsWith('ky_uc_de_xuat_') || change.source === 'story-proposal-submitted') {
+      const proposal = change.request_id
+        ? storyProposals.find((item) => item.id === change.request_id)
+        : undefined;
+      return proposal?.status !== 'PENDING';
+    }
+    // Hồ sơ: đối chiếu đúng req_id, không dùng sự kiện khác cùng hồ sơ.
+    if (change.request_id) {
+      const request = pendingRequests.find((item) => item.req_id === change.request_id);
+      if (request) return request.status !== 'PENDING';
+    }
     // Với đề xuất xóa ảnh, trạng thái hiện tại trong member_media là nguồn sự thật.
     // Không ghép theo changed_by vì người trực tiếp thao tác có thể khác người hủy.
     if (change.field === 'de_xuat_xoa_anh_dai_dien' || change.field === 'de_xuat_xoa_anh_mo') {
@@ -614,7 +658,12 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
       return false;
     });
   };
-  const pendingLogs = proposalRows.filter((change) => !isResolvedProposal(change));
+  const pendingLogs = proposalRows.filter((change) => {
+    // Profile requests được đánh số bằng đúng bản ghi pending_requests ở dưới,
+    // không đánh số thêm lần nữa cho audit event có cùng req_id.
+    if (change.request_id && pendingRequests.some((request) => request.req_id === change.request_id)) return false;
+    return !isResolvedProposal(change);
+  });
   // Một đề xuất xóa ảnh được ghi ở cả member_changes (nhật ký) và
   // member_media (trạng thái chờ duyệt). Chỉ render bản nhật ký nếu đã có
   // bản ghi tương ứng để tránh hiện hai dòng cho cùng một lần gửi.

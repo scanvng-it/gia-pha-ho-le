@@ -726,6 +726,8 @@ export function MemberDetailDrawer({
               role={role}
               fetchMemberChanges={fetchMemberChanges}
               pendingRequests={pendingRequests}
+              storyProposals={storyProposals}
+              media={media}
               onRestoreChange={onRestoreChange}
             />
           )}
