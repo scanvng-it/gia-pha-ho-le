@@ -6,12 +6,12 @@ import { CSV_COLUMNS, CsvColumnKey, FIELD_LABELS, Member, VAI_TRO_LABELS, isHidd
 import { applyHoTenUpper, identityChangeWarnings, isRootRoleGenderChange, kiemNam } from '../utils/genealogyRules';
 import { OrderNumberInput } from './OrderNumberInput';
 import { PersonPicker } from './PersonPicker';
-import { buildPersonIndex, readTenBoMarker, removeTenBoMarker, safeMapLink, sameNameInDoi } from '../utils/lineage';
+import { buildPersonIndex, readTenBoMarker, removeTenBoMarker, safeFacebookLink, safeMapLink, sameNameInDoi } from '../utils/lineage';
 
 // Lệnh 013: tầng 1 = phần cần cho cây (luôn hiện); tầng 2 = thông tin thêm.
 const TIER1_COLUMNS: CsvColumnKey[] = [
   'ho_ten', 'biet_danh', 'vai_tro', 'gioi_tinh', 'id_bo', 'id_chong', 'id_me', 'doi', 'thu_tu',
-  'trang_thai', 'nam_sinh', 'ngay_mat', 'ngay_gio_am',
+  'trang_thai', 'nam_sinh', 'ngay_mat', 'ngay_gio_am', 'lien_he_facebook',
 ];
 const TIER2_COLUMNS: CsvColumnKey[] = CSV_COLUMNS.filter(
   // Lệnh 025: bỏ 5 mục nghề nghiệp/học vị khỏi form (dữ liệu cũ giữ nguyên).
@@ -120,6 +120,7 @@ export const AdminDirectEditModal: React.FC<AdminDirectEditModalProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!draft.id.trim() || !draft.ho_ten.trim()) return;
+    if (String(draft.lien_he_facebook ?? '').trim() && !safeFacebookLink(String(draft.lien_he_facebook ?? ''))) return;
     if (!canSaveWithChangeContext(editorName, confirmedBy) || !gateOk || !identityOk || namLoi) return;
     setSaving(true);
     try {
@@ -147,7 +148,7 @@ export const AdminDirectEditModal: React.FC<AdminDirectEditModalProps> = ({
               // Lệnh 025: SĐT, địa chỉ chỉ cho người còn sống.
               if (isContactField(col) && !showsContactInfo(draft)) return null;
               const label = FIELD_LABELS[col];
-              const spanFull = col === 'ghi_chu' || col === 'dia_chi' || col === 'noi_an_tang';
+              const spanFull = col === 'ghi_chu' || col === 'dia_chi' || col === 'noi_an_tang' || col === 'lien_he_facebook';
 
               if (col === 'vai_tro') {
                 return (
@@ -321,6 +322,25 @@ export const AdminDirectEditModal: React.FC<AdminDirectEditModalProps> = ({
                     {col === 'id_bo' && tenBoTam && !draft.id_bo ? (
                       <p className="mt-1 text-amber-800">Tên bố đã ghi tạm: {tenBoTam} — chọn đúng ông trong danh sách để nối.</p>
                     ) : null}
+                  </div>
+                );
+              }
+
+              if (col === 'lien_he_facebook') {
+                const facebookValue = String(draft.lien_he_facebook ?? '').trim();
+                const bad = facebookValue !== '' && !safeFacebookLink(facebookValue);
+                return (
+                  <div key={col} className="sm:col-span-3">
+                    <label className="block font-bold text-stone-700 mb-1">{label}{fieldHelp(col)}</label>
+                    <input
+                      type="url"
+                      inputMode="url"
+                      value={String(draft.lien_he_facebook ?? '')}
+                      placeholder="https://www.facebook.com/... hoặc https://m.me/..."
+                      onChange={(e) => setDraft((prev) => (prev ? { ...prev, lien_he_facebook: e.target.value } : prev))}
+                      className={`w-full px-2.5 py-1.5 border rounded-lg bg-white ${bad ? 'border-rose-500' : 'border-stone-300'}`}
+                    />
+                    {bad ? <p className="mt-1 text-rose-700">Chỉ nhận link HTTPS của Facebook hoặc Messenger.</p> : null}
                   </div>
                 );
               }
@@ -577,7 +597,7 @@ export const AdminDirectEditModal: React.FC<AdminDirectEditModalProps> = ({
               <button
                 type="submit"
                 disabled={
-                  saving || !canSaveWithChangeContext(editorName, confirmedBy) || !gateOk || !identityOk || Boolean(namLoi)
+                  saving || !canSaveWithChangeContext(editorName, confirmedBy) || !gateOk || !identityOk || Boolean(namLoi) || (String(draft.lien_he_facebook ?? '').trim() !== '' && !safeFacebookLink(String(draft.lien_he_facebook ?? '')))
                 }
                 title={
                   canSaveWithChangeContext(editorName, confirmedBy)
