@@ -414,18 +414,11 @@ function StorySection({
   const hasPendingStoryProposalForStory = (storyId: string) => storyProposals.some(
     (p) => p.member_id === member.id && p.story_id === storyId && p.status === 'PENDING',
   );
-  const hasPendingAddStoryProposal = storyProposals.some(
-    (p) => p.member_id === member.id && p.action === 'add' && !p.story_id && p.status === 'PENDING',
-  );
   const submit = async (params: { action: 'add' | 'update' | 'delete'; storyId?: string; title?: string; content?: string; audioBlob?: Blob | null; audioUrl?: string }) => {
     if (!onSubmitStoryProposal) throw new Error('Chức năng gửi đề xuất chưa sẵn sàng.');
-    const duplicate = params.storyId
-      ? hasPendingStoryProposalForStory(params.storyId)
-      : params.action === 'add' && hasPendingAddStoryProposal;
+    const duplicate = params.storyId ? hasPendingStoryProposalForStory(params.storyId) : false;
     if (duplicate) {
-      throw new Error(params.storyId
-        ? 'Bài ký ức này đã có đề xuất đang chờ Admin phê duyệt. Vui lòng chờ Admin xử lý trước khi gửi lại. Các bài ký ức khác vẫn có thể đề xuất riêng.'
-        : 'Hồ sơ này đã có đề xuất thêm ký ức đang chờ Admin phê duyệt. Vui lòng chờ Admin xử lý trước khi thêm bài mới.');
+      throw new Error('Bài ký ức này đã có đề xuất đang chờ Admin phê duyệt. Vui lòng chờ Admin xử lý trước khi gửi lại. Các bài ký ức khác vẫn có thể đề xuất riêng.');
     }
     const name = requesterName.trim();
     if (!name) throw new Error('Chưa xác định được Người sửa. Vui lòng chọn tên trong mục “Bạn là ai” rồi thử lại.');
@@ -483,13 +476,7 @@ function StorySection({
           else await submit({ action: 'add', title, content, audioBlob });
           setEditingId(null);
         })} showToast={showToast} /></div>
-      ) : <button type="button" onClick={() => {
-        if (!isAdmin && hasPendingAddStoryProposal) {
-          showToast('Hồ sơ này đã có đề xuất thêm ký ức đang chờ Admin phê duyệt. Vui lòng chờ Admin xử lý trước khi thêm bài mới.', 'info');
-          return;
-        }
-        setEditingId('new');
-      }} className="mt-3 px-3 py-1.5 rounded-lg bg-red-800 hover:bg-red-900 text-white text-xs font-bold flex items-center gap-1 cursor-pointer"><BookOpen className="w-3.5 h-3.5" /> {isAdmin ? 'Thêm bài ký ức & lời kể' : 'Đề xuất thêm ký ức & lời kể'}</button>)}
+) : <button type="button" onClick={() => setEditingId('new')} className="mt-3 px-3 py-1.5 rounded-lg bg-red-800 hover:bg-red-900 text-white text-xs font-bold flex items-center gap-1 cursor-pointer"><BookOpen className="w-3.5 h-3.5" /> {isAdmin ? 'Thêm bài ký ức & lời kể' : 'Đề xuất thêm ký ức & lời kể'}</button>)}
       {!isAdmin && ownProposals.length > 0 && <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-2">
         <p className="text-xs font-bold text-amber-900">Lịch sử đề xuất ký ức</p>
         <div className="space-y-0">
