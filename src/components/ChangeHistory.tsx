@@ -210,8 +210,6 @@ interface SectionProps {
   role: UserRole;
   fetchMemberChanges: (memberId: string) => Promise<MemberChangesResult>;
   pendingRequests: PendingRequest[];
-  /** Tên người đang đăng nhập; thành viên chỉ xem đề xuất do chính mình gửi. */
-  authorName?: string;
   /** Admin khôi phục old_value của một dòng (ghi mới, không xóa dòng cũ). */
   onRestoreChange?: (member: Member, change: MemberChange) => Promise<void>;
 }
@@ -222,7 +220,6 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
   role,
   fetchMemberChanges,
   pendingRequests,
-  authorName = '',
   onRestoreChange,
 }) => {
   const [state, setState] = useState<'loading' | 'ready' | 'unavailable'>('loading');
@@ -233,15 +230,11 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
   // Đề xuất thêm con/vợ tạo mã người mới làm target_id, còn hồ sơ gốc
   // được lưu trong _related_member_id. Hiển thị vòng đời đề xuất ở cả hai hồ sơ
   // để lịch sử không biến mất sau khi Admin duyệt/từ chối.
-  const normalizedAuthor = authorName.trim().toLocaleLowerCase('vi');
   const requestRows = pendingRequests.filter((request) => {
     const relatedMemberId = String(request.changes?._related_member_id?.new ?? '');
     const belongsToMember = request.target_id === member.id || relatedMemberId === member.id;
-    // Không để thành viên khác xem đề xuất của nhau; Admin vẫn xem toàn bộ.
-    return belongsToMember && (role === 'admin' || (
-      normalizedAuthor !== '' &&
-      String(request.by || '').trim().toLocaleLowerCase('vi') === normalizedAuthor
-    ));
+    // Lịch sử đề xuất của hồ sơ được chia sẻ đồng nhất cho mọi thành viên.
+    return belongsToMember;
   });
   const timeline = [
     ...rows.map((change) => ({
@@ -360,16 +353,13 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
           'xoa-anh-admin-tu-choi',
           'huy-de-xuat-member',
           'huy-de-xoa-anh-member',
+          'story-proposal-submitted',
+          'story-proposal-cancelled',
+          'story-proposal-approved',
+          'story-proposal-rejected',
         ]);
         setRows(role === 'member'
-          ? res.rows.filter((row) => {
-              if (!memberVisibleSources.has(row.source)) return false;
-              // Nhật ký duyệt đề xuất chỉ hiện với đúng người đã gửi đề xuất đó.
-              if (row.source === 'approve_request') {
-                return requestRows.some((request) => request.req_id === row.request_id);
-              }
-              return true;
-            })
+          ? res.rows.filter((row) => memberVisibleSources.has(row.source))
           : res.rows);
         setState(res.available ? 'ready' : 'unavailable');
       })
@@ -379,7 +369,7 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [fetchMemberChanges, member.id, reloadNonce, role, requestRows.map((request) => request.req_id).join('|')]);
+  }, [fetchMemberChanges, member.id, reloadNonce, role]);
 
   const handleRestore = useCallback(
     async (change: MemberChange) => {
