@@ -75,7 +75,7 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
     void load();
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible') void load();
-    }, 6000);
+    }, 30000);
     const onFocus = () => void load();
     const onVisible = () => {
       if (document.visibilityState === 'visible') void load();
