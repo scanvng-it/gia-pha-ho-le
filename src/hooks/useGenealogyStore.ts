@@ -1919,6 +1919,47 @@ export function useGenealogyStore() {
             },
           }
         : params.changes;
+
+      // Chặn trùng theo từng trường của cùng một hồ sơ, không khóa cả hồ sơ.
+      // Đọc trực tiếp hàng chờ dùng chung; trigger Supabase vẫn là lớp bảo vệ
+      // cuối cùng để xử lý hai thiết bị gửi đồng thời.
+      if (isSupabaseConfigured && supabase) {
+        const { data: pendingForMember, error: pendingLookupError } = await supabase
+          .from('pending_requests')
+          .select('req_id, by, changes')
+          .eq('target_id', params.targetId)
+          .eq('status', 'PENDING');
+        if (pendingLookupError) {
+          throw new Error(`Không kiểm tra được đề xuất đang chờ: ${pendingLookupError.message}`);
+        }
+        const fieldLabels: Record<string, string> = {
+          ho_ten: 'Họ tên', nam_sinh: 'Năm sinh', ngay_mat: 'Ngày mất',
+          ngay_gio_am: 'Ngày giỗ âm lịch', gioi_tinh: 'Giới tính',
+          vai_tro: 'Vai trò', id_bo: 'Cha', id_me: 'Mẹ',
+          id_chong: 'Chồng', thong_tin_chong: 'Thông tin chồng',
+          nghe_nghiep: 'Nghề nghiệp', noi_cong_tac: 'Nơi công tác',
+          hoc_vi: 'Học vị', hoc_ham: 'Học hàm', giai_thuong: 'Giải thưởng',
+          so_dien_thoai: 'Số điện thoại', dia_chi: 'Địa chỉ',
+          ghi_chu: 'Ghi chú', trang_thai: 'Trạng thái', thu_tu: 'Thứ tự',
+          doi: 'Đời', ngay_sinh: 'Ngày sinh', biet_danh: 'Biệt danh',
+          noi_an_tang: 'Nơi an táng', link_ban_do: 'Bản đồ mộ',
+        };
+        const proposedFields = Object.keys(normalizedChanges).filter((field) => !field.startsWith('_'));
+        const conflict = (pendingForMember ?? []).find((pending: any) =>
+          proposedFields.some((field) =>
+            Object.prototype.hasOwnProperty.call(pending.changes ?? {}, field),
+          ),
+        );
+        if (conflict) {
+          const field = proposedFields.find((key) =>
+            Object.prototype.hasOwnProperty.call(conflict.changes ?? {}, key),
+          )!;
+          throw new Error(
+            `Trường "${fieldLabels[field] ?? field}" của hồ sơ này đã có đề xuất đang chờ Admin xử lý (người gửi: ${conflict.by || 'Thành viên'}). Vui lòng chờ duyệt, từ chối hoặc hủy rồi mới gửi lại. Các trường khác vẫn có thể đề xuất riêng.`,
+          );
+        }
+      }
+
       const ts = Date.now();
       const deviceTokenHash = isSupabaseConfigured ? await getDeviceTokenHash() : '';
       const req: PendingRequest = {
