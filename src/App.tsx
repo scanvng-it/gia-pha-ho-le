@@ -43,6 +43,7 @@ import { OrgChartCanvas } from './components/OrgChartCanvas';
 import { PrintModal } from './components/PrintModal';
 import { ProposalModal } from './components/ProposalModal';
 import { DeviceNotifications } from './components/DeviceNotifications';
+import { FamilyGroupChat } from './components/FamilyGroupChat';
 import { MemberPendingProposals } from './components/MemberPendingProposals';
 import { AdminProposalNotifications } from './components/AdminProposalNotifications';
 import { StoryProposalAdminQueue } from './components/StoryProposalAdminQueue';
@@ -1653,6 +1654,7 @@ export function App() {
       />
 
       {store.role === 'member' && <DeviceNotifications members={store.members} onOpenMember={(member) => jumpAndFocusMember(member, true)} />}
+      <FamilyGroupChat role={store.role} editorName={store.editorName} onEditorNameChange={store.setEditorName} />
 
 
       {/* Toast Notification */}
