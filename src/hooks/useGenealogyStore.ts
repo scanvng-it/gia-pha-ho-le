@@ -1862,6 +1862,15 @@ export function useGenealogyStore() {
       if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
         throw new Error('Địa chỉ email nhận nhắc giỗ chưa đúng định dạng.');
       }
+      const adminFacebookUrl = printText?.admin_facebook_url?.trim() ?? '';
+      if (adminFacebookUrl) {
+        let parsed: URL;
+        try { parsed = new URL(adminFacebookUrl); } catch { throw new Error('Liên kết Facebook/Messenger không đúng định dạng.'); }
+        const host = parsed.hostname.toLowerCase();
+        if (parsed.protocol !== 'https:' || !['facebook.com', 'fb.com', 'fb.me', 'm.me', 'messenger.com'].some((domain) => host === domain || host.endsWith(`.${domain}`))) {
+          throw new Error('Chỉ chấp nhận liên kết HTTPS của Facebook hoặc Messenger.');
+        }
+      }
       const days = Math.min(30, Math.max(0, Math.round(Number(daysBefore) || 0)));
       await saveSettings({
         ...settings,
@@ -1871,6 +1880,10 @@ export function useGenealogyStore() {
         ...(printText ? { ten_ho: printText.ten_ho.trim(), cau_doi_trai: printText.cau_doi_trai.trim(), cau_doi_phai: printText.cau_doi_phai.trim(), ...(printText.admin_facebook_url !== undefined ? { admin_facebook_url: printText.admin_facebook_url.trim() } : {}) } : {}),
         updated_at: new Date().toISOString(),
       });
+      if (isSupabaseConfigured && supabase && printText?.admin_facebook_url !== undefined) {
+        const { error } = await supabase.from('admin_contact_settings').upsert({ id: 'default', facebook_url: adminFacebookUrl, updated_at: new Date().toISOString() }, { onConflict: 'id' });
+        if (error) throw new Error(`Không lưu được liên hệ Admin: ${error.message}`);
+      }
       showToast(
         cleanEmail
           ? `Đã lưu nhắc giỗ: gửi email tới ${cleanEmail} trước ngày giỗ ${days} ngày.`
