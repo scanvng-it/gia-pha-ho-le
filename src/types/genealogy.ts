@@ -26,10 +26,13 @@ export const CSV_COLUMNS = [
   'biet_danh',
   'noi_an_tang',
   'link_ban_do',
+  'lien_he_zalo',
+  'lien_he_facebook',
+  'lien_he_telegram',
 ] as const;
 
 /** Lệnh 013: các cột mới, file cũ thiếu vẫn nhập được (để trống). */
-export const OPTIONAL_CSV_COLUMNS = ['id_me', 'biet_danh', 'noi_an_tang', 'link_ban_do'] as const;
+export const OPTIONAL_CSV_COLUMNS = ['id_me', 'biet_danh', 'noi_an_tang', 'link_ban_do', 'lien_he_zalo', 'lien_he_facebook', 'lien_he_telegram'] as const;
 
 export type CsvColumnKey = (typeof CSV_COLUMNS)[number];
 
@@ -79,6 +82,10 @@ export interface Member {
   noi_an_tang: string;
   /** Lệnh 013: link bản đồ vị trí mộ (chỉ https://). */
   link_ban_do: string;
+  /** Liên kết liên hệ ngoài ứng dụng; không lưu nội dung tin nhắn. */
+  lien_he_zalo: string;
+  lien_he_facebook: string;
+  lien_he_telegram: string;
   /** Mục 4: xác nhận cả họ. Khác chua_xac_minh (dấu "?" trên cây/in). */
   xac_nhan: XacNhanStatus;
   /** Admin đã duyệt da_xac_nhan (trống nếu chưa). */
@@ -115,6 +122,9 @@ export interface NewMemberInput {
   biet_danh?: string;
   noi_an_tang?: string;
   link_ban_do?: string;
+  lien_he_zalo?: string;
+  lien_he_facebook?: string;
+  lien_he_telegram?: string;
 }
 
 export interface ImportResult {
@@ -274,6 +284,9 @@ export const FIELD_LABELS: Record<CsvColumnKey, string> = {
   biet_danh: 'Biệt danh (tên thường gọi)',
   noi_an_tang: 'Nơi an táng',
   link_ban_do: 'Link Google Maps vị trí mộ',
+  lien_he_zalo: 'Đường dẫn Zalo',
+  lien_he_facebook: 'Đường dẫn Facebook / Messenger',
+  lien_he_telegram: 'Đường dẫn Telegram',
 };
 
 export const VAI_TRO_LABELS: Record<VaiTro, string> = {
