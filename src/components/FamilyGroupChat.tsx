@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Megaphone, MessageCircle, Send, X } from 'lucide-react';
+import { Megaphone, Send, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
 type ChatMessage = {
