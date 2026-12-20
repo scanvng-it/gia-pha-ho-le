@@ -598,7 +598,8 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
       id: item.id,
       timestamp: new Date(item.xoa_de_xuat_luc || item.created_at).getTime() || 0,
     })),
-  ].sort((a, b) => a.timestamp - b.timestamp);
+  ].sort((a, b) => b.timestamp - a.timestamp);
+  // #1 là đề xuất mới nhất, đồng bộ với thứ tự hiển thị mới nhất ở đầu.
   allPendingEntries.forEach((entry, index) => {
     if (entry.kind === 'change') pendingLogNumbers.set(entry.id, index + 1);
     else if (entry.kind === 'request') pendingRequestNumbers.set(entry.id, index + 1);
