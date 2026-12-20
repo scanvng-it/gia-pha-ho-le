@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { X, Users, Calendar, MapPin, Phone, ShieldCheck, Cake, Heart, Info, AlertTriangle, Clock, GitBranch, Pencil, UserPlus, HeartHandshake } from 'lucide-react';
+import { X, Users, Calendar, MapPin, Phone, ShieldCheck, Cake, Heart, Info, AlertTriangle, Clock, GitBranch, Pencil, UserPlus, HeartHandshake, MessageCircle, Facebook, Send } from 'lucide-react';
 import type { Member, MemberChange, MemberMedia, MemberStory, MemberStoryProposal, PendingRequest, UserRole } from '../types/genealogy';
 import { MemberMediaSections } from './MemberMediaSections';
 import { MoPhanSection } from './MoPhanSection';
@@ -12,6 +12,17 @@ import { chiNam, computeEldestSonIds, getFamilyRelations, getPersonSymbols } fro
 import { SymbolBadges } from './SymbolBadges';
 import { MemberHistorySection } from './ChangeHistory';
 import type { MemberChangesResult } from '../hooks/useGenealogyStore';
+
+
+function safeSocialLink(raw: string, allowedHosts: string[]): string | null {
+  const value = String(raw || '').trim();
+  if (!value) return null;
+  try {
+    const url = new URL(value.startsWith('https://') ? value : `https://${value}`);
+    if (url.protocol !== 'https:' || !allowedHosts.some((host) => url.hostname === host || url.hostname.endsWith(`. ${host}`.replace(' ', '')))) return null;
+    return url.toString();
+  } catch { return null; }
+}
 
 interface Props {
   member: Member | null;
@@ -409,6 +420,25 @@ export function MemberDetailDrawer({
                   <InfoItem label="Số điện thoại" value={member.so_dien_thoai || '—'} />
                 </>
               )}
+              {(() => {
+                const links = [
+                  { label: 'Zalo', href: safeSocialLink(member.lien_he_zalo, ['zalo.me']), Icon: MessageCircle, style: 'bg-sky-50 text-sky-800 border-sky-200' },
+                  { label: 'Facebook / Messenger', href: safeSocialLink(member.lien_he_facebook, ['facebook.com', 'www.facebook.com', 'm.me']), Icon: Facebook, style: 'bg-blue-50 text-blue-800 border-blue-200' },
+                  { label: 'Telegram', href: safeSocialLink(member.lien_he_telegram, ['t.me', 'telegram.me']), Icon: Send, style: 'bg-cyan-50 text-cyan-800 border-cyan-200' },
+                ].filter((item) => item.href);
+                return links.length ? (
+                  <div className="pt-2">
+                    <p className="mb-2 text-xs font-bold text-stone-600">Liên hệ bên ngoài</p>
+                    <div className="flex flex-wrap gap-2">
+                      {links.map(({ label, href, Icon, style }) => (
+                        <a key={label} href={href!} target="_blank" rel="noopener noreferrer nofollow" className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-bold hover:brightness-95 ${style}`}>
+                          <Icon className="h-4 w-4" /> {label}
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                ) : null;
+              })()}
               {/* Lệnh 025: nhà chồng chỉ với con gái; 5 mục nghề nghiệp/học vị đã bỏ khỏi màn hình. */}
               {showsHusbandInfo(member) && (
                 <InfoItem label="Thông tin nhà chồng" value={member.thong_tin_chong || '—'} />
