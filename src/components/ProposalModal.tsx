@@ -109,6 +109,9 @@ const EDITABLE_PROFILE_FIELDS: CsvColumnKey[] = [
   'dia_chi',
   'noi_an_tang',
   'link_ban_do',
+  'lien_he_zalo',
+  'lien_he_facebook',
+  'lien_he_telegram',
   'ghi_chu',
 ];
 
@@ -210,6 +213,9 @@ export const ProposalModal: React.FC<ProposalModalProps> = ({
         biet_danh: '',
         noi_an_tang: '',
         link_ban_do: '',
+        lien_he_zalo: '',
+        lien_he_facebook: '',
+        lien_he_telegram: '',
       };
     }
     if (forMode === 'add_spouse') {
@@ -243,6 +249,9 @@ export const ProposalModal: React.FC<ProposalModalProps> = ({
         biet_danh: '',
         noi_an_tang: '',
         link_ban_do: '',
+        lien_he_zalo: '',
+        lien_he_facebook: '',
+        lien_he_telegram: '',
       };
     }
     const init: Record<string, string | number> = {};
@@ -1029,7 +1038,7 @@ export const ProposalModal: React.FC<ProposalModalProps> = ({
                     <div
                       key={col}
                       className={
-                        col === 'ghi_chu' || col === 'dia_chi' || col === 'noi_an_tang' || col === 'link_ban_do'
+                        col === 'ghi_chu' || col === 'dia_chi' || col === 'noi_an_tang' || col === 'link_ban_do' || col === 'lien_he_facebook'
                           ? 'sm:col-span-2'
                           : col === 'ngay_mat' ? 'sm:col-start-2' : col === 'ngay_gio_am' ? 'sm:col-start-1' : ''
                       }
