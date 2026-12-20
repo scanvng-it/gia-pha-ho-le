@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Bell, Check, CheckCheck, Facebook, Heart, X } from 'lucide-react';
 import { deviceIdentity, supabase } from '../lib/supabase';
 import { playNotificationChime } from '../utils/notificationSound';
-import type { Member } from '../types/genealogy';
+import type { AppSettings, Member } from '../types/genealogy';
 
 type DeviceNotification = {
   id: string;
@@ -42,10 +42,11 @@ function readKnownDeviceIds(key: string): string[] | null {
 
 type Props = {
   members: Member[];
+  settings: AppSettings;
   onOpenMember: (member: Member) => void;
 };
 
-export function DeviceNotifications({ members, onOpenMember }: Props) {
+export function DeviceNotifications({ members, settings, onOpenMember }: Props) {
   const [items, setItems] = useState<DeviceNotification[]>([]);
   const [open, setOpen] = useState(false);
   const knownIdsRef = useRef<Set<string> | null>(null);
@@ -248,11 +249,8 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
                       {decisionTextFor(item)}
                     </div>
                     {(() => {
-                      const admin = members.find((candidate) =>
-                        candidate.ho_ten.trim().toLocaleLowerCase('vi') === item.sender_name.trim().toLocaleLowerCase('vi')
-                      );
                       const contacts = [
-                        { label: 'Facebook / Messenger', href: safeAdminContactLink(admin?.lien_he_facebook, ['facebook.com', 'www.facebook.com', 'm.me']), Icon: Facebook, style: 'border-blue-200 bg-blue-50 text-blue-800' },
+                        { label: 'Facebook / Messenger', href: safeAdminContactLink(settings.admin_facebook_url, ['facebook.com', 'www.facebook.com', 'm.me']), Icon: Facebook, style: 'border-blue-200 bg-blue-50 text-blue-800' },
                       ].filter((contact) => contact.href);
                       return (
                         <div className="mt-2 rounded-xl border border-stone-200 bg-white p-2.5">
@@ -267,7 +265,7 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
                             </div>
                           ) : (
                             <p className="text-[11px] leading-relaxed text-stone-500">
-                              Admin chưa cập nhật liên kết Facebook / Messenger trong hồ sơ của mình.
+                              Admin chưa cập nhật liên kết Facebook / Messenger trong phần Cài đặt liên hệ Admin.
                             </p>
                           )}
                         </div>
