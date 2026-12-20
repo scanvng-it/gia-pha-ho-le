@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Bell, Check, CheckCheck, Heart, MessageCircle, X } from 'lucide-react';
+import { Bell, Check, CheckCheck, Facebook, Heart, Send, MessageCircle, X } from 'lucide-react';
 import { deviceIdentity, supabase } from '../lib/supabase';
 import { playNotificationChime } from '../utils/notificationSound';
 import type { Member } from '../types/genealogy';
@@ -19,6 +19,17 @@ type DeviceNotification = {
 };
 
 const DEVICE_KNOWN_IDS_PREFIX = 'gia_pha_device_notification_known_v1:';
+
+function safeAdminContactLink(value: string | undefined, hosts: string[]): string {
+  const raw = value?.trim();
+  if (!raw) return '';
+  try {
+    const url = new URL(raw);
+    return url.protocol === 'https:' && hosts.includes(url.hostname.toLowerCase()) ? url.toString() : '';
+  } catch {
+    return '';
+  }
+}
 
 function readKnownDeviceIds(key: string): string[] | null {
   try {
@@ -236,13 +247,34 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
                     }`}>
                       {decisionTextFor(item)}
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => window.dispatchEvent(new Event('gia-pha-open-family-chat'))}
-                      className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-2 text-[11px] font-bold text-red-900 shadow-sm hover:bg-red-50"
-                    >
-                      <MessageCircle size={15} /> Trao đổi trong chat gia đình
-                    </button>
+                    {(() => {
+                      const admin = members.find((candidate) =>
+                        candidate.ho_ten.trim().toLocaleLowerCase('vi') === item.sender_name.trim().toLocaleLowerCase('vi')
+                      );
+                      const contacts = [
+                        { label: 'Zalo', href: safeAdminContactLink(admin?.lien_he_zalo, ['zalo.me']), Icon: MessageCircle, style: 'border-sky-200 bg-sky-50 text-sky-800' },
+                        { label: 'Facebook / Messenger', href: safeAdminContactLink(admin?.lien_he_facebook, ['facebook.com', 'www.facebook.com', 'm.me']), Icon: Facebook, style: 'border-blue-200 bg-blue-50 text-blue-800' },
+                        { label: 'Telegram', href: safeAdminContactLink(admin?.lien_he_telegram, ['t.me', 'telegram.me']), Icon: Send, style: 'border-cyan-200 bg-cyan-50 text-cyan-800' },
+                      ].filter((contact) => contact.href);
+                      return (
+                        <div className="mt-2 rounded-xl border border-stone-200 bg-white p-2.5">
+                          <p className="mb-2 text-[11px] font-bold text-stone-700">Liên hệ Admin{item.sender_name ? ` (${item.sender_name})` : ''}</p>
+                          {contacts.length ? (
+                            <div className="flex flex-wrap gap-2">
+                              {contacts.map(({ label, href, Icon, style }) => (
+                                <a key={label} href={href} target="_blank" rel="noopener noreferrer" className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-[11px] font-bold ${style}`}>
+                                  <Icon size={14} /> {label}
+                                </a>
+                              ))}
+                            </div>
+                          ) : (
+                            <p className="text-[11px] leading-relaxed text-stone-500">
+                              Admin chưa cập nhật liên kết Zalo, Facebook hoặc Telegram trong hồ sơ của mình.
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })()}
                     <p className="mt-1 text-[10px] text-stone-400">{new Date(item.created_at).toLocaleString('vi-VN')}</p>
                     <button
                       type="button"
