@@ -169,6 +169,8 @@ export interface AppSettings {
   // Không còn cột mật khẩu chữ thường (lệnh 004): đăng nhập dùng Supabase Auth.
   /** Email nhận nhắc giỗ tự động (bản Nâng cấp; trống = chỉ nhắc trong app). */
   reminder_email?: string;
+  /** Link Facebook/Messenger riêng của Admin, không gắn vào hồ sơ thành viên. */
+  admin_facebook_url?: string;
   /** Nhắc trước ngày giỗ bao nhiêu ngày (mặc định 3). */
   reminder_days_before?: number;
   /** Tên họ in trên cuộn thư bản in (trống = lấy họ Cụ Tổ). */
