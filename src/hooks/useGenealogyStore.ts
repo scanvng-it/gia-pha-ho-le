@@ -142,6 +142,7 @@ function normalizeMediaRow(row: any): MemberMedia {
     created_at: String(row.created_at ?? ''),
     xoa_de_xuat_boi: String(row.xoa_de_xuat_boi ?? ''),
     xoa_de_xuat_luc: String(row.xoa_de_xuat_luc ?? ''),
+    xoa_de_sua_boi: String(row.xoa_de_sua_boi ?? ''),
     xoa_de_xuat_device_id: String(row.xoa_de_xuat_device_id ?? ''),
     xoa_de_xuat_device_token_hash: String(row.xoa_de_xuat_device_token_hash ?? ''),
   };

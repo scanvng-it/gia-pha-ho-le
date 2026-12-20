@@ -575,7 +575,25 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
     return true;
   });
   const pendingLogs = proposalRows.filter((change) => !isResolvedProposal(change));
-  const pendingPhotoRequests = media.filter((item) => Boolean(item.xoa_de_xuat_boi?.trim()));
+  // Một đề xuất xóa ảnh được ghi ở cả member_changes (nhật ký) và
+  // member_media (trạng thái chờ duyệt). Chỉ render bản nhật ký nếu đã có
+  // bản ghi tương ứng để tránh hiện hai dòng cho cùng một lần gửi.
+  const pendingPhotoRequests = media.filter((item) => {
+    if (!item.xoa_de_xuat_boi?.trim()) return false;
+    const expectedField = item.kind === 'avatar'
+      ? 'de_xuat_xoa_anh_dai_dien'
+      : item.kind === 'mo' ? 'de_xuat_xoa_anh_mo' : '';
+    if (!expectedField) return true;
+    return !pendingLogs.some((change) =>
+      change.member_id === item.member_id &&
+      change.field === expectedField &&
+      String(change.old_value ?? '') === String(item.url ?? '') &&
+      Math.abs(
+        new Date(change.created_at).getTime() -
+        new Date(item.xoa_de_xuat_luc || item.created_at).getTime()
+      ) < 5 * 60 * 1000
+    );
+  });
   const pendingLogNumbers = new Map<string, number>();
   const pendingRequestNumbers = new Map<string, number>();
   const pendingPhotoNumbers = new Map<string, number>();

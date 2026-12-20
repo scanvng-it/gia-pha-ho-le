@@ -189,6 +189,8 @@ export interface MemberMedia {
   xoa_de_xuat_boi?: string;
   /** Lệnh 031: lúc gửi đề xuất xóa. */
   xoa_de_xuat_luc?: string;
+  /** Người trực tiếp thao tác gửi đề xuất xóa ảnh, tách riêng người đề xuất. */
+  xoa_de_sua_boi?: string;
   xoa_de_xuat_device_id?: string;
   xoa_de_xuat_device_token_hash?: string;
 }
