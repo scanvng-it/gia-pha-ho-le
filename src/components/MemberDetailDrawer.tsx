@@ -43,7 +43,7 @@ interface Props {
   }) => Promise<void>;
   onDeleteStory?: (story: MemberStory) => Promise<void>;
   storyProposals?: MemberStoryProposal[];
-  onSubmitStoryProposal?: (params: { memberId: string; action: 'add' | 'update' | 'delete'; storyId?: string; title?: string; content?: string; audioBlob?: Blob | null; audioUrl?: string; requesterName: string }) => Promise<void>;
+  onSubmitStoryProposal?: (params: { memberId: string; action: 'add' | 'update' | 'delete'; storyId?: string; title?: string; content?: string; audioBlob?: Blob | null; audioUrl?: string; requesterName: string; editorName?: string }) => Promise<void>;
   onCancelStoryProposal?: (proposalId: string) => Promise<void>;
   /** Admin: gán/gỡ mẹ cho một người con (id_me). */
   onAssignChildMother?: (child: Member, motherId: string) => Promise<void>;
@@ -380,6 +380,7 @@ export function MemberDetailDrawer({
                 onDeleteStory={onDeleteStory}
                 storyProposals={storyProposals}
                 requesterName={editorName}
+                editorName={editorName}
                 onSubmitStoryProposal={onSubmitStoryProposal}
                 onCancelStoryProposal={onCancelStoryProposal}
                 showToast={showToast}
