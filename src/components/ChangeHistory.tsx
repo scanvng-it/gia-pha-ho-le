@@ -549,12 +549,26 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
   });
   const pendingLogs = proposalRows.filter((change) => !isResolvedProposal(change));
   const pendingLogNumbers = new Map<string, number>();
-  [...pendingLogs].sort((a,b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
-    .forEach((change,index) => pendingLogNumbers.set(change.id,index+1));
   const pendingRequestNumbers = new Map<string, number>();
-  [...pendingRequests].filter((request) => request.status === 'PENDING')
-    .sort((a,b) => Number(a.ts || 0) - Number(b.ts || 0))
-    .forEach((request,index) => pendingRequestNumbers.set(request.req_id,pendingLogs.length+index+1));
+  // Đánh số chung theo thời điểm gửi giữa sửa hồ sơ, xóa ảnh và ký ức.
+  const allPendingEntries = [
+    ...pendingLogs.map((change) => ({
+      kind: 'change' as const,
+      id: change.id,
+      timestamp: new Date(change.created_at).getTime() || 0,
+    })),
+    ...pendingRequests.filter((request) => request.status === 'PENDING').map((request) => ({
+      kind: 'request' as const,
+      id: request.req_id,
+      timestamp: Number(request.ts || 0) < 1_000_000_000_000
+        ? Number(request.ts || 0) * 1000
+        : Number(request.ts || 0),
+    })),
+  ].sort((a, b) => a.timestamp - b.timestamp);
+  allPendingEntries.forEach((entry, index) => {
+    if (entry.kind === 'change') pendingLogNumbers.set(entry.id, index + 1);
+    else pendingRequestNumbers.set(entry.id, index + 1);
+  });
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-5 backdrop-blur-[1px]">
