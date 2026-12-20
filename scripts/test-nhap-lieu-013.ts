@@ -127,11 +127,11 @@ check('link https giữ', safeMapLink('https://maps.app.goo.gl/abc'), 'https://m
 check('link javascript: bỏ', safeMapLink('javascript:alert(1)'), '');
 check('link http: bỏ', safeMapLink('http://x.y'), '');
 
-// 8. CSV 26 cột và file cũ 23 cột.
+// 8. CSV 29 cột và file cũ 23 cột.
 const csv = serializeMembersCsv(r1.added);
-check('CSV mới có 26 cột', csv.replace(/^﻿/, '').split(/\r?\n/)[0].split(',').length, 26);
+check('CSV mới có 29 cột', csv.replace(/^﻿/, '').split(/\r?\n/)[0].split(',').length, 29);
 const back = parseCSVToMembers(csv);
-check('CSV 26 cột đọc lại giữ biệt danh', back.members.find((m) => m.ho_ten === 'MẪU VĂN BÌNH')?.biet_danh, 'Cụ Đồ');
+check('CSV 29 cột đọc lại giữ biệt danh', back.members.find((m) => m.ho_ten === 'MẪU VĂN BÌNH')?.biet_danh, 'Cụ Đồ');
 const old23 = csv.replace(/^﻿/, '').split(/\r?\n/).filter(Boolean).map((l) => l.split(',').slice(0, 23).join(',')).join('\n');
 const backOld = parseCSVToMembers(old23);
 check('CSV cũ 23 cột vẫn đọc được', [backOld.members.length, backOld.members[0]?.biet_danh], [10, '']);
