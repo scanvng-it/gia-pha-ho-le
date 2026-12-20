@@ -781,12 +781,10 @@ export function useGenealogyStore() {
           .select('*')
           .order('ts', { ascending: true })
           .limit(2000);
-        const [requestsRes, mediaRes, storyProposalsRes] = await Promise.all([
+        // Đề xuất ký ức có bộ đồng bộ riêng bên dưới; không truy vấn trùng ở đây.
+        const [requestsRes, mediaRes] = await Promise.all([
           requestsPromise,
           sb.from('member_media').select('*').order('created_at', { ascending: true }).limit(5000),
-          // Đề xuất ký ức là bảng riêng; phải đối soát định kỳ như hồ sơ và ảnh
-          // để Admin/thành viên thấy số chờ mới mà không cần tải lại ứng dụng.
-          sb.from('member_story_proposals').select('*').order('created_at', { ascending: false }).limit(1000),
         ]);
         if (!active) return;
         if (requestsRes && !requestsRes.error && requestsRes.data) {
@@ -799,15 +797,6 @@ export function useGenealogyStore() {
           const refreshedMedia = await resolveMediaUrls(mediaRes.data.map(normalizeMediaRow));
           if (active) setMedia(refreshedMedia);
         }
-        if (!storyProposalsRes.error && storyProposalsRes.data) {
-          const refreshedStoryProposals = await Promise.all(
-            (storyProposalsRes.data as MemberStoryProposal[]).map(async (proposal) => ({
-              ...proposal,
-              audio_url: proposal.audio_url ? await signedMediaUrl(proposal.audio_url) : proposal.audio_url,
-            })),
-          );
-          if (active) setStoryProposals(refreshedStoryProposals);
-        }
       } catch (error) {
         console.warn('Shared media/queue refresh failed:', error);
       } finally {
@@ -818,7 +807,7 @@ export function useGenealogyStore() {
     void refreshSharedMediaAndQueue();
     const timer = window.setInterval(
       () => void refreshSharedMediaAndQueue(),
-      role === 'admin' ? 5000 : 15000,
+      role === 'admin' ? 60000 : 90000,
     );
     const onFocus = () => void refreshSharedMediaAndQueue();
     const onVisible = () => {
@@ -3520,7 +3509,7 @@ export function useGenealogyStore() {
       if (document.visibilityState === 'visible') {
         void refreshStoryProposals().catch((e) => console.error(e));
       }
-    }, 6000);
+    }, 60000);
     return () => window.clearInterval(timer);
   }, [role, storiesAvailable, refreshStoryProposals]);
 
