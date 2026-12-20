@@ -283,8 +283,9 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
     }),
   ].sort((a, b) => b.timestamp - a.timestamp);
 
-  // Đánh số TẤT CẢ lần gửi đề xuất trong lịch sử, không chỉ đề xuất đang chờ.
-  // Mỗi lần gửi lại sau khi hủy là một lần mới; #1 luôn là lần gửi mới nhất.
+  // Chỉ đánh số các đề xuất còn hiệu lực/chờ duyệt.
+  // Sau khi gửi mới hoặc hủy/xử lý, danh sách được sắp xếp lại:
+  // đề xuất đang chờ mới nhất là #1; các đề xuất đã kết thúc không giữ số.
   const isProposalChange = (change: MemberChange) =>
     /^de_xuat_/.test(change.field) || /^ky_uc_de_xuat_(add|update|delete)$/.test(change.field);
   const isCancellationChange = (change: MemberChange) =>
@@ -332,9 +333,17 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
   const pendingChangeNumbers = new Map<string, number>();
   let nextPendingNumber = 1;
   timeline.forEach((entry) => {
-    if (entry.kind === 'request' && entry.event === 'submitted') {
+    if (
+      entry.kind === 'request' &&
+      entry.event === 'submitted' &&
+      entry.request.status === 'PENDING'
+    ) {
       pendingRequestNumbers.set(entry.request.req_id, nextPendingNumber++);
-    } else if (entry.kind === 'change' && isProposalChange(entry.change)) {
+    } else if (
+      entry.kind === 'change' &&
+      isProposalChange(entry.change) &&
+      isStillPendingChange(entry.change)
+    ) {
       pendingChangeNumbers.set(entry.change.id, nextPendingNumber++);
     }
   });
