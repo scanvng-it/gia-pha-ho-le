@@ -694,9 +694,9 @@ function StoryProposalHistory({
   return (
     <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-2">
       <p className="text-xs font-bold text-amber-900">Lịch sử đề xuất ký ức ({sorted.length})</p>
-      <div className="mt-1 max-h-[min(70vh,32rem)] space-y-0 overflow-y-auto overscroll-contain pr-1">
+      <div className="mt-1 max-h-[12rem] space-y-0 overflow-y-auto overscroll-contain pr-1" aria-label="Danh sách đề xuất ký ức, cuộn để xem thêm">
         {sorted.map((p) => (
-          <div key={p.id} className="mt-2 border-t border-amber-200 pt-2 text-xs">
+          <div key={p.id} className="mt-2 min-h-[5.5rem] border-t border-amber-200 pt-2 text-xs">
             <p className="font-semibold">{p.action === 'add' ? 'Thêm bài' : p.action === 'update' ? 'Sửa bài' : 'Xóa bài'} · {p.status === 'PENDING' ? 'Đang chờ duyệt' : p.status === 'APPROVED' ? 'Đã duyệt' : p.status === 'REJECTED' ? 'Bị từ chối' : 'Đã hủy'}</p>
             <p className="text-stone-600">{new Date(p.created_at).toLocaleString('vi-VN')} · Người đề xuất: {p.requester_name}</p>
             {p.editor_name?.trim() && <p className="text-stone-600">Người sửa: {p.editor_name}</p>}
