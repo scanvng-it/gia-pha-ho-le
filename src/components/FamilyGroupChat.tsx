@@ -50,6 +50,12 @@ export function FamilyGroupChat({ role, editorName, onEditorNameChange }: Props)
   }, [open, role]);
 
   useEffect(() => {
+    const openFromNotice = () => setOpen(true);
+    window.addEventListener('gia-pha-open-family-chat', openFromNotice);
+    return () => window.removeEventListener('gia-pha-open-family-chat', openFromNotice);
+  }, []);
+
+  useEffect(() => {
     if (!role) return;
     void loadMessages();
     const timer = window.setInterval(() => {
@@ -97,17 +103,6 @@ export function FamilyGroupChat({ role, editorName, onEditorNameChange }: Props)
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen((value) => !value)}
-        className="fixed bottom-5 right-4 z-[80] flex items-center gap-2 rounded-full bg-red-900 px-4 py-3 text-sm font-bold text-amber-50 shadow-xl ring-2 ring-amber-400/70 hover:bg-red-800"
-        aria-label="Mở phòng chat chung gia đình"
-      >
-        <MessageCircle className="h-5 w-5" />
-        Chat gia đình
-        {unread > 0 && <span className="rounded-full bg-amber-400 px-2 py-0.5 text-xs font-extrabold text-red-950">{unread > 99 ? '99+' : unread}</span>}
-      </button>
-
       {open && (
         <section className="fixed inset-2 z-[90] mx-auto flex max-w-2xl flex-col overflow-hidden rounded-2xl border border-amber-400/60 bg-[#fffaf0] shadow-2xl sm:inset-x-4 sm:inset-y-6">
           <header className="flex items-center justify-between gap-3 bg-red-950 px-4 py-3 text-amber-50">
