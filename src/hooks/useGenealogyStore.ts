@@ -1699,9 +1699,11 @@ export function useGenealogyStore() {
     showToast('Đã đăng ký Passkey cho đúng tài khoản hiện tại trên thiết bị này.', 'success');
   }, [showToast]);
 
-  const loginWithPasskey = useCallback(async (): Promise<UserRole | null> => {
+  const loginWithPasskey = useCallback(async (conditional = false): Promise<UserRole | null> => {
     if (!isVercelPasskeyHost || !supabase) return null;
-    const { data, error } = await supabase.auth.signInWithPasskey();
+    const { data, error } = await supabase.auth.signInWithPasskey(
+      conditional ? { options: { mediation: 'conditional' } } : undefined,
+    );
     if (error || !data.user) {
       showToast(error?.message || 'Không đăng nhập được bằng Passkey.', 'error');
       return null;
