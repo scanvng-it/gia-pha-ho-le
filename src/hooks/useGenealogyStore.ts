@@ -601,6 +601,7 @@ export function useGenealogyStore() {
         if (
           (!mediaRes.error && mediaRes.data) ||
           (!storiesRes.error && storiesRes.data) ||
+          (!proposalsRes.error && proposalsRes.data) ||
           (!confirmationsRes.error && confirmationsRes.data)
         ) {
           const upChannel = supabase.channel('gia-pha-mau-nang-cap');
@@ -641,6 +642,27 @@ export function useGenealogyStore() {
                 } else if (payload.eventType === 'DELETE') {
                   const oldId = (payload.old as any)?.id;
                   if (oldId) setStories((prev) => prev.filter((x) => x.id !== oldId));
+                }
+              },
+            );
+          }
+          if (!proposalsRes.error && proposalsRes.data) {
+            upChannel.on(
+              'postgres_changes',
+              { event: '*', schema: 'public', table: 'member_story_proposals' },
+              (payload) => {
+                if (payload.eventType === 'INSERT' || payload.eventType === 'UPDATE') {
+                  const incoming = payload.new as MemberStoryProposal;
+                  void signedMediaUrl(incoming.audio_url).then((audioUrl) => {
+                    const resolved = { ...incoming, audio_url: audioUrl };
+                    setStoryProposals((prev) => {
+                      const idx = prev.findIndex((x) => x.id === incoming.id);
+                      return idx === -1 ? [resolved, ...prev] : prev.map((x, i) => (i === idx ? resolved : x));
+                    });
+                  });
+                } else if (payload.eventType === 'DELETE') {
+                  const oldId = (payload.old as any)?.id;
+                  if (oldId) setStoryProposals((prev) => prev.filter((x) => x.id !== oldId));
                 }
               },
             );
