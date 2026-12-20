@@ -3407,7 +3407,7 @@ export function useGenealogyStore() {
 
   const submitStoryProposal = useCallback(async (params: {
     memberId: string; action: 'add' | 'update' | 'delete'; storyId?: string;
-    title?: string; content?: string; audioBlob?: Blob | null; audioUrl?: string; requesterName: string;
+    title?: string; content?: string; audioBlob?: Blob | null; audioUrl?: string; requesterName: string; editorName?: string;
   }) => {
     if (role !== 'member') throw new Error('Chỉ Thành viên mới được gửi đề xuất ký ức.');
     if (!supabase || !storiesAvailable) throw new Error('Ký ức & lời kể chưa được kích hoạt.');
@@ -3431,6 +3431,7 @@ export function useGenealogyStore() {
       p_member_id: params.memberId, p_action: params.action, p_story_id: params.storyId ?? null,
       p_title: params.title ?? '', p_content: params.content ?? '', p_audio_url: audioUrl,
       p_requester_name: params.requesterName.trim(),
+      p_editor_name: String(params.editorName ?? '').trim(),
     });
     if (error) {
       if (params.audioBlob && audioUrl) await deleteMediaFile(audioUrl);
