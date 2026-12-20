@@ -148,7 +148,7 @@ export function FamilyGroupChat({ role, editorName, onEditorNameChange }: Props)
                   {item.message_type === 'announcement' && <span className="inline-flex items-center gap-1 rounded bg-amber-300 px-2 py-0.5 font-bold text-amber-950"><Megaphone className="h-3 w-3" /> THÔNG BÁO</span>}
                   <time className="ml-auto text-stone-500">{new Date(item.created_at).toLocaleString('vi-VN')}</time>
                 </div>
-                {item.message_type === 'announcement' ? (() => { const parts = item.message.split(/\n\\s*\n/); return <><p className="font-extrabold text-amber-950">{parts[0]}</p><p className="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed text-stone-800">{parts.slice(1).join('\n\n')}</p></>; })() : <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-stone-800">{item.message}</p>}
+                {item.message_type === 'announcement' ? (() => { const parts = item.message.split(/\n\s*\n/); return <><p className="font-extrabold text-amber-950">{parts[0]}</p><p className="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed text-stone-800">{parts.slice(1).join('\n\n')}</p></>; })() : <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-stone-800">{item.message}</p>}
               </article>
             ))}
             <div ref={bottomRef} />
