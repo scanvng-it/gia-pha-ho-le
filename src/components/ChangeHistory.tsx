@@ -186,7 +186,8 @@ const ChangeRow: React.FC<{
         </>
       )}
       {proposalBy?.trim() && (
-        <>\n          {' '}• Người đề xuất: <strong>{proposalBy}</strong>
+        <>
+          {' '}• Người đề xuất: <strong>{proposalBy}</strong>
         </>
       )}
       {change.confirmed_by && !/^(story-proposal-approved|story-proposal-rejected)$/.test(change.source) && (
