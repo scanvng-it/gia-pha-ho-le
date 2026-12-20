@@ -43,6 +43,7 @@ import { OrgChartCanvas } from './components/OrgChartCanvas';
 import { PrintModal } from './components/PrintModal';
 import { ProposalModal } from './components/ProposalModal';
 import { DeviceNotifications } from './components/DeviceNotifications';
+import { FamilyGroupChat } from './components/FamilyGroupChat';
 import { MemberPendingProposals } from './components/MemberPendingProposals';
 import { AdminProposalNotifications } from './components/AdminProposalNotifications';
 import { StoryProposalAdminQueue } from './components/StoryProposalAdminQueue';
@@ -863,6 +864,8 @@ export function App() {
                 />
                 <StoryProposalAdminQueue proposals={store.storyProposals} members={store.members} stories={store.stories} onReview={store.reviewStoryProposal} onOpenMember={(m) => jumpAndFocusMember(m, true)} />
 
+                <button type="button" onClick={() => window.dispatchEvent(new Event('gia-pha-open-family-chat'))} className="px-2.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-amber-950 border border-amber-300 text-xs font-extrabold inline-flex items-center gap-1 transition cursor-pointer" title="Soạn tin nhắn hoặc thông báo chung cho tất cả thành viên"><Send className="w-3.5 h-3.5" /> Thông báo chung</button>
+
                 {/* 16/12/2026 anh Hán: nút riêng mở thẳng Đổi mật khẩu cả hai */}
                 <button
                   type="button"
@@ -1653,6 +1656,7 @@ export function App() {
       />
 
       {store.role === 'member' && <DeviceNotifications members={store.members} onOpenMember={(member) => jumpAndFocusMember(member, true)} />}
+      {(store.role === 'admin' || store.role === 'member') && <FamilyGroupChat role={store.role} editorName={store.editorName} onEditorNameChange={store.setEditorName} />}
 
 
       {/* Toast Notification */}
