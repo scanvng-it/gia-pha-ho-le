@@ -238,7 +238,11 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
     return belongsToMember;
   });
   const timeline = [
-    ...rows.map((change) => ({
+    // Mỗi lần gửi đề xuất là một sự kiện lịch sử riêng, kể cả sau đó bị hủy/từ chối/duyệt.
+    // Tránh đếm trùng log de_xuat_* với bản ghi pending_requests có cùng request_id.
+    ...rows.filter((change) =>
+      !change.request_id || !requestRows.some((request) => request.req_id === change.request_id)
+    ).map((change) => ({
       kind: 'change' as const,
       timestamp: new Date(change.created_at).getTime() || 0,
       change,
@@ -279,8 +283,8 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
     }),
   ].sort((a, b) => b.timestamp - a.timestamp);
 
-  // Đánh số riêng các đề xuất còn chờ: mới nhất là 1. Khi đã xử lý,
-  // dòng lịch sử trở về bình thường và không còn số thứ tự.
+  // Đánh số TẤT CẢ lần gửi đề xuất trong lịch sử, không chỉ đề xuất đang chờ.
+  // Mỗi lần gửi lại sau khi hủy là một lần mới; #1 luôn là lần gửi mới nhất.
   const isProposalChange = (change: MemberChange) =>
     /^de_xuat_/.test(change.field) || /^ky_uc_de_xuat_(add|update|delete)$/.test(change.field);
   const isCancellationChange = (change: MemberChange) =>
@@ -328,9 +332,9 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
   const pendingChangeNumbers = new Map<string, number>();
   let nextPendingNumber = 1;
   timeline.forEach((entry) => {
-    if (entry.kind === 'request' && entry.event === 'submitted' && entry.request.status === 'PENDING') {
+    if (entry.kind === 'request' && entry.event === 'submitted') {
       pendingRequestNumbers.set(entry.request.req_id, nextPendingNumber++);
-    } else if (entry.kind === 'change' && isStillPendingChange(entry.change)) {
+    } else if (entry.kind === 'change' && isProposalChange(entry.change)) {
       pendingChangeNumbers.set(entry.change.id, nextPendingNumber++);
     }
   });
