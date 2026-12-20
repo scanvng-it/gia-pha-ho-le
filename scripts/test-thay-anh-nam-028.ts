@@ -74,7 +74,7 @@ check('nhãn form: Năm mất', FIELD_LABELS.ngay_mat === 'Năm mất');
 const form = readFileSync('src/components/ProposalModal.tsx', 'utf8');
 check('form: gợi ý VD: 1937 và VD: 1903', form.includes("'VD: 1937'") && form.includes("'VD: 1903'"));
 check('form: chỉ kiểm khi ô đó đổi', form.includes('if (!(col in computedChanges)) continue;') && form.includes('kiemNam(FIELD_LABELS[col], draft[col])'));
-check('form: vẫn nạp giá trị cũ của người được sửa', form.includes('init[col] = member[col];'));
+check('form: vẫn nạp giá trị cũ của người được sửa', form.includes('init[col] = member[col] ?? \'\';'));
 const adm = readFileSync('src/components/AdminDirectEditModal.tsx', 'utf8');
 check('Admin sửa trực tiếp: cùng kiểm năm', adm.includes('kiemNam(FIELD_LABELS[col], draft[col])') && adm.includes('|| namLoi) return;'));
 const hd = readFileSync('src/content/huongDan.ts', 'utf8');
