@@ -1655,7 +1655,7 @@ export function App() {
         onClose={() => setPwaModalOpen(false)}
       />
 
-      {store.role === 'member' && <DeviceNotifications members={store.members} onOpenMember={(member) => jumpAndFocusMember(member, true)} />}
+      {store.role === 'member' && <DeviceNotifications members={store.members} settings={store.settings} onOpenMember={(member) => jumpAndFocusMember(member, true)} />}
       {(store.role === 'admin' || store.role === 'member') && <FamilyGroupChat role={store.role} editorName={store.editorName} onEditorNameChange={store.setEditorName} />}
 
 
