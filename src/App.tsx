@@ -1600,6 +1600,7 @@ export function App() {
             open={changeHistoryModalOpen}
             members={store.members}
             pendingRequests={store.requests}
+            storyProposals={store.storyProposals}
             media={store.media}
             fetchChangeHistory={store.fetchChangeHistory}
             onClose={() => setChangeHistoryModalOpen(false)}
