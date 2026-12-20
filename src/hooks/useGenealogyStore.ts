@@ -3273,8 +3273,8 @@ export function useGenealogyStore() {
       if (isChoXoa(item)) throw new Error('Ảnh này đã gửi đề xuất xóa, đang chờ Admin duyệt.');
       let ten = editorName.trim();
       if (!ten) {
-        ten = (window.prompt('Bạn là ai? Nhập họ tên người đề xuất xóa ảnh:') ?? '').trim();
-        if (!ten) throw new Error('Phải điền tên người đề xuất xóa ảnh.');
+        ten = (window.prompt('Bạn là ai? Nhập tên người trực tiếp thao tác gỡ ảnh:') ?? '').trim();
+        if (!ten) throw new Error('Phải nhập tên người trực tiếp thao tác gỡ ảnh.');
         setEditorName(ten);
       }
       const deviceTokenHash = await getDeviceTokenHash();
