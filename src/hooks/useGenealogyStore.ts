@@ -3359,20 +3359,18 @@ export function useGenealogyStore() {
     if (role !== 'member') throw new Error('Chỉ Thành viên mới được gửi đề xuất ký ức.');
     if (!supabase || !storiesAvailable) throw new Error('Ký ức & lời kể chưa được kích hoạt.');
     if (!params.requesterName.trim()) throw new Error('Vui lòng nhập tên người đề xuất.');
-    // Kiểm tra sớm để tránh tải ghi âm lên khi thiết bị đã có đề xuất ký ức chờ duyệt.
-    // RPC ở database vẫn là lớp bảo vệ cuối cùng, tránh gửi trùng đồng thời từ nhiều tab.
-    const deviceTokenHash = await getDeviceTokenHash();
+    // Chỉ chặn khi cùng một bài ký ức đã có đề xuất đang chờ.
+    // Bài khác của cùng hồ sơ vẫn được đề xuất bình thường.
     const { data: pendingProposal, error: pendingLookupError } = await supabase
       .from('member_story_proposals')
       .select('id')
-      .eq('device_id', deviceIdentity.id)
-      .eq('device_token_hash', deviceTokenHash)
       .eq('member_id', params.memberId)
       .eq('status', 'PENDING')
+      .eq('story_id', params.storyId ?? '00000000-0000-0000-0000-000000000000')
       .limit(1)
       .maybeSingle();
     if (!pendingLookupError && pendingProposal) {
-      throw new Error('Bạn đã có một đề xuất Ký ức & lời kể của người này đang chờ Admin duyệt. Vui lòng chờ Admin xử lý hoặc hủy đề xuất hiện tại trước khi gửi đề xuất khác cho cùng người.');
+      throw new Error('Ký ức này đã có đề xuất đang chờ Admin phê duyệt. Vui lòng chờ Admin xử lý trước khi gửi lại. Các ký ức khác vẫn có thể đề xuất riêng.');
     }
     let audioUrl = params.audioUrl ? (storagePathFromUrl(params.audioUrl) ?? params.audioUrl) : '';
     if (params.audioBlob) audioUrl = await uploadStoryProposalAudio(params.memberId, params.audioBlob);
