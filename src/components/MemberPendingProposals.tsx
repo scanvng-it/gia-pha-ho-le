@@ -53,18 +53,18 @@ export function MemberPendingProposals({ requests, media, members, editorName, o
     });
   }, [requests, media, storyProposals]);
 
-  // Chỉ hiện thanh thu gọn ở giao diện chính nếu chính thành viên đang đăng nhập
-  // có ít nhất một đề xuất đang chờ. Khi đã hiện, danh sách bên trong vẫn là hàng chờ chung.
+  // Thanh ngoài trang chính và danh sách bên trong chỉ hiển thị đề xuất
+  // do chính tài khoản hiện tại gửi; không trộn đề xuất của thành viên khác.
   const currentName = editorName.trim().toLocaleLowerCase('vi');
-  const hasOwnPending = pending.some((entry) => {
+  const ownPending = pending.filter((entry) => {
     const sender = entry.kind === 'request'
-      ? String(entry.request.changes?._changed_by?.new || entry.request.by || '').trim()
+      ? String(entry.request.by || '').trim()
       : entry.kind === 'photo'
         ? String(entry.item.xoa_de_xuat_boi || '').trim()
         : String(entry.proposal.requester_name || '').trim();
     return Boolean(currentName && sender.toLocaleLowerCase('vi') === currentName);
   });
-  if (pending.length === 0 || !hasOwnPending) return null;
+  if (ownPending.length === 0) return null;
 
   return (
     <section className="shrink-0 border-b border-amber-200 bg-amber-50/95 px-3 py-2 sm:px-5">
@@ -78,7 +78,7 @@ export function MemberPendingProposals({ requests, media, members, editorName, o
           <Clock3 className="h-4 w-4 shrink-0 text-amber-800" />
           <span className="font-bold">Đề xuất đang chờ duyệt</span>
           <span className="shrink-0 rounded-full bg-amber-200 px-2 py-0.5 text-[11px] font-extrabold text-amber-950">
-            {pending.length}
+            {ownPending.length}
           </span>
         </span>
         <span className="flex shrink-0 items-center gap-1 font-semibold text-amber-800">
@@ -89,9 +89,9 @@ export function MemberPendingProposals({ requests, media, members, editorName, o
 
       {expanded && (
         <div className="mt-2 max-h-64 space-y-2 overflow-y-auto rounded-xl border border-amber-200 bg-white p-2">
-          {pending.length === 0 ? (
+          {ownPending.length === 0 ? (
             <p className="px-2 py-3 text-center text-xs text-stone-500">Không có đề xuất nào đang chờ.</p>
-          ) : pending.map((entry) => {
+          ) : ownPending.map((entry) => {
             if (entry.kind === 'photo') {
               const member = members.find((candidate) => candidate.id === entry.item.member_id);
               return (
