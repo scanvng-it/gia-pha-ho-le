@@ -8,10 +8,14 @@ set search_path = public
 as $$
 declare
   v_key jsonb;
-  v_existing_key jsonb;
 begin
   if new.status <> 'PENDING'
      or coalesce(new.changes -> '_action' ->> 'new', '') <> 'CREATE_MEMBER' then
+    return new;
+  end if;
+
+  -- Require a name so incomplete drafts do not all collapse into one duplicate key.
+  if btrim(coalesce(new.changes -> 'ho_ten' ->> 'new', '')) = '' then
     return new;
   end if;
 
@@ -30,20 +34,6 @@ begin
   -- Serialize submissions for the same proposed identity to close cross-device races.
   perform pg_advisory_xact_lock(hashtextextended('pending-create-member:' || v_key::text, 0));
 
-  select jsonb_build_array(
-    regexp_replace(lower(btrim(coalesce(pr.changes -> 'ho_ten' ->> 'new', ''))), '\s+', ' ', 'g'),
-    lower(btrim(coalesce(pr.changes -> 'gioi_tinh' ->> 'new', ''))),
-    btrim(coalesce(pr.changes -> 'nam_sinh' ->> 'new', '')),
-    btrim(coalesce(pr.changes -> 'id_bo' ->> 'new', '')),
-    btrim(coalesce(pr.changes -> 'id_me' ->> 'new', '')),
-    btrim(coalesce(pr.changes -> 'id_chong' ->> 'new', '')),
-    lower(btrim(coalesce(pr.changes -> 'vai_tro' ->> 'new', '')))
-  )
-  into v_existing_key
-  from public.pending_requests pr
-  where pr.status = 'PENDING'
-    and coalesce(pr.changes -> '_action' ->> 'new', '') = 'CREATE_MEMBER'
-  limit 1;
 
   -- Check every pending create request; do not treat a different person on
   -- the same parent/spouse profile as a duplicate.
