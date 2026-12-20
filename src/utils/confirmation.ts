@@ -55,7 +55,8 @@ export function disputesForMember(
   for (const req of pendingRequests) {
     if (req.status !== 'PENDING' || req.target_id !== memberId) continue;
     for (const [field, delta] of Object.entries(req.changes ?? {})) {
-      if (field === '_action') continue;
+      // Metadata keys (_action, _changed_by, _related_member_id, ...) are not profile fields and must never become disputes.
+      if (field.startsWith('_')) continue;
       const value = String(delta?.new ?? '').trim();
       const list = byField.get(field) ?? [];
       list.push({ reqId: req.req_id, by: req.by, value });
