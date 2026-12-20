@@ -36,7 +36,7 @@ interface LoginModalProps {
   open: boolean;
   currentRole: UserRole;
   onLogin: (password: string, asAdmin?: boolean) => Promise<UserRole | null>;
-  onPasskeyLogin?: () => Promise<UserRole | null>;
+  onPasskeyLogin?: (conditional?: boolean) => Promise<UserRole | null>;
   onPasskeyRegister?: () => Promise<void>;
   onLogout: () => void;
   onClose: () => void;
@@ -77,6 +77,20 @@ export const LoginModal: React.FC<LoginModalProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     void doLogin();
+  };
+
+  const runPasskeyLogin = async (conditional = false) => {
+    if (!onPasskeyLogin || passkeyBusy) return;
+    setPasskeyBusy(true);
+    setPasskeyErr('');
+    try {
+      const role = await onPasskeyLogin(conditional);
+      if (role) onClose();
+    } catch (e) {
+      setPasskeyErr(e instanceof Error ? e.message : 'Không đăng nhập được bằng Passkey.');
+    } finally {
+      setPasskeyBusy(false);
+    }
   };
 
   return (
@@ -148,13 +162,29 @@ export const LoginModal: React.FC<LoginModalProps> = ({
           </button>
           {showPasskey && currentRole === 'guest' && onPasskeyLogin && (
             <div className="space-y-2 border-t border-stone-200 pt-3">
-              <button type="button" disabled={passkeyBusy} onClick={async () => {
-                setPasskeyBusy(true); setPasskeyErr('');
-                try { const role = await onPasskeyLogin(); if (role) onClose(); }
-                catch (e) { setPasskeyErr(e instanceof Error ? e.message : 'Không đăng nhập được bằng Passkey.'); }
-                finally { setPasskeyBusy(false); }
-              }} className="w-full px-4 py-2.5 rounded-xl border border-amber-800 text-red-900 font-bold hover:bg-amber-50 disabled:opacity-50 inline-flex items-center justify-center gap-2">
-                <Fingerprint className="w-4 h-4" /> {passkeyBusy ? 'ĐANG XÁC THỰC…' : 'ĐĂNG NHẬP VÂN TAY / KHUÔN MẶT'}
+              <label htmlFor="passkey-username" className="block font-bold text-stone-700">
+                Dùng khóa đăng nhập đã lưu:
+              </label>
+              <input
+                id="passkey-username"
+                name="username"
+                type="text"
+                autoComplete="username webauthn"
+                spellCheck={false}
+                placeholder="Chạm vào đây để chọn khóa truy cập…"
+                onFocus={() => void runPasskeyLogin(true)}
+                className="w-full rounded-xl border border-amber-800/50 bg-white px-3 py-2.5 text-sm text-stone-800 outline-none focus:ring-2 focus:ring-amber-700 disabled:opacity-60"
+              />
+              <p className="text-[11px] text-stone-500 text-center">
+                Trình duyệt sẽ gợi ý khóa phù hợp ngay tại ô này. Nếu không hiện gợi ý, dùng nút bên dưới.
+              </p>
+              <button
+                type="button"
+                disabled={passkeyBusy}
+                onClick={() => void runPasskeyLogin(false)}
+                className="w-full px-4 py-2.5 rounded-xl border border-amber-800 text-red-900 font-bold hover:bg-amber-50 disabled:opacity-50 inline-flex items-center justify-center gap-2"
+              >
+                <Fingerprint className="w-4 h-4" /> {passkeyBusy ? 'ĐANG XÁC THỰC…' : 'MỞ DANH SÁCH KHÓA ĐĂNG NHẬP'}
               </button>
               <p className="text-[11px] text-stone-500 text-center">Chỉ dùng được sau khi tài khoản đã đăng ký Passkey trên thiết bị.</p>
               {passkeyErr && <p className="text-red-700 font-semibold">{passkeyErr}</p>}
