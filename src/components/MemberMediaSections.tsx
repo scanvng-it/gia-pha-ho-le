@@ -42,7 +42,7 @@ interface Props {
   storyProposals?: MemberStoryProposal[];
   requesterName?: string;
   editorName?: string;
-  onSubmitStoryProposal?: (params: { memberId: string; action: 'add' | 'update' | 'delete'; storyId?: string; title?: string; content?: string; audioBlob?: Blob | null; audioUrl?: string; requesterName: string }) => Promise<void>;
+  onSubmitStoryProposal?: (params: { memberId: string; action: 'add' | 'update' | 'delete'; storyId?: string; title?: string; content?: string; audioBlob?: Blob | null; audioUrl?: string; requesterName: string; editorName?: string }) => Promise<void>;
   onCancelStoryProposal?: (proposalId: string) => Promise<void>;
   showToast: (message: string, tone?: 'success' | 'error' | 'info') => void;
 }
