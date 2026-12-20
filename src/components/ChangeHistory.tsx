@@ -545,6 +545,30 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
       candidate.field === 'ky_uc_de_xuat_huy';
     if (!resolution) return false;
     if (change.request_id && candidate.request_id) return change.request_id === candidate.request_id;
+    // Xóa ảnh không có request_id trong member_changes: ghép kết quả theo
+    // đúng đường dẫn ảnh, không để xử lý ảnh A vô tình đóng đề xuất ảnh B.
+    if (change.field === 'de_xuat_xoa_anh_dai_dien' || change.field === 'de_xuat_xoa_anh_mo') {
+      const resultField = change.field === 'de_xuat_xoa_anh_dai_dien'
+        ? 'ket_qua_de_xuat_xoa_anh_dai_dien'
+        : 'ket_qua_de_xuat_xoa_anh_mo';
+      const cancelField = change.field === 'de_xuat_xoa_anh_dai_dien'
+        ? 'huy_de_xuat_xoa_anh_dai_dien'
+        : 'huy_de_xuat_xoa_anh_mo';
+      if (candidate.field === resultField) {
+        return String(candidate.old_value ?? '') === String(change.old_value ?? '');
+      }
+      if (candidate.field === cancelField) {
+        const newerSameSender = rows.some((other) =>
+          other.member_id === change.member_id &&
+          other.field === change.field &&
+          other.changed_by === change.changed_by &&
+          new Date(other.created_at).getTime() > new Date(change.created_at).getTime() &&
+          new Date(other.created_at).getTime() < new Date(candidate.created_at).getTime()
+        );
+        return candidate.changed_by === change.changed_by && !newerSameSender;
+      }
+      return false;
+    }
     return true;
   });
   const pendingLogs = proposalRows.filter((change) => !isResolvedProposal(change));
@@ -655,7 +679,7 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
               {CHANGE_LOG_NOT_ACTIVATED_MSG}
             </p>
           )}
-          {state === 'ready' && rows.length === 0 && (
+          {state === 'ready' && rows.length === 0 && !pendingRequests.some((request) => request.status === 'PENDING') && (
             <p className="text-xs text-stone-500">Không có thay đổi nào khớp bộ lọc.</p>
           )}
           {state === 'ready' &&
