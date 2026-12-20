@@ -188,9 +188,7 @@ function stripToDbMember(m: Member, ctx?: ChangeContext) {
     biet_danh: m.biet_danh ?? '',
     noi_an_tang: m.noi_an_tang ?? '',
     link_ban_do: m.link_ban_do ?? '',
-    lien_he_zalo: m.lien_he_zalo ?? '',
     lien_he_facebook: m.lien_he_facebook ?? '',
-    lien_he_telegram: m.lien_he_telegram ?? '',
     // Mục 4: trạng thái xác nhận cả họ (chưa chạy migration thì đường ghi
     // tự bỏ 3 cột này như id_me — xem upsertMemberRowsToSupabase).
     xac_nhan: m.xac_nhan ?? 'chua',
@@ -322,9 +320,7 @@ function normalizeMemberRow(row: any): Member {
     biet_danh: String(row.biet_danh ?? '').trim(),
     noi_an_tang: String(row.noi_an_tang ?? '').trim(),
     link_ban_do: String(row.link_ban_do ?? '').trim(),
-    lien_he_zalo: String(row.lien_he_zalo ?? '').trim(),
     lien_he_facebook: String(row.lien_he_facebook ?? '').trim(),
-    lien_he_telegram: String(row.lien_he_telegram ?? '').trim(),
     xac_nhan: (['chua', 'cho_duyet', 'da_xac_nhan', 'tranh_chap'].includes(row.xac_nhan)
       ? row.xac_nhan
       : 'chua') as XacNhanStatus,
