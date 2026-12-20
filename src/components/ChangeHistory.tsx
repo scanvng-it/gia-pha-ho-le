@@ -9,6 +9,7 @@ import {
   MemberChange,
   UserRole,
   PendingRequest,
+  MemberMedia,
 } from '../types/genealogy';
 import {
   CHANGE_LOG_NOT_ACTIVATED_MSG,
@@ -476,6 +477,7 @@ interface ModalProps {
   open: boolean;
   members: Member[];
   pendingRequests: PendingRequest[];
+  media: MemberMedia[];
   fetchChangeHistory: (filters: {
     fromDate?: string;
     toDate?: string;
@@ -492,6 +494,7 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
   open,
   members,
   pendingRequests,
+  media,
   fetchChangeHistory,
   onClose,
   onOpenMember,
@@ -572,8 +575,10 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
     return true;
   });
   const pendingLogs = proposalRows.filter((change) => !isResolvedProposal(change));
+  const pendingPhotoRequests = media.filter((item) => Boolean(item.xoa_de_xuat_boi?.trim()));
   const pendingLogNumbers = new Map<string, number>();
   const pendingRequestNumbers = new Map<string, number>();
+  const pendingPhotoNumbers = new Map<string, number>();
   // Đánh số chung theo thời điểm gửi giữa sửa hồ sơ, xóa ảnh và ký ức.
   const allPendingEntries = [
     ...pendingLogs.map((change) => ({
@@ -588,10 +593,16 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
         ? Number(request.ts || 0) * 1000
         : Number(request.ts || 0),
     })),
+    ...pendingPhotoRequests.map((item) => ({
+      kind: 'photo' as const,
+      id: item.id,
+      timestamp: new Date(item.xoa_de_xuat_luc || item.created_at).getTime() || 0,
+    })),
   ].sort((a, b) => a.timestamp - b.timestamp);
   allPendingEntries.forEach((entry, index) => {
     if (entry.kind === 'change') pendingLogNumbers.set(entry.id, index + 1);
-    else pendingRequestNumbers.set(entry.id, index + 1);
+    else if (entry.kind === 'request') pendingRequestNumbers.set(entry.id, index + 1);
+    else pendingPhotoNumbers.set(entry.id, index + 1);
   });
 
   return (
@@ -679,7 +690,7 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
               {CHANGE_LOG_NOT_ACTIVATED_MSG}
             </p>
           )}
-          {state === 'ready' && rows.length === 0 && !pendingRequests.some((request) => request.status === 'PENDING') && (
+          {state === 'ready' && rows.length === 0 && !pendingRequests.some((request) => request.status === 'PENDING') && pendingPhotoRequests.length === 0 && (
             <p className="text-xs text-stone-500">Không có thay đổi nào khớp bộ lọc.</p>
           )}
           {state === 'ready' &&
@@ -734,6 +745,24 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
               />
               );
             })}
+          {state === 'ready' && pendingPhotoRequests.map((item) => {
+            const member = members.find((m) => m.id === item.member_id);
+            const timestamp = item.xoa_de_xuat_luc || item.created_at;
+            return (
+              <article key={'photo-proposal-' + item.id} className="rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex rounded bg-rose-200 px-1.5 py-0.5 font-bold text-rose-950">#{pendingPhotoNumbers.get(item.id)}</span>
+                  <strong className="text-stone-900">Đề xuất xóa {item.kind === 'avatar' ? 'ảnh đại diện' : item.kind === 'mo' ? 'ảnh mộ' : 'ảnh tư liệu'}</strong>
+                  <span className="rounded bg-amber-100 px-1.5 py-0.5 font-bold text-amber-900">ĐANG CHỜ DUYỆT</span>
+                </div>
+                <p className="text-stone-600">Người đề xuất: <strong>{item.xoa_de_xuat_boi || 'Chưa rõ'}</strong></p>
+                <p className="text-stone-600">Hồ sơ liên quan: <strong>{member?.ho_ten || item.member_id}</strong></p>
+                {item.caption?.trim() && <p className="text-stone-600">Ảnh: {item.caption}</p>}
+                {onOpenMember && member && <button type="button" onClick={() => onOpenMember(member)} className="text-sky-800 font-bold underline">Mở hồ sơ</button>}
+                {timestamp && <p className="text-stone-500">{new Date(timestamp).toLocaleString('vi-VN')}</p>}
+              </article>
+            );
+          })}
           {state === 'ready' && pendingRequests.filter((request) => request.status === 'PENDING').map((request) => {
             const member = members.find((m) => m.id === request.target_id);
             const relatedId = String(request.changes?._related_member_id?.new ?? request.changes?.id_bo?.new ?? request.changes?.id_me?.new ?? '');
@@ -746,7 +775,7 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
                   <strong className="text-stone-900">{request.type === 'THEM_NGUOI' ? 'Đề xuất thêm người' : 'Đề xuất cập nhật hồ sơ'}</strong>
                   <span className="rounded bg-amber-100 px-1.5 py-0.5 font-bold text-amber-900">ĐANG CHỜ DUYỆT</span>
                 </div>
-                <p className="text-stone-600">Người đề xuất: <strong>{request.by || 'Chưa rõ'}</strong></p>
+                <p className="text-stone-600">Người đề xuất: <strong>{String(request.changes?._changed_by?.new || request.by || 'Chưa rõ')}</strong></p>
                 <p className="text-stone-600">Hồ sơ liên quan: <strong>{member?.ho_ten || related?.ho_ten || request.target_id}</strong></p>
                 {request.note?.trim() && <p className="text-stone-600">Ghi chú: {request.note}</p>}
                 {onOpenMember && (member || related) && <button type="button" onClick={() => onOpenMember(member || related!)} className="text-sky-800 font-bold underline">Mở hồ sơ</button>}
