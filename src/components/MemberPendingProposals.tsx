@@ -57,12 +57,16 @@ export function MemberPendingProposals({ requests, media, members, editorName, o
   // do chính tài khoản hiện tại gửi; không trộn đề xuất của thành viên khác.
   const currentName = editorName.trim().toLocaleLowerCase('vi');
   const ownPending = pending.filter((entry) => {
-    const sender = entry.kind === 'request'
-      ? String(entry.request.by || '').trim()
+    const senders = entry.kind === 'request'
+      ? [entry.request.changes?._changed_by?.new, entry.request.by]
       : entry.kind === 'photo'
-        ? String(entry.item.xoa_de_xuat_boi || '').trim()
-        : String(entry.proposal.requester_name || '').trim();
-    return Boolean(currentName && sender.toLocaleLowerCase('vi') === currentName);
+        ? [entry.item.xoa_de_xuat_boi]
+        : [entry.proposal.requester_name];
+    // CREATE_MEMBER và một số đề xuất cập nhật lưu tên người thao tác ở
+    // _changed_by, trong khi các bản ghi cũ lưu ở by. So cả hai để không
+    // làm mất đề xuất của chính người đang đăng nhập.
+    return Boolean(currentName && senders.some((value) =>
+      String(value ?? '').trim().toLocaleLowerCase('vi') === currentName));
   });
   if (ownPending.length === 0) return null;
 
