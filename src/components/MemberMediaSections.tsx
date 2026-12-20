@@ -418,9 +418,7 @@ function StorySection({
     if (!onSubmitStoryProposal) throw new Error('Chức năng gửi đề xuất chưa sẵn sàng.');
     const duplicate = params.storyId ? hasPendingStoryProposalForStory(params.storyId) : false;
     if (duplicate) {
-      throw new Error(params.storyId
-        ? 'Bài ký ức này đã có đề xuất đang chờ Admin phê duyệt. Vui lòng chờ Admin xử lý trước khi gửi lại. Các bài ký ức khác vẫn có thể đề xuất riêng.'
-        : 'Hồ sơ này đã có đề xuất thêm ký ức đang chờ Admin phê duyệt. Vui lòng chờ Admin xử lý trước khi thêm bài mới.');
+      throw new Error('Bài ký ức này đã có đề xuất đang chờ Admin phê duyệt. Vui lòng chờ Admin xử lý trước khi gửi lại. Các bài ký ức khác vẫn có thể đề xuất riêng.');
     }
     const name = requesterName.trim();
     if (!name) throw new Error('Chưa xác định được Người sửa. Vui lòng chọn tên trong mục “Bạn là ai” rồi thử lại.');
