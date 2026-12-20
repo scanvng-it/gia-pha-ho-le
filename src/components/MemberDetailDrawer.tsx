@@ -9,20 +9,11 @@ import { confirmerLabel, untickNote } from '../utils/confirmation';
 import { canRemindGio } from '../utils/gioReminder';
 import { confirmationStatusBadgeClass } from './ConfirmationPage';
 import { chiNam, computeEldestSonIds, getFamilyRelations, getPersonSymbols } from '../utils/genealogyRules';
+import { safeFacebookLink } from '../utils/lineage';
 import { SymbolBadges } from './SymbolBadges';
 import { MemberHistorySection } from './ChangeHistory';
 import type { MemberChangesResult } from '../hooks/useGenealogyStore';
 
-
-function safeSocialLink(raw: string, allowedHosts: string[]): string | null {
-  const value = String(raw || '').trim();
-  if (!value) return null;
-  try {
-    const url = new URL(value.startsWith('https://') ? value : `https://${value}`);
-    if (url.protocol !== 'https:' || !allowedHosts.some((host) => url.hostname === host || url.hostname.endsWith(`. ${host}`.replace(' ', '')))) return null;
-    return url.toString();
-  } catch { return null; }
-}
 
 interface Props {
   member: Member | null;
@@ -422,7 +413,7 @@ export function MemberDetailDrawer({
               )}
               {(() => {
                 const links = [
-                  { label: 'Facebook / Messenger', href: safeSocialLink(member.lien_he_facebook ?? '', ['facebook.com', 'www.facebook.com', 'm.me']), Icon: Facebook, style: 'bg-blue-50 text-blue-800 border-blue-200' },
+                  { label: 'Facebook / Messenger', href: safeFacebookLink(member.lien_he_facebook ?? ''), Icon: Facebook, style: 'bg-blue-50 text-blue-800 border-blue-200' },
                 ].filter((item) => item.href);
                 return links.length ? (
                   <div className="pt-2">
