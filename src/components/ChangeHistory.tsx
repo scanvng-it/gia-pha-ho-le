@@ -170,19 +170,26 @@ const ChangeRow: React.FC<{
         </>}
     </div>
     <div className="text-stone-600">
-      Người sửa: <strong>{/^Admin\s*\(/i.test(change.changed_by)
-        ? change.changed_by
-        : /^(story-proposal-approved|story-proposal-rejected)$/.test(change.source)
-          ? 'Admin (' + (change.changed_by || 'chưa ghi tên') + ')'
-          : /^(xoa-anh-admin-da-duyet|xoa-anh-admin-tu-choi)$/.test(change.source)
-            ? (change.changed_by || '(chưa ghi tên)')
-            : /avatar-admin|mo-admin|admin.*(avatar|anh_mo)|xoa-anh-admin/i.test(change.field + ' ' + change.source) && change.changed_by
-              ? 'Admin (' + change.changed_by + ')'
-              : (change.changed_by || '(chưa ghi tên)')}</strong>
+      {(change.source !== 'story-proposal-submitted' || (change.confirmed_by?.startsWith('Người đề xuất: ') && change.changed_by?.trim())) && <>
+        Người sửa: <strong>{/^Admin\s*\(/i.test(change.changed_by)
+          ? change.changed_by
+          : /^(story-proposal-approved|story-proposal-rejected)$/.test(change.source)
+            ? 'Admin (' + (change.changed_by || 'chưa ghi tên') + ')'
+            : /^(xoa-anh-admin-da-duyet|xoa-anh-admin-tu-choi)$/.test(change.source)
+              ? (change.changed_by || '(chưa ghi tên)')
+              : /avatar-admin|mo-admin|admin.*(avatar|anh_mo)|xoa-anh-admin/i.test(change.field + ' ' + change.source) && change.changed_by
+                ? 'Admin (' + change.changed_by + ')'
+                : (change.changed_by || '(chưa ghi tên)')}</strong>
+      </>}
       {/^(story-proposal-approved|story-proposal-rejected)$/.test(change.source) && (
         <>
           {' '}• Người xử lý: <strong>Admin ({change.changed_by || 'chưa ghi tên'})</strong>
           {' '}• Người đề xuất: <strong>{change.confirmed_by?.match(/của (.*?)(?::|$)/)?.[1] || '(chưa ghi tên)'}</strong>
+        </>
+      )}
+      {change.source === 'story-proposal-submitted' && change.confirmed_by?.startsWith('Người đề xuất: ') && (
+        <>
+          {' '}• Người đề xuất: <strong>{change.confirmed_by.slice('Người đề xuất: '.length)}</strong>
         </>
       )}
       {proposalBy?.trim() && (
@@ -190,7 +197,7 @@ const ChangeRow: React.FC<{
           {' '}• Người đề xuất: <strong>{proposalBy}</strong>
         </>
       )}
-      {change.confirmed_by && !/^(story-proposal-approved|story-proposal-rejected)$/.test(change.source) && (
+      {change.confirmed_by && change.source !== 'story-proposal-submitted' && !/^(story-proposal-approved|story-proposal-rejected)$/.test(change.source) && (
         <>
           {' '}• Người xác nhận / nguồn: <strong>{change.confirmed_by}</strong>
         </>

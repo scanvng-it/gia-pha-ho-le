@@ -41,7 +41,8 @@ interface Props {
   onDeleteStory: (story: MemberStory) => Promise<void>;
   storyProposals?: MemberStoryProposal[];
   requesterName?: string;
-  onSubmitStoryProposal?: (params: { memberId: string; action: 'add' | 'update' | 'delete'; storyId?: string; title?: string; content?: string; audioBlob?: Blob | null; audioUrl?: string; requesterName: string }) => Promise<void>;
+  editorName?: string;
+  onSubmitStoryProposal?: (params: { memberId: string; action: 'add' | 'update' | 'delete'; storyId?: string; title?: string; content?: string; audioBlob?: Blob | null; audioUrl?: string; requesterName: string; editorName?: string }) => Promise<void>;
   onCancelStoryProposal?: (proposalId: string) => Promise<void>;
   showToast: (message: string, tone?: 'success' | 'error' | 'info') => void;
 }
@@ -369,7 +370,7 @@ function Lightbox({
 
 function StorySection({
   member, isAdmin, stories, onSaveStory, onDeleteStory, onSubmitStoryProposal,
-  onCancelStoryProposal, storyProposals = [], requesterName = '', showToast,
+  onCancelStoryProposal, storyProposals = [], requesterName = '', editorName = '', showToast,
 }: Props & { isAdmin: boolean }) {
   const [editingId, setEditingId] = useState<string | 'new' | null>(null);
   const [busy, setBusy] = useState(false);
@@ -428,7 +429,7 @@ function StorySection({
     }
     const name = requesterName.trim();
     if (!name) throw new Error('Chưa xác định được Người sửa. Vui lòng chọn tên trong mục “Bạn là ai” rồi thử lại.');
-    await onSubmitStoryProposal({ memberId: member.id, ...params, requesterName: name });
+    await onSubmitStoryProposal({ memberId: member.id, ...params, requesterName: name, editorName: editorName.trim() });
   };
   return (
     <section>
@@ -494,7 +495,8 @@ function StorySection({
         <div className="space-y-0">
         {[...ownProposals].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).slice(0, 2).map((p) => <div key={p.id} className="mt-2 border-t border-amber-200 pt-2 text-xs">
           <p className="font-semibold">{p.action === 'add' ? 'Thêm bài' : p.action === 'update' ? 'Sửa bài' : 'Xóa bài'} · {p.status === 'PENDING' ? 'Đang chờ duyệt' : p.status === 'APPROVED' ? 'Đã duyệt' : p.status === 'REJECTED' ? 'Bị từ chối' : 'Đã hủy'}</p>
-          <p className="text-stone-600">{new Date(p.created_at).toLocaleString('vi-VN')} · Người sửa: {p.requester_name}</p>
+          <p className="text-stone-600">{new Date(p.created_at).toLocaleString('vi-VN')} · Người đề xuất: {p.requester_name}</p>
+          {p.editor_name?.trim() && <p className="text-stone-600">Người sửa: {p.editor_name}</p>}
           {p.reviewed_by && <p className="text-stone-600">Admin xử lý: {p.reviewed_by}{p.reviewed_at ? ' · ' + new Date(p.reviewed_at).toLocaleString('vi-VN') : ''}</p>}
           {p.review_note && <p className="text-stone-600">Ghi chú: {p.review_note}</p>}
           {p.status === 'PENDING' && onCancelStoryProposal && <button type="button" disabled={busy} onClick={() => void run(() => onCancelStoryProposal(p.id))} className="mt-1 rounded border border-rose-200 px-2 py-1 text-rose-700 disabled:opacity-50">Hủy đề xuất</button>}

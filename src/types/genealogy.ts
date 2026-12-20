@@ -199,7 +199,7 @@ export interface MemberMedia {
 export interface MemberStoryProposal {
   id: string; member_id: string; story_id: string | null;
   action: 'add' | 'update' | 'delete'; title: string; content: string; audio_url: string;
-  requester_name: string; device_id: string;
+  requester_name: string; editor_name?: string | null; device_id: string;
   status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
   created_at: string; reviewed_by?: string | null; reviewed_at?: string | null; review_note?: string;
 }
