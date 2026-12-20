@@ -1904,21 +1904,29 @@ export function useGenealogyStore() {
       }
 
       // Họ tên trong đề xuất luôn viết hoa hoàn toàn.
-      const normalizedChanges = params.changes.ho_ten
-        ? {
-            ...params.changes,
-            ho_ten: {
-              old:
-                params.changes.ho_ten.old == null
-                  ? params.changes.ho_ten.old
-                  : normalizeHoTen(params.changes.ho_ten.old),
-              new:
-                params.changes.ho_ten.new == null
-                  ? params.changes.ho_ten.new
-                  : normalizeHoTen(params.changes.ho_ten.new),
-            },
-          }
-        : params.changes;
+      const normalizedChanges = {
+        ...(params.changes.ho_ten
+          ? {
+              ...params.changes,
+              ho_ten: {
+                old:
+                  params.changes.ho_ten.old == null
+                    ? params.changes.ho_ten.old
+                    : normalizeHoTen(params.changes.ho_ten.old),
+                new:
+                  params.changes.ho_ten.new == null
+                    ? params.changes.ho_ten.new
+                    : normalizeHoTen(params.changes.ho_ten.new),
+              },
+            }
+          : params.changes),
+        // Ghi riêng người trực tiếp thao tác trên phiên đăng nhập hiện tại.
+        // Không suy ra từ "by" vì đây là trường người gửi/đề xuất.
+        _changed_by: {
+          old: params.changes._changed_by?.old ?? null,
+          new: String(params.changes._changed_by?.new ?? editorName ?? '').trim(),
+        },
+      };
 
       // Chặn trùng theo từng trường của cùng một hồ sơ, không khóa cả hồ sơ.
       // Đọc trực tiếp hàng chờ dùng chung; trigger Supabase vẫn là lớp bảo vệ
@@ -2006,7 +2014,7 @@ export function useGenealogyStore() {
       // Mục 4: đề xuất mới có thể tạo tranh chấp (2 giá trị khác nhau cùng
       // một ô) — tính lại trạng thái xác nhận của người đó ngay.
       await reevaluateConfirmation(params.targetId, {
-        changedBy: String(params.changes?._changed_by?.new ?? params.by).trim() || params.by.trim(),
+        changedBy: String(normalizedChanges._changed_by?.new ?? '').trim(),
         confirmedBy: `Đề xuất sửa của ${params.by.trim()} — ${params.note.trim()}`,
         requests: nextReqs,
       });
@@ -2014,7 +2022,7 @@ export function useGenealogyStore() {
       showToast('Đã gửi đề xuất vào hàng chờ Admin phê duyệt!', 'success');
       return req;
     },
-    [persistLocal, reevaluateConfirmation, requests, showToast]
+    [editorName, persistLocal, reevaluateConfirmation, requests, showToast]
   );
 
   // Admin: Approve FIFO request with Field-Level Delta Merge + Conflict Resolutions
