@@ -545,16 +545,54 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
       candidate.field === 'ky_uc_de_xuat_huy';
     if (!resolution) return false;
     if (change.request_id && candidate.request_id) return change.request_id === candidate.request_id;
+    // Xóa ảnh không có request_id trong member_changes: ghép kết quả theo
+    // đúng đường dẫn ảnh, không để xử lý ảnh A vô tình đóng đề xuất ảnh B.
+    if (change.field === 'de_xuat_xoa_anh_dai_dien' || change.field === 'de_xuat_xoa_anh_mo') {
+      const resultField = change.field === 'de_xuat_xoa_anh_dai_dien'
+        ? 'ket_qua_de_xuat_xoa_anh_dai_dien'
+        : 'ket_qua_de_xuat_xoa_anh_mo';
+      const cancelField = change.field === 'de_xuat_xoa_anh_dai_dien'
+        ? 'huy_de_xuat_xoa_anh_dai_dien'
+        : 'huy_de_xuat_xoa_anh_mo';
+      if (candidate.field === resultField) {
+        return String(candidate.old_value ?? '') === String(change.old_value ?? '');
+      }
+      if (candidate.field === cancelField) {
+        const newerSameSender = rows.some((other) =>
+          other.member_id === change.member_id &&
+          other.field === change.field &&
+          other.changed_by === change.changed_by &&
+          new Date(other.created_at).getTime() > new Date(change.created_at).getTime() &&
+          new Date(other.created_at).getTime() < new Date(candidate.created_at).getTime()
+        );
+        return candidate.changed_by === change.changed_by && !newerSameSender;
+      }
+      return false;
+    }
     return true;
   });
   const pendingLogs = proposalRows.filter((change) => !isResolvedProposal(change));
   const pendingLogNumbers = new Map<string, number>();
-  [...pendingLogs].sort((a,b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
-    .forEach((change,index) => pendingLogNumbers.set(change.id,index+1));
   const pendingRequestNumbers = new Map<string, number>();
-  [...pendingRequests].filter((request) => request.status === 'PENDING')
-    .sort((a,b) => Number(a.ts || 0) - Number(b.ts || 0))
-    .forEach((request,index) => pendingRequestNumbers.set(request.req_id,pendingLogs.length+index+1));
+  // Đánh số chung theo thời điểm gửi giữa sửa hồ sơ, xóa ảnh và ký ức.
+  const allPendingEntries = [
+    ...pendingLogs.map((change) => ({
+      kind: 'change' as const,
+      id: change.id,
+      timestamp: new Date(change.created_at).getTime() || 0,
+    })),
+    ...pendingRequests.filter((request) => request.status === 'PENDING').map((request) => ({
+      kind: 'request' as const,
+      id: request.req_id,
+      timestamp: Number(request.ts || 0) < 1_000_000_000_000
+        ? Number(request.ts || 0) * 1000
+        : Number(request.ts || 0),
+    })),
+  ].sort((a, b) => a.timestamp - b.timestamp);
+  allPendingEntries.forEach((entry, index) => {
+    if (entry.kind === 'change') pendingLogNumbers.set(entry.id, index + 1);
+    else pendingRequestNumbers.set(entry.id, index + 1);
+  });
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-5 backdrop-blur-[1px]">
@@ -641,7 +679,7 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
               {CHANGE_LOG_NOT_ACTIVATED_MSG}
             </p>
           )}
-          {state === 'ready' && rows.length === 0 && (
+          {state === 'ready' && rows.length === 0 && !pendingRequests.some((request) => request.status === 'PENDING') && (
             <p className="text-xs text-stone-500">Không có thay đổi nào khớp bộ lọc.</p>
           )}
           {state === 'ready' &&
