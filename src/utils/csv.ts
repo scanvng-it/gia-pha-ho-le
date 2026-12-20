@@ -140,6 +140,9 @@ export function parseCSVToMembers(content: string): {
       biet_danh: colIdx.biet_danh >= 0 ? get('biet_danh') : '',
       noi_an_tang: colIdx.noi_an_tang >= 0 ? get('noi_an_tang') : '',
       link_ban_do: colIdx.link_ban_do >= 0 ? safeLink(get('link_ban_do')) : '',
+      lien_he_zalo: colIdx.lien_he_zalo >= 0 ? get('lien_he_zalo') : '',
+      lien_he_facebook: colIdx.lien_he_facebook >= 0 ? get('lien_he_facebook') : '',
+      lien_he_telegram: colIdx.lien_he_telegram >= 0 ? get('lien_he_telegram') : '',
       // CSV 23 cột không mang trạng thái xác nhận cả họ (mục 4) — mặc định
       // 'chua'; khi nhập file, app giữ nguyên trạng thái hiện tại theo ID.
       xac_nhan: 'chua',
@@ -223,6 +226,9 @@ export function exportCSV(members: Member[], pendingRequests: PendingRequest[]):
         get('biet_danh'),
         get('noi_an_tang'),
         get('link_ban_do'),
+        get('lien_he_zalo'),
+        get('lien_he_facebook'),
+        get('lien_he_telegram'),
       ];
       const pendingLine = base.map((v) => csvEscape(v)).join(',');
       return `#PENDING|$|${r.type}|${r.target_id ?? ''}|${r.by}|${r.ts}|${pendingLine}`;
