@@ -258,7 +258,7 @@ export const ProposalModal: React.FC<ProposalModalProps> = ({
     for (const col of CSV_COLUMNS) {
       // "Chưa xác minh" + mẹ (id_me) là Admin-only, không đưa vào đề xuất Thành viên.
       if (col === 'chua_xac_minh' || col === 'id_me') continue;
-      init[col] = member[col];
+      init[col] = member[col] ?? '';
     }
     // Hồ sơ còn sống: xóa dữ liệu tử vong cũ khỏi draft để delta có thể làm sạch khi gửi.
     if (init.trang_thai !== 'da_mat') {
