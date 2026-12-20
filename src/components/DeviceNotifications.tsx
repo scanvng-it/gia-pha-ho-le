@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Bell, Check, CheckCheck, Facebook, Heart, Send, MessageCircle, X } from 'lucide-react';
+import { Bell, Check, CheckCheck, Facebook, Heart, X } from 'lucide-react';
 import { deviceIdentity, supabase } from '../lib/supabase';
 import { playNotificationChime } from '../utils/notificationSound';
 import type { Member } from '../types/genealogy';
@@ -252,9 +252,7 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
                         candidate.ho_ten.trim().toLocaleLowerCase('vi') === item.sender_name.trim().toLocaleLowerCase('vi')
                       );
                       const contacts = [
-                        { label: 'Zalo', href: safeAdminContactLink(admin?.lien_he_zalo, ['zalo.me']), Icon: MessageCircle, style: 'border-sky-200 bg-sky-50 text-sky-800' },
                         { label: 'Facebook / Messenger', href: safeAdminContactLink(admin?.lien_he_facebook, ['facebook.com', 'www.facebook.com', 'm.me']), Icon: Facebook, style: 'border-blue-200 bg-blue-50 text-blue-800' },
-                        { label: 'Telegram', href: safeAdminContactLink(admin?.lien_he_telegram, ['t.me', 'telegram.me']), Icon: Send, style: 'border-cyan-200 bg-cyan-50 text-cyan-800' },
                       ].filter((contact) => contact.href);
                       return (
                         <div className="mt-2 rounded-xl border border-stone-200 bg-white p-2.5">
@@ -269,7 +267,7 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
                             </div>
                           ) : (
                             <p className="text-[11px] leading-relaxed text-stone-500">
-                              Admin chưa cập nhật liên kết Zalo, Facebook hoặc Telegram trong hồ sơ của mình.
+                              Admin chưa cập nhật liên kết Facebook / Messenger trong hồ sơ của mình.
                             </p>
                           )}
                         </div>
