@@ -1953,7 +1953,7 @@ export function useGenealogyStore() {
           doi: 'Đời', ngay_sinh: 'Ngày sinh', biet_danh: 'Biệt danh',
           noi_an_tang: 'Nơi an táng', link_ban_do: 'Bản đồ mộ',
         };
-        const isCreateMember = normalizedChanges._action?.new === 'CREATE_MEMBER';
+        const isCreateMember = (params.changes as Record<string, FieldDelta>)['_action']?.new === 'CREATE_MEMBER';
         // `id` của người mới là mã hồ sơ được cấp riêng, không phải trường của hồ sơ cha.
         // Không khóa mọi lần thêm con chỉ vì chúng cùng có khóa `id`.
         const proposedFields = Object.keys(normalizedChanges).filter((field) => !field.startsWith('_') && !(isCreateMember && field === 'id'));
