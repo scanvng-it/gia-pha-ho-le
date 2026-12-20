@@ -67,8 +67,11 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
 }) => {
   const [tab, setTab] = useState<'PENDING' | 'HISTORY' | 'PASSWORDS'>('PENDING');
   useEffect(() => {
-    if (open) setTab(initialTab);
-  }, [open, initialTab]);
+    if (open) {
+      setTab(initialTab);
+      setAdminFacebookUrl(settings.admin_facebook_url ?? '');
+    }
+  }, [open, initialTab, settings.admin_facebook_url]);
   // Map of req_id -> { field -> 'keep_current' | 'use_new' }
   const [resolutions, setResolutions] = useState<
     Record<string, Record<string, 'keep_current' | 'use_new'>>
