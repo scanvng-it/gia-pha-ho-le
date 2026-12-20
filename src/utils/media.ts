@@ -156,30 +156,69 @@ export function storagePathFromUrl(url: string): string | null {
   return null;
 }
 
-/** Link ký hạn 6 giờ cho 1 file trong bucket riêng tư. */
+/**
+ * Tái sử dụng signed URL trong bộ nhớ của tab. Trước đây mỗi lần đồng bộ
+ * member_media (90 giây/lần) đều ký lại tất cả ảnh, dù URL cũ còn hạn 6 giờ.
+ * Chừa 15 phút trước hạn để tránh ảnh hết hạn trong lúc người dùng đang xem.
+ */
+const SIGNED_URL_TTL_SECONDS = 6 * 60 * 60;
+const SIGNED_URL_RENEW_BEFORE_MS = 15 * 60 * 1000;
+const signedUrlCache = new Map<string, { url: string; expiresAt: number }>();
+
+function getCachedSignedUrl(path: string): string | undefined {
+  const cached = signedUrlCache.get(path);
+  if (!cached) return undefined;
+  if (cached.expiresAt - Date.now() <= SIGNED_URL_RENEW_BEFORE_MS) {
+    signedUrlCache.delete(path);
+    return undefined;
+  }
+  return cached.url;
+}
+
+function rememberSignedUrl(path: string, url: string): void {
+  signedUrlCache.set(path, {
+    url,
+    expiresAt: Date.now() + SIGNED_URL_TTL_SECONDS * 1000,
+  });
+}
+
+/** Link ký hạn 6 giờ cho 1 file trong bucket riêng tư; tái dùng link còn hạn. */
 export async function signedMediaUrl(pathOrUrl: string): Promise<string> {
   const path = storagePathFromUrl(pathOrUrl);
   if (!supabase || !path) return pathOrUrl;
+  const cached = getCachedSignedUrl(path);
+  if (cached) return cached;
   const { data, error } = await supabase.storage
     .from(MEDIA_BUCKET)
-    .createSignedUrl(path, 6 * 60 * 60);
-  return error || !data ? pathOrUrl : data.signedUrl;
+    .createSignedUrl(path, SIGNED_URL_TTL_SECONDS);
+  if (error || !data) return pathOrUrl;
+  rememberSignedUrl(path, data.signedUrl);
+  return data.signedUrl;
 }
 
-/** Đổi url của nhiều hàng media thành link ký (hạn 6 giờ) để hiển thị. */
+/** Đổi URL của nhiều hàng media thành link ký; chỉ ký các đường dẫn chưa có cache hợp lệ. */
 export async function resolveMediaUrls<T extends { url: string }>(rows: T[]): Promise<T[]> {
   if (!supabase || rows.length === 0) return rows;
   const paths = rows.map((r) => storagePathFromUrl(r.url));
-  const need = paths.filter((x): x is string => Boolean(x));
-  if (need.length === 0) return rows;
-  const { data, error } = await supabase.storage
-    .from(MEDIA_BUCKET)
-    .createSignedUrls(need, 6 * 60 * 60);
-  if (error || !data) return rows;
-  const byPath = new Map(data.map((d) => [d.path, d.signedUrl]));
-  return rows.map((r, i) => {
-    const signed = paths[i] ? byPath.get(paths[i] as string) : undefined;
-    return signed ? { ...r, url: signed } : r;
+  const missing = [...new Set(
+    paths.filter((path): path is string => Boolean(path))
+      .filter((path) => !getCachedSignedUrl(path)),
+  )];
+  if (missing.length > 0) {
+    const { data, error } = await supabase.storage
+      .from(MEDIA_BUCKET)
+      .createSignedUrls(missing, SIGNED_URL_TTL_SECONDS);
+    if (!error && data) {
+      for (const item of data) {
+        if (item.path && item.signedUrl) rememberSignedUrl(item.path, item.signedUrl);
+      }
+    }
+  }
+  return rows.map((row, index) => {
+    const path = paths[index];
+    if (!path) return row;
+    const signed = getCachedSignedUrl(path);
+    return signed ? { ...row, url: signed } : row;
   });
 }
 
