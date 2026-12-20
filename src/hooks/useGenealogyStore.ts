@@ -1956,7 +1956,11 @@ export function useGenealogyStore() {
         const isCreateMember = (params.changes as Record<string, FieldDelta>)['_action']?.new === 'CREATE_MEMBER';
         // `id` của người mới là mã hồ sơ được cấp riêng, không phải trường của hồ sơ cha.
         // Không khóa mọi lần thêm con chỉ vì chúng cùng có khóa `id`.
-        const proposedFields = Object.keys(normalizedChanges).filter((field) => !field.startsWith('_') && !(isCreateMember && field === 'id'));
+        // Thêm người mới là một thực thể riêng, không khóa các trường trên hồ sơ cha.
+        // Việc chống gửi trùng cùng một người đã có trigger riêng ở Supabase.
+        const proposedFields = isCreateMember
+          ? []
+          : Object.keys(normalizedChanges).filter((field) => !field.startsWith('_'));
         const conflict = (pendingForMember ?? []).find((pending: any) =>
           proposedFields.some((field) =>
             Object.prototype.hasOwnProperty.call(pending.changes ?? {}, field),
