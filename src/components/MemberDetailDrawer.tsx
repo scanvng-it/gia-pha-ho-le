@@ -163,30 +163,28 @@ export function MemberDetailDrawer({
   // Gom tất cả đề xuất thuộc hồ sơ này: sửa thông tin, thêm con/vợ,
   // xóa ảnh và thêm/sửa/xóa ký ức. Đề xuất thêm người mới có target_id
   // là ID người chưa được tạo, nên phải đối chiếu _related_member_id.
-  const currentEditor = editorName.trim().toLocaleLowerCase('vi');
+  // Thông báo chờ duyệt là dữ liệu chung của hồ sơ, không lọc theo tên
+  // người đang đăng nhập. Mọi thành viên phải thấy cùng số lượng và người gửi.
   const memberPendingRequests = pendingRequests.filter((request) => {
     if (request.status !== 'PENDING') return false;
-    const related = request.target_id === member.id || (
+    return request.target_id === member.id || (
       request.changes?._action?.new === 'CREATE_MEMBER' &&
       String(request.changes?._related_member_id?.new || request.changes?.id_bo?.new || request.changes?.id_me?.new || request.changes?.id_chong?.new || '').trim() === member.id
     );
-    const owner = String(request.changes?._changed_by?.new ?? '').trim().toLocaleLowerCase('vi');
-    return related && !!currentEditor && owner === currentEditor;
   });
-  const memberPendingPhotos = media.filter((item) => {
-    const requester = item.xoa_de_xuat_boi?.trim() ?? '';
-    return item.member_id === member.id &&
-      !!requester &&
-      requester.toLocaleLowerCase('vi') === currentEditor;
-  });
+  const memberPendingPhotos = media.filter((item) =>
+    item.member_id === member.id && Boolean(item.xoa_de_xuat_boi?.trim()),
+  );
   const memberPendingStories = storyProposals.filter(
-    (proposal) => proposal.member_id === member.id &&
-      proposal.status === 'PENDING' &&
-      proposal.requester_name.trim().toLocaleLowerCase('vi') === currentEditor,
+    (proposal) => proposal.member_id === member.id && proposal.status === 'PENDING',
   );
   const memberPendingCount =
     memberPendingRequests.length + memberPendingPhotos.length + memberPendingStories.length;
-  const memberPendingSenders = currentEditor && memberPendingCount > 0 ? [editorName.trim()] : [];
+  const memberPendingSenders = [
+    ...memberPendingRequests.map((request) => String(request.by || request.changes?._changed_by?.new || '').trim()),
+    ...memberPendingPhotos.map((item) => String(item.xoa_de_xuat_boi || '').trim()),
+    ...memberPendingStories.map((proposal) => String(proposal.requester_name || '').trim()),
+  ].filter(Boolean);
 
   // Ký hiệu gia phả của người này (M / hoa / sao / ?).
   const { eldestSonIds, directGrandsonIds } = computeEldestSonIds(allMembers);
