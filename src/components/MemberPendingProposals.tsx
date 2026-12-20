@@ -34,42 +34,26 @@ export function MemberPendingProposals({ requests, media, members, editorName, o
     try { await action(); } catch (error) { window.alert(error instanceof Error ? error.message : 'Không hủy được đề xuất.'); }
     finally { setBusyId(null); }
   };
-  const { pending, ownPending } = useMemo(() => {
-    // Đếm mọi đề xuất đang chờ Admin xử lý, không phụ thuộc mã thiết bị.
-    // Mã thiết bị có thể đổi sau khi khôi phục dữ liệu/trình duyệt; lọc theo mã
-    // sẽ làm thiếu sửa hồ sơ, thêm con/thêm vợ dù đề xuất vẫn đang PENDING.
-    const ownRequests = requests
+  const pending = useMemo(() => {
+    // Đây là hàng chờ chung: mọi thành viên đều thấy cùng đề xuất đang chờ
+    // từ mọi người gửi; quyền hủy bên dưới vẫn chỉ dành cho đúng người gửi.
+    const allRequests = requests
       .filter((request) => request.status === 'PENDING')
       .map((request) => ({ kind: 'request' as const, request }));
-    // Ảnh đang có nhãn "Chờ Admin duyệt xóa" là một đề xuất chờ duyệt.
-    // Không lọc theo device_id ở phần hiển thị/đếm: mã thiết bị có thể thay đổi
-    // sau khi dữ liệu trình duyệt được khôi phục, dù người dùng vẫn dùng một điện thoại.
-    const ownPhotoRequests = media
+    const allPhotoRequests = media
       .filter((item) => Boolean(item.xoa_de_xuat_boi?.trim()))
       .map((item) => ({ kind: 'photo' as const, item }));
-    const ownStoryRequests = storyProposals
+    const allStoryRequests = storyProposals
       .filter((proposal) => proposal.status === 'PENDING')
       .map((proposal) => ({ kind: 'story' as const, proposal }));
-    const all = [...ownRequests, ...ownPhotoRequests, ...ownStoryRequests].sort((a, b) => {
+    return [...allRequests, ...allPhotoRequests, ...allStoryRequests].sort((a, b) => {
       const at = a.kind === 'request' ? Number(a.request.ts) : a.kind === 'photo' ? Date.parse(a.item.xoa_de_xuat_luc || '') : Date.parse(a.proposal.created_at || '');
       const bt = b.kind === 'request' ? Number(b.request.ts) : b.kind === 'photo' ? Date.parse(b.item.xoa_de_xuat_luc || '') : Date.parse(b.proposal.created_at || '');
       return (Number.isFinite(bt) ? bt : 0) - (Number.isFinite(at) ? at : 0);
     });
-    const identity = editorName.trim().toLocaleLowerCase('vi');
-    const mine = identity ? all.filter((entry) => {
-      const owner = entry.kind === 'request'
-        ? String(entry.request.changes?._changed_by?.new ?? '').trim()
-        : entry.kind === 'photo'
-          ? String(entry.item.xoa_de_xuat_boi ?? '').trim()
-          : String(entry.proposal.requester_name ?? '').trim();
-      return owner.toLocaleLowerCase('vi') === identity;
-    }) : [];
-    return { pending: all, ownPending: mine };
-  }, [requests, media, storyProposals, editorName]);
+  }, [requests, media, storyProposals]);
 
-  // Chỉ hiển thị khu vực đề xuất khi thành viên hiện tại có đề xuất của chính mình.
-  // Thành viên khác không thấy cả tiêu đề lẫn số lượng đề xuất của người khác.
-  if (ownPending.length === 0) return null;
+  if (pending.length === 0) return null;
 
   return (
     <section className="shrink-0 border-b border-amber-200 bg-amber-50/95 px-3 py-2 sm:px-5">
@@ -83,7 +67,7 @@ export function MemberPendingProposals({ requests, media, members, editorName, o
           <Clock3 className="h-4 w-4 shrink-0 text-amber-800" />
           <span className="font-bold">Đề xuất đang chờ duyệt</span>
           <span className="shrink-0 rounded-full bg-amber-200 px-2 py-0.5 text-[11px] font-extrabold text-amber-950">
-            {ownPending.length}
+            {pending.length}
           </span>
         </span>
         <span className="flex shrink-0 items-center gap-1 font-semibold text-amber-800">
@@ -94,9 +78,9 @@ export function MemberPendingProposals({ requests, media, members, editorName, o
 
       {expanded && (
         <div className="mt-2 max-h-64 space-y-2 overflow-y-auto rounded-xl border border-amber-200 bg-white p-2">
-          {ownPending.length === 0 ? (
-            <p className="px-2 py-3 text-center text-xs text-stone-500">Không có đề xuất nào do bạn tạo.</p>
-          ) : ownPending.map((entry) => {
+          {pending.length === 0 ? (
+            <p className="px-2 py-3 text-center text-xs text-stone-500">Không có đề xuất nào đang chờ.</p>
+          ) : pending.map((entry) => {
             if (entry.kind === 'photo') {
               const member = members.find((candidate) => candidate.id === entry.item.member_id);
               return (
