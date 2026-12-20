@@ -5,7 +5,7 @@ import { UpdateGuide } from './UpdateGuide';
 import { HelpButton } from './HuongDan';
 import { PersonRow } from './PersonPicker';
 import { TRO_GIUP_THEO_O } from '../content/huongDan';
-import { buildPersonIndex, lineageText, sameNameInDoi } from '../utils/lineage';
+import { buildPersonIndex, lineageText, safeFacebookLink, sameNameInDoi } from '../utils/lineage';
 import { OrderNumberInput } from './OrderNumberInput';
 import { identityChangeWarnings, kiemNam, normalizeHoTen, rankMemberSearch } from '../utils/genealogyRules';
 import {
@@ -450,6 +450,11 @@ export const ProposalModal: React.FC<ProposalModalProps> = ({
         setErrorMsg(loi);
         return;
       }
+    }
+    const facebookValue = String(draft.lien_he_facebook ?? '').trim();
+    if (facebookValue && !safeFacebookLink(facebookValue)) {
+      setErrorMsg('Chỉ nhận link HTTPS của Facebook hoặc Messenger.');
+      return;
     }
     if (identityWarnings.length > 0 && !identityConfirmed) {
       setErrorMsg(
@@ -1069,6 +1074,20 @@ export const ProposalModal: React.FC<ProposalModalProps> = ({
                           <option value="con_song">Còn sống</option>
                           <option value="da_mat">Đã mất</option>
                         </select>
+                      ) : col === 'lien_he_facebook' ? (
+                        <>
+                          <input
+                            type="url"
+                            inputMode="url"
+                            value={String(draft.lien_he_facebook ?? '')}
+                            onChange={(e) => setDraft((prev) => ({ ...prev, lien_he_facebook: e.target.value }))}
+                            placeholder="https://www.facebook.com/... hoặc https://m.me/..."
+                            className={`w-full px-3 py-1.5 border rounded-lg bg-white ${String(draft.lien_he_facebook ?? '').trim() && !safeFacebookLink(String(draft.lien_he_facebook ?? '')) ? 'border-rose-500' : 'border-stone-300'}`}
+                          />
+                          {String(draft.lien_he_facebook ?? '').trim() && !safeFacebookLink(String(draft.lien_he_facebook ?? '')) ? (
+                            <p className="mt-1 text-rose-700 text-xs">Chỉ nhận link HTTPS của Facebook hoặc Messenger.</p>
+                          ) : null}
+                        </>
                       ) : col === 'ghi_chu' ? (
                         <textarea
                           rows={2}
