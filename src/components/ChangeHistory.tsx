@@ -607,6 +607,13 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
   if (!open) return null;
   const nameById = new Map(members.map((m) => [m.id, m.ho_ten]));
 
+  // Tổng chờ duyệt lấy trực tiếp từ ba bảng trạng thái nguồn, không lấy từ
+  // 200 dòng nhật ký đã lọc. Ảnh chỉ đếm member_media, không đếm audit log.
+  const pendingProfileCount = pendingRequests.filter((request) => request.status === 'PENDING').length;
+  const pendingMemoryCount = storyProposals.filter((proposal) => proposal.status === 'PENDING').length;
+  const pendingPhotoCount = media.filter((item) => Boolean(item.xoa_de_xuat_boi?.trim())).length;
+  const pendingTotalCount = pendingProfileCount + pendingMemoryCount + pendingPhotoCount;
+
   // Nhật ký tổng của Admin gom các đề xuất từ cả member_changes và hàng chờ hồ sơ.
   const proposalRows = rows.filter((change) =>
     /^de_xuat_/.test(change.field) ||
@@ -732,6 +739,16 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
           >
             <X className="w-5 h-5" />
           </button>
+        </div>
+
+        <div className="px-5 py-2.5 border-b border-amber-200 bg-amber-50">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="font-extrabold text-amber-950">Tổng đề xuất đang chờ: <strong className="text-lg tabular-nums">{pendingTotalCount}</strong></span>
+            <span className="text-stone-700">Hồ sơ / thêm người: <strong>{pendingProfileCount}</strong></span>
+            <span className="text-stone-700">Xóa ảnh: <strong>{pendingPhotoCount}</strong></span>
+            <span className="text-stone-700">Ký ức: <strong>{pendingMemoryCount}</strong></span>
+          </div>
+          <p className="mt-0.5 text-[10px] text-stone-500">Số liệu lấy từ các bảng duyệt hiện tại, không bị ảnh hưởng bởi bộ lọc hoặc giới hạn 200 dòng nhật ký.</p>
         </div>
 
         <div className="px-5 py-3 border-b border-stone-200 bg-white flex flex-wrap items-end gap-2 text-xs">
