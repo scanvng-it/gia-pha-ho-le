@@ -204,10 +204,22 @@ export function App() {
   const warnings = useMemo(() => detectDataWarnings(store.members), [store.members]);
   const warningMemberIds = useMemo(() => new Set(warnings.map((w) => w.memberId)), [warnings]);
 
-  const pendingTargetIds = useMemo(
-    () => new Set(store.pendingOnly.map((r) => r.target_id)),
-    [store.pendingOnly]
-  );
+  // Chấm vàng trên phả đồ phải phản ánh mọi loại đề xuất còn chờ Admin:
+  // sửa hồ sơ/thêm người (pending_requests), xóa ảnh (member_media) và ký ức
+  // (member_story_proposals). Các nguồn đều dùng member_id/target_id của hồ sơ.
+  const pendingTargetIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const request of store.pendingOnly) {
+      if (request.target_id) ids.add(request.target_id);
+    }
+    for (const media of store.media) {
+      if (media.xoa_de_xuat_boi?.trim()) ids.add(media.member_id);
+    }
+    for (const proposal of store.storyProposals) {
+      if (proposal.status === 'PENDING' && proposal.member_id) ids.add(proposal.member_id);
+    }
+    return ids;
+  }, [store.pendingOnly, store.media, store.storyProposals]);
 
   // Live search matches
   const searchResults = useMemo(
