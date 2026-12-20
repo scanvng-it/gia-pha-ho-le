@@ -181,7 +181,7 @@ export function MemberDetailDrawer({
   const memberPendingCount =
     memberPendingRequests.length + memberPendingPhotos.length + memberPendingStories.length;
   const memberPendingSenders = [
-    ...memberPendingRequests.map((request) => String(request.by || request.changes?._changed_by?.new || '').trim()),
+    ...memberPendingRequests.map((request) => String(request.changes?._changed_by?.new || request.by || '').trim()),
     ...memberPendingPhotos.map((item) => String(item.xoa_de_xuat_boi || '').trim()),
     ...memberPendingStories.map((proposal) => String(proposal.requester_name || '').trim()),
   ].filter(Boolean);
