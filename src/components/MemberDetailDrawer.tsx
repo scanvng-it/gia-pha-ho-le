@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { X, Users, Calendar, MapPin, Phone, ShieldCheck, Cake, Heart, Info, AlertTriangle, Clock, GitBranch, Pencil, UserPlus, HeartHandshake, MessageCircle, Facebook, Send } from 'lucide-react';
+import { X, Users, Calendar, MapPin, Phone, ShieldCheck, Cake, Heart, Info, AlertTriangle, Clock, GitBranch, Pencil, UserPlus, HeartHandshake, Facebook } from 'lucide-react';
 import type { Member, MemberChange, MemberMedia, MemberStory, MemberStoryProposal, PendingRequest, UserRole } from '../types/genealogy';
 import { MemberMediaSections } from './MemberMediaSections';
 import { MoPhanSection } from './MoPhanSection';
@@ -422,9 +422,7 @@ export function MemberDetailDrawer({
               )}
               {(() => {
                 const links = [
-                  { label: 'Zalo', href: safeSocialLink(member.lien_he_zalo ?? '', ['zalo.me']), Icon: MessageCircle, style: 'bg-sky-50 text-sky-800 border-sky-200' },
                   { label: 'Facebook / Messenger', href: safeSocialLink(member.lien_he_facebook ?? '', ['facebook.com', 'www.facebook.com', 'm.me']), Icon: Facebook, style: 'bg-blue-50 text-blue-800 border-blue-200' },
-                  { label: 'Telegram', href: safeSocialLink(member.lien_he_telegram ?? '', ['t.me', 'telegram.me']), Icon: Send, style: 'bg-cyan-50 text-cyan-800 border-cyan-200' },
                 ].filter((item) => item.href);
                 return links.length ? (
                   <div className="pt-2">
