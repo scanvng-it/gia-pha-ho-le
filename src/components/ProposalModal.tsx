@@ -100,6 +100,10 @@ const EDITABLE_PROFILE_FIELDS: CsvColumnKey[] = [
 ];
 
 
+// Các trường chỉ có ý nghĩa với người đã mất.
+const DECEASED_ONLY_FIELDS: readonly CsvColumnKey[] = ['ngay_mat', 'ngay_gio_am', 'noi_an_tang', 'link_ban_do'];
+const isDeceasedOnlyField = (col: string) => (DECEASED_ONLY_FIELDS as readonly string[]).includes(col);
+
 type ProposalMode = 'edit' | 'add_child' | 'add_spouse';
 
 export const ProposalModal: React.FC<ProposalModalProps> = ({
@@ -297,6 +301,7 @@ export const ProposalModal: React.FC<ProposalModalProps> = ({
       for (const col of CSV_COLUMNS) {
         if (col === 'chua_xac_minh' || col === 'id_me') continue;
         if (isContactField(col) && !showsContactInfo(draft as { trang_thai?: string })) continue;
+        if (isDeceasedOnlyField(col) && draft.trang_thai !== 'da_mat') continue;
         const val = draft[col];
         if (val !== undefined && String(val).trim() !== '') {
           changes[col] = {
@@ -316,6 +321,9 @@ export const ProposalModal: React.FC<ProposalModalProps> = ({
     for (const col of editableFields) {
       // Lệnh 025: ô đã ẩn với người đã mất thì không gửi thay đổi, dữ liệu cũ giữ nguyên.
       if (isContactField(col) && !showsContactInfo(draft as { trang_thai?: string })) continue;
+      if (isDeceasedOnlyField(col) && draft.trang_thai !== 'da_mat' && String(draft[col] ?? '').trim() === '') {
+        // Khi chuyển sang Còn sống, các trường tử vong đã được xóa khỏi draft và delta sẽ xóa dữ liệu cũ.
+      }
       const oldVal =
         col === 'ho_ten'
           ? normalizeHoTen(activeMember[col])
@@ -998,6 +1006,7 @@ export const ProposalModal: React.FC<ProposalModalProps> = ({
                   if (col === 'thong_tin_chong' && draft.vai_tro !== 'con_gai') return null;
                   // Lệnh 025: người đã mất không nhập SĐT, địa chỉ cư trú.
                   if (isContactField(col) && !showsContactInfo(draft as { trang_thai?: string })) return null;
+                  if (isDeceasedOnlyField(col) && draft.trang_thai !== 'da_mat') return null;
 
                   const isChanged =
                     mode === 'edit' &&
@@ -1025,13 +1034,19 @@ export const ProposalModal: React.FC<ProposalModalProps> = ({
                         <select
                           value={String(draft.trang_thai ?? 'con_song')}
                           onChange={(e) =>
-                            setDraft((prev) => ({
-                              ...prev,
-                              // Có ngày giỗ thì khóa Đã mất.
-                              trang_thai: String(prev.ngay_gio_am ?? '').trim()
+                            setDraft((prev) => {
+                              const nextStatus = String(prev.ngay_gio_am ?? '').trim()
                                 ? 'da_mat'
-                                : e.target.value,
-                            }))
+                                : e.target.value;
+                              return {
+                                ...prev,
+                                trang_thai: nextStatus,
+                                // Còn sống thì xóa sạch dữ liệu tử vong cũ; các ô này cũng bị ẩn.
+                                ...(nextStatus === 'con_song'
+                                  ? { ngay_mat: '', ngay_gio_am: '', noi_an_tang: '', link_ban_do: '' }
+                                  : {}),
+                              };
+                            })
                           }
                           className={`w-full px-3 py-1.5 border rounded-lg bg-white font-semibold ${
                             isChanged ? 'border-amber-500 bg-amber-50/40' : 'border-stone-300'
