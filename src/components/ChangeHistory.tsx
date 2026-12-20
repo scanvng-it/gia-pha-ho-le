@@ -185,12 +185,17 @@ const ChangeRow: React.FC<{
           {' '}• Người đề xuất: <strong>{change.confirmed_by?.match(/của (.*?)(?::|$)/)?.[1] || '(chưa ghi tên)'}</strong>
         </>
       )}
+      {change.source === 'story-proposal-submitted' && change.confirmed_by?.startsWith('Người đề xuất: ') && (
+        <>
+          {' '}• Người đề xuất: <strong>{change.confirmed_by.slice('Người đề xuất: '.length)}</strong>
+        </>
+      )}
       {proposalBy?.trim() && (
         <>
           {' '}• Người đề xuất: <strong>{proposalBy}</strong>
         </>
       )}
-      {change.confirmed_by && !/^(story-proposal-approved|story-proposal-rejected)$/.test(change.source) && (
+      {change.confirmed_by && change.source !== 'story-proposal-submitted' && !/^(story-proposal-approved|story-proposal-rejected)$/.test(change.source) && (
         <>
           {' '}• Người xác nhận / nguồn: <strong>{change.confirmed_by}</strong>
         </>
