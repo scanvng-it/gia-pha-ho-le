@@ -23,6 +23,8 @@ export function FamilyGroupChat({ role, editorName, onEditorNameChange }: Props)
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState('');
+  const [announcementTitle, setAnnouncementTitle] = useState('');
+  const [confirmAnnouncement, setConfirmAnnouncement] = useState(false);
   const [messageType, setMessageType] = useState<'chat' | 'announcement'>('chat');
   const [unread, setUnread] = useState(0);
   const [sending, setSending] = useState(false);
@@ -77,9 +79,18 @@ export function FamilyGroupChat({ role, editorName, onEditorNameChange }: Props)
   }, [open, messages.length]);
 
   const send = async () => {
-    const text = draft.trim();
+    const body = draft.trim();
+    const title = announcementTitle.trim();
+    const text = messageType === 'announcement' && role === 'admin'
+      ? `${title}\n\n${body}`.trim()
+      : body;
     const name = editorName.trim();
-    if (!supabase || !role || !text || !name || sending) return;
+    if (!supabase || !role || !body || !name || sending) return;
+    if (role === 'admin' && messageType === 'announcement' && !confirmAnnouncement) {
+      setConfirmAnnouncement(true);
+      return;
+    }
+    setConfirmAnnouncement(false);
     setSending(true);
     setError('');
     const { error: sendError } = await supabase.from('family_chat_messages').insert({
@@ -94,6 +105,7 @@ export function FamilyGroupChat({ role, editorName, onEditorNameChange }: Props)
       return;
     }
     setDraft('');
+    setAnnouncementTitle('');
     await loadMessages();
   };
 
@@ -135,7 +147,7 @@ export function FamilyGroupChat({ role, editorName, onEditorNameChange }: Props)
                   {item.message_type === 'announcement' && <span className="inline-flex items-center gap-1 rounded bg-amber-300 px-2 py-0.5 font-bold text-amber-950"><Megaphone className="h-3 w-3" /> THÔNG BÁO</span>}
                   <time className="ml-auto text-stone-500">{new Date(item.created_at).toLocaleString('vi-VN')}</time>
                 </div>
-                <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-stone-800">{item.message}</p>
+                {item.message_type === 'announcement' ? (() => { const parts = item.message.split(/\\n\\s*\\n/); return <><p className="font-extrabold text-amber-950">{parts[0]}</p><p className="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed text-stone-800">{parts.slice(1).join('\\n\\n')}</p></>; })() : <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-stone-800">{item.message}</p>}
               </article>
             ))}
             <div ref={bottomRef} />
@@ -148,19 +160,23 @@ export function FamilyGroupChat({ role, editorName, onEditorNameChange }: Props)
               <button type="button" onClick={() => setMessageType('announcement')} className={messageType === 'announcement' ? 'rounded-lg bg-amber-400 px-3 py-2 text-xs font-bold text-amber-950' : 'rounded-lg bg-stone-200 px-3 py-2 text-xs font-bold text-stone-700'}>Thông báo toàn họ</button>
             </div>
           )}
-          <form onSubmit={(event) => { event.preventDefault(); void send(); }} className="flex items-end gap-2 border-t border-amber-200 p-3">
+          <form onSubmit={(event) => { event.preventDefault(); void send(); }} className="flex flex-col gap-2 border-t border-amber-200 p-3">
+            {role === 'admin' && messageType === 'announcement' && <input value={announcementTitle} onChange={(event) => setAnnouncementTitle(event.target.value)} maxLength={120} placeholder="Tiêu đề thông báo chung" className="w-full rounded-xl border border-amber-300 bg-white px-3 py-2 text-sm text-stone-900 outline-none focus:border-red-700" />}
+            <div className="flex items-end gap-2">
             <textarea
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
               maxLength={3000}
               rows={2}
-              placeholder={editorName.trim() ? 'Viết tin nhắn...' : 'Nhập tên hiển thị phía trên trước...'}
+              placeholder={editorName.trim() ? (messageType === 'announcement' && role === 'admin' ? 'Nội dung thông báo gửi đến tất cả thành viên...' : 'Viết tin nhắn...') : 'Nhập tên hiển thị phía trên trước...'}
               className="min-h-[44px] flex-1 resize-y rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 outline-none focus:border-red-700"
             />
-            <button type="submit" disabled={!draft.trim() || !editorName.trim() || sending} className="inline-flex h-11 items-center gap-2 rounded-xl bg-red-900 px-4 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-40">
-              <Send className="h-4 w-4" /> Gửi
+            <button type="submit" disabled={!draft.trim() || !editorName.trim() || (role === 'admin' && messageType === 'announcement' && !announcementTitle.trim()) || sending} className="inline-flex h-11 items-center gap-2 rounded-xl bg-red-900 px-4 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-40">
+              <Send className="h-4 w-4" /> {messageType === 'announcement' && role === 'admin' ? 'Gửi thông báo' : 'Gửi'}
             </button>
+            </div>
           </form>
+          {confirmAnnouncement && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4"><div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl"><h3 className="font-extrabold text-stone-900">Xác nhận gửi thông báo chung?</h3><p className="mt-2 text-sm text-stone-600">Thông báo này sẽ hiển thị với tất cả thành viên trong ứng dụng.</p><p className="mt-2 rounded-lg bg-amber-50 p-3 text-sm font-bold text-amber-950">{announcementTitle}</p><div className="mt-4 flex justify-end gap-2"><button type="button" onClick={() => setConfirmAnnouncement(false)} className="rounded-lg bg-stone-100 px-3 py-2 text-sm font-bold text-stone-700">Hủy</button><button type="button" onClick={() => void send()} className="rounded-lg bg-red-900 px-3 py-2 text-sm font-bold text-white">Xác nhận gửi</button></div></div></div>}
         </section>
       )}
     </>
