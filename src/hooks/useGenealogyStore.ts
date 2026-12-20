@@ -73,6 +73,7 @@ const LS_ROLE_KEY = 'gia_pha_mau_role_v1';
 const DEFAULT_SETTINGS: AppSettings = {
   id: 'default',
   reminder_email: '',
+  admin_facebook_url: '',
   reminder_days_before: 3,
   ten_ho: 'MẪU',
   cau_doi_trai: 'Phúc Đức Tổ Tiên Gieo Trồng Từ Kiếp Trước',
@@ -87,6 +88,7 @@ function normalizeSettings(row: any): AppSettings {
   return {
     id: 'default',
     reminder_email: typeof row?.reminder_email === 'string' ? row.reminder_email : '',
+    admin_facebook_url: typeof row?.admin_facebook_url === 'string' ? row.admin_facebook_url : '',
     reminder_days_before: Number.isFinite(days) ? Math.min(30, Math.max(0, Math.round(days))) : 3,
     ten_ho: !rawTenHo ? 'MẪU' : rawTenHo,
     cau_doi_trai: typeof row?.cau_doi_trai === 'string' ? row.cau_doi_trai : 'Phúc Đức Tổ Tiên Gieo Trồng Từ Kiếp Trước',
@@ -1789,7 +1791,7 @@ export function useGenealogyStore() {
             showToast(`Lỗi lưu cài đặt lên Supabase: ${error.message}`, 'error');
             throw error;
           }
-          const { reminder_email: _e, reminder_days_before: _d, ten_ho: _t, cau_doi_trai: _ct, cau_doi_phai: _cp, ...legacy } = settingsRow;
+          const { reminder_email: _e, admin_facebook_url: _af, reminder_days_before: _d, ten_ho: _t, cau_doi_trai: _ct, cau_doi_phai: _cp, ...legacy } = settingsRow;
           const retry = await supabase.from('app_settings').upsert(legacy, { onConflict: 'id' });
           if (retry.error) {
             showToast(`Lỗi lưu cài đặt lên Supabase: ${retry.error.message}`, 'error');
@@ -1855,7 +1857,7 @@ export function useGenealogyStore() {
 
   // Admin: Cài đặt nhắc giỗ qua email (bản Nâng cấp)
   const updateReminderSettings = useCallback(
-    async (email: string, daysBefore: number, printText?: { ten_ho: string; cau_doi_trai: string; cau_doi_phai: string }) => {
+    async (email: string, daysBefore: number, printText?: { ten_ho: string; cau_doi_trai: string; cau_doi_phai: string; admin_facebook_url?: string }) => {
       const cleanEmail = email.trim();
       if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
         throw new Error('Địa chỉ email nhận nhắc giỗ chưa đúng định dạng.');
@@ -1866,7 +1868,7 @@ export function useGenealogyStore() {
         id: 'default',
         reminder_email: cleanEmail,
         reminder_days_before: days,
-        ...(printText ? { ten_ho: printText.ten_ho.trim(), cau_doi_trai: printText.cau_doi_trai.trim(), cau_doi_phai: printText.cau_doi_phai.trim() } : {}),
+        ...(printText ? { ten_ho: printText.ten_ho.trim(), cau_doi_trai: printText.cau_doi_trai.trim(), cau_doi_phai: printText.cau_doi_phai.trim(), ...(printText.admin_facebook_url !== undefined ? { admin_facebook_url: printText.admin_facebook_url.trim() } : {}) } : {}),
         updated_at: new Date().toISOString(),
       });
       showToast(
