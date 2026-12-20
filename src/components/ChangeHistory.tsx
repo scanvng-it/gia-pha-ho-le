@@ -31,7 +31,7 @@ export function formatChangeTime(iso: string): string {
 }
 
 function fieldLabel(field: string): string {
-  if (field === '*') return 'Cập nhật thông tin (nhiều trường)';
+  if (field === '*') return 'Thêm / xóa người';
   const storyLabels: Record<string, string> = {
     ky_uc_de_xuat_add: 'Đề xuất thêm ký ức', ky_uc_de_xuat_update: 'Đề xuất sửa ký ức',
     ky_uc_de_xuat_delete: 'Đề xuất xóa ký ức', ky_uc_de_xuat_huy: 'Thành viên hủy đề xuất ký ức',
@@ -143,7 +143,7 @@ const ChangeRow: React.FC<{
     : 'rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs space-y-1'}>
     <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
       {pendingNumber ? <span className="inline-flex items-center rounded bg-sky-200 px-1.5 py-0.5 text-sky-900 font-bold">#{pendingNumber}</span> : null}
-      <span className="font-bold text-stone-900">{mediaActionLabel(change) ?? fieldLabel(change.field)}</span>
+      <span className="font-bold text-stone-900">{mediaActionLabel(change) ?? (change.field === '*' && change.source === 'approve_request' ? 'Cập nhật thông tin (nhiều trường)' : fieldLabel(change.field))}</span>
       <span className="text-stone-500">{formatChangeTime(change.created_at)}</span>
       <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-semibold">
         {changeSourceLabel(change.source)}
