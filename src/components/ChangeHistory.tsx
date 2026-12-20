@@ -136,7 +136,8 @@ const ChangeRow: React.FC<{
   memberLabel?: string;
   pendingNumber?: number;
   isPendingProposal?: boolean;
-}> = ({ change, memberName, onMemberClick, memberLabel = 'Người có thay đổi:', canRestore, restoring, onRestore, pendingNumber, isPendingProposal = false }) => {
+  proposalBy?: string;
+}> = ({ change, memberName, onMemberClick, memberLabel = 'Người có thay đổi:', canRestore, restoring, onRestore, pendingNumber, isPendingProposal = false, proposalBy }) => {
   return (
   <div className={isPendingProposal
     ? 'rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs space-y-1'
@@ -182,6 +183,11 @@ const ChangeRow: React.FC<{
         <>
           {' '}• Người xử lý: <strong>Admin ({change.changed_by || 'chưa ghi tên'})</strong>
           {' '}• Người đề xuất: <strong>{change.confirmed_by?.match(/của (.*?)(?::|$)/)?.[1] || '(chưa ghi tên)'}</strong>
+        </>
+      )}
+      {proposalBy?.trim() && (
+        <>
+          {' '}• Người đề xuất: <strong>{proposalBy}</strong>
         </>
       )}
       {change.confirmed_by && !/^(story-proposal-approved|story-proposal-rejected)$/.test(change.source) && (
@@ -764,11 +770,18 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
                   : undefined;
                 const relatedId = String(cancelledAdd?.changes?._related_member_id?.new ?? cancelledAdd?.changes?.id_bo?.new ?? cancelledAdd?.changes?.id_me?.new ?? '');
                 const relatedMember = members.find((m) => m.id === relatedId);
+                const photoProposalKind = c.field === 'de_xuat_xoa_anh_dai_dien' ? 'avatar' : c.field === 'de_xuat_xoa_anh_mo' ? 'mo' : '';
+                const matchingPhotoProposal = photoProposalKind ? media.find((item) =>
+                  item.member_id === c.member_id && item.kind === photoProposalKind &&
+                  normalizePhotoAuditPath(item.url) === normalizePhotoAuditPath(c.old_value) &&
+                  Boolean(item.xoa_de_xuat_boi?.trim())
+                ) : undefined;
                 return <ChangeRow
                   key={'change-' + c.id}
                   change={c}
                   pendingNumber={pendingLogNumbers.get(c.id)}
                   isPendingProposal={pendingLogNumbers.has(c.id)}
+                  proposalBy={matchingPhotoProposal?.xoa_de_xuat_boi}
                   memberName={directMember ? `${directMember.ho_ten} (${directMember.id})` : relatedMember ? `${relatedMember.ho_ten} (${relatedMember.id}) — hồ sơ cha/mẹ liên quan` : c.member_id}
                   memberLabel={directMember ? 'Người có thay đổi:' : 'Hồ sơ liên quan:'}
                   onMemberClick={directMember && onOpenMember ? () => onOpenMember(directMember) : relatedMember && onOpenMember ? () => onOpenMember(relatedMember) : undefined}
