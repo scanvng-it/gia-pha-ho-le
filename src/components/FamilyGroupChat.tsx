@@ -115,6 +115,7 @@ export function FamilyGroupChat({ role, editorName, onEditorNameChange }: Props)
 
   return (
     <>
+      {!open && <button type="button" onClick={() => setOpen(true)} className="fixed bottom-20 right-4 z-[64] inline-flex items-center gap-2 rounded-full border border-amber-300 bg-red-950 px-4 py-3 text-xs font-extrabold text-amber-100 shadow-xl"><Megaphone className="h-4 w-4" /> Tin nhắn & thông báo{unread > 0 ? ` (${unread})` : ''}</button>}
       {open && (
         <section className="fixed inset-2 z-[90] mx-auto flex max-w-2xl flex-col overflow-hidden rounded-2xl border border-amber-400/60 bg-[#fffaf0] shadow-2xl sm:inset-x-4 sm:inset-y-6">
           <header className="flex items-center justify-between gap-3 bg-red-950 px-4 py-3 text-amber-50">
