@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Bell, Check, CheckCheck, Facebook, Heart, X } from 'lucide-react';
 import { deviceIdentity, supabase } from '../lib/supabase';
 import { playNotificationChime } from '../utils/notificationSound';
-import type { AppSettings, Member } from '../types/genealogy';
+import type { Member } from '../types/genealogy';
 
 type DeviceNotification = {
   id: string;
@@ -42,12 +42,12 @@ function readKnownDeviceIds(key: string): string[] | null {
 
 type Props = {
   members: Member[];
-  settings: AppSettings;
   onOpenMember: (member: Member) => void;
 };
 
-export function DeviceNotifications({ members, settings, onOpenMember }: Props) {
+export function DeviceNotifications({ members, onOpenMember }: Props) {
   const [items, setItems] = useState<DeviceNotification[]>([]);
+  const [adminFacebookUrl, setAdminFacebookUrl] = useState('');
   const [open, setOpen] = useState(false);
   const knownIdsRef = useRef<Set<string> | null>(null);
   const knownIdsStorageKey = DEVICE_KNOWN_IDS_PREFIX + deviceIdentity.id;
@@ -60,6 +60,8 @@ export function DeviceNotifications({ members, settings, onOpenMember }: Props) 
       .eq('device_id', deviceIdentity.id)
       .order('created_at', { ascending: false })
       .limit(40);
+    const { data: contactData } = await supabase.from('admin_contact_settings').select('facebook_url').eq('id', 'default').maybeSingle();
+    setAdminFacebookUrl(typeof contactData?.facebook_url === 'string' ? contactData.facebook_url : '');
     if (!error && data) {
       const next = data as DeviceNotification[];
       const nextIds = new Set(next.map((item) => item.id));
@@ -250,7 +252,7 @@ export function DeviceNotifications({ members, settings, onOpenMember }: Props) 
                     </div>
                     {(() => {
                       const contacts = [
-                        { label: 'Facebook / Messenger', href: safeAdminContactLink(settings.admin_facebook_url, ['facebook.com', 'www.facebook.com', 'm.me']), Icon: Facebook, style: 'border-blue-200 bg-blue-50 text-blue-800' },
+                        { label: 'Facebook / Messenger', href: safeAdminContactLink(adminFacebookUrl, ['facebook.com', 'www.facebook.com', 'm.me', 'messenger.com', 'fb.com', 'fb.me']), Icon: Facebook, style: 'border-blue-200 bg-blue-50 text-blue-800' },
                       ].filter((contact) => contact.href);
                       return (
                         <div className="mt-2 rounded-xl border border-stone-200 bg-white p-2.5">
