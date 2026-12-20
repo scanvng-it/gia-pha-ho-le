@@ -239,6 +239,11 @@ export const ProposalModal: React.FC<ProposalModalProps> = ({
       if (col === 'chua_xac_minh' || col === 'id_me') continue;
       init[col] = member[col];
     }
+    // Hồ sơ còn sống không được giữ năm mất/ngày giỗ/thông tin mộ trong form.
+    // Delta của lần sửa sẽ gửi giá trị rỗng để làm sạch dữ liệu cũ không phù hợp.
+    if (init.trang_thai !== 'da_mat') {
+      for (const col of DECEASED_ONLY_FIELDS) init[col] = '';
+    }
     return init;
   };
 
