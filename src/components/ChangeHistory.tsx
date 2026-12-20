@@ -581,42 +581,39 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
     /^ky_uc_de_xuat_(add|update|delete)$/.test(change.field) ||
     change.source === 'story-proposal-submitted'
   );
-  const isResolvedProposal = (change: MemberChange) => rows.some((candidate) => {
-    if (candidate.member_id !== change.member_id) return false;
-    if (new Date(candidate.created_at).getTime() < new Date(change.created_at).getTime()) return false;
-    const resolution = /^(story-proposal-approved|story-proposal-rejected|story-proposal-cancelled|xoa-anh-admin-da-duyet|xoa-anh-admin-tu-choi|huy-de-xoa-anh-member|huy-de-xuat-member)$/.test(candidate.source) ||
-      /^ket_qua_de_xuat_/.test(candidate.field) ||
-      /^huy_de_xuat/.test(candidate.field) ||
-      candidate.field === 'ky_uc_de_xuat_tu_choi' ||
-      candidate.field === 'ky_uc_de_xuat_huy';
-    if (!resolution) return false;
-    if (change.request_id && candidate.request_id) return change.request_id === candidate.request_id;
-    // Xóa ảnh không có request_id trong member_changes: ghép kết quả theo
-    // đúng đường dẫn ảnh, không để xử lý ảnh A vô tình đóng đề xuất ảnh B.
+  const isResolvedProposal = (change: MemberChange) => {
+    // Với đề xuất xóa ảnh, trạng thái hiện tại trong member_media là nguồn sự thật.
+    // Không ghép theo changed_by vì người trực tiếp thao tác có thể khác người hủy.
     if (change.field === 'de_xuat_xoa_anh_dai_dien' || change.field === 'de_xuat_xoa_anh_mo') {
-      const resultField = change.field === 'de_xuat_xoa_anh_dai_dien'
-        ? 'ket_qua_de_xuat_xoa_anh_dai_dien'
-        : 'ket_qua_de_xuat_xoa_anh_mo';
-      const cancelField = change.field === 'de_xuat_xoa_anh_dai_dien'
-        ? 'huy_de_xuat_xoa_anh_dai_dien'
-        : 'huy_de_xuat_xoa_anh_mo';
-      if (candidate.field === resultField) {
-        return String(candidate.old_value ?? '') === String(change.old_value ?? '');
-      }
-      if (candidate.field === cancelField) {
-        const newerSameSender = rows.some((other) =>
-          other.member_id === change.member_id &&
-          other.field === change.field &&
-          other.changed_by === change.changed_by &&
-          new Date(other.created_at).getTime() > new Date(change.created_at).getTime() &&
-          new Date(other.created_at).getTime() < new Date(candidate.created_at).getTime()
-        );
-        return candidate.changed_by === change.changed_by && !newerSameSender;
-      }
-      return false;
+      const kind = change.field === 'de_xuat_xoa_anh_dai_dien' ? 'avatar' : 'mo';
+      const path = normalizePhotoAuditPath(change.old_value);
+      const activeItem = media.find((item) =>
+        item.member_id === change.member_id &&
+        item.kind === kind &&
+        normalizePhotoAuditPath(item.url) === path &&
+        Boolean(item.xoa_de_xuat_boi?.trim())
+      );
+      if (!activeItem) return true;
+      const activeAt = new Date(activeItem.xoa_de_xuat_luc || activeItem.created_at).getTime() || 0;
+      const submittedAt = new Date(change.created_at).getTime() || 0;
+      // Chỉ dòng gửi gần nhất tương ứng với lần đề xuất đang chờ mới được đánh số.
+      return Math.abs(activeAt - submittedAt) > 5000;
     }
-    return true;
-  });
+
+    return rows.some((candidate) => {
+      if (candidate.member_id !== change.member_id) return false;
+      if (new Date(candidate.created_at).getTime() < new Date(change.created_at).getTime()) return false;
+      const resolution = /^(story-proposal-approved|story-proposal-rejected|story-proposal-cancelled|xoa-anh-admin-da-duyet|xoa-anh-admin-tu-choi|huy-de-xoa-anh-member|huy-de-xuat-member)$/.test(candidate.source) ||
+        /^ket_qua_de_xuat_/.test(candidate.field) ||
+        /^huy_de_xuat/.test(candidate.field) ||
+        candidate.field === 'ky_uc_de_xuat_tu_choi' ||
+        candidate.field === 'ky_uc_de_xuat_huy';
+      if (!resolution) return false;
+      // Ký ức và đề xuất hồ sơ có request_id: chỉ kết thúc đúng đề xuất đó.
+      if (change.request_id && candidate.request_id) return change.request_id === candidate.request_id;
+      return false;
+    });
+  };
   const pendingLogs = proposalRows.filter((change) => !isResolvedProposal(change));
   // Một đề xuất xóa ảnh được ghi ở cả member_changes (nhật ký) và
   // member_media (trạng thái chờ duyệt). Chỉ render bản nhật ký nếu đã có
