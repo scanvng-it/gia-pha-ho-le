@@ -587,11 +587,7 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
     return !pendingLogs.some((change) =>
       change.member_id === item.member_id &&
       change.field === expectedField &&
-      String(change.old_value ?? '') === String(item.url ?? '') &&
-      Math.abs(
-        new Date(change.created_at).getTime() -
-        new Date(item.xoa_de_xuat_luc || item.created_at).getTime()
-      ) < 5 * 60 * 1000
+      String(change.old_value ?? '') === String(item.url ?? '')
     );
   });
   const pendingLogNumbers = new Map<string, number>();
