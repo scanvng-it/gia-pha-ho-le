@@ -265,3 +265,18 @@ export function safeMapLink(value: string): string {
   const v = String(value ?? '').trim();
   return /^https:\/\/[^\s]+$/i.test(v) ? v : '';
 }
+
+/** Chỉ nhận liên kết HTTPS thuộc Facebook hoặc Messenger. */
+export function safeFacebookLink(value: string): string {
+  const v = String(value ?? '').trim();
+  if (!/^https:\/\//i.test(v) || /\\s/.test(v)) return '';
+  try {
+    const url = new URL(v);
+    const host = url.hostname.toLowerCase();
+    const allowed = ['facebook.com', 'fb.com', 'fb.me', 'm.me', 'messenger.com'];
+    if (url.protocol !== 'https:' || !allowed.some((domain) => host === domain || host.endsWith(`.${domain}`))) return '';
+    return url.toString();
+  } catch {
+    return '';
+  }
+}
