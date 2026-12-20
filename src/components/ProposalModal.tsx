@@ -112,6 +112,9 @@ const EDITABLE_PROFILE_FIELDS: CsvColumnKey[] = [
   'ghi_chu',
 ];
 
+// Chỉ hiển thị và gửi các trường tử vong khi hồ sơ ở trạng thái Đã mất.
+const DECEASED_ONLY_FIELDS: readonly CsvColumnKey[] = ['ngay_mat', 'ngay_gio_am', 'noi_an_tang', 'link_ban_do'];
+const isDeceasedOnlyField = (col: string) => (DECEASED_ONLY_FIELDS as readonly string[]).includes(col);
 
 type ProposalMode = 'edit' | 'add_child' | 'add_spouse';
 
@@ -248,6 +251,10 @@ export const ProposalModal: React.FC<ProposalModalProps> = ({
       if (col === 'chua_xac_minh' || col === 'id_me') continue;
       init[col] = member[col];
     }
+    // Hồ sơ còn sống: xóa dữ liệu tử vong cũ khỏi draft để delta có thể làm sạch khi gửi.
+    if (init.trang_thai !== 'da_mat') {
+      for (const col of DECEASED_ONLY_FIELDS) init[col] = '';
+    }
     return init;
   };
 
@@ -310,6 +317,7 @@ export const ProposalModal: React.FC<ProposalModalProps> = ({
       for (const col of CSV_COLUMNS) {
         if (col === 'chua_xac_minh' || col === 'id_me') continue;
         if (isContactField(col) && !showsContactInfo(draft as { trang_thai?: string })) continue;
+        if (isDeceasedOnlyField(col) && draft.trang_thai !== 'da_mat') continue;
         const val = draft[col];
         if (val !== undefined && String(val).trim() !== '') {
           changes[col] = {
@@ -1011,6 +1019,7 @@ export const ProposalModal: React.FC<ProposalModalProps> = ({
                   if (col === 'thong_tin_chong' && draft.vai_tro !== 'con_gai') return null;
                   // Lệnh 025: người đã mất không nhập SĐT, địa chỉ cư trú.
                   if (isContactField(col) && !showsContactInfo(draft as { trang_thai?: string })) return null;
+                  if (isDeceasedOnlyField(col) && draft.trang_thai !== 'da_mat') return null;
 
                   const isChanged =
                     mode === 'edit' &&
@@ -1038,13 +1047,17 @@ export const ProposalModal: React.FC<ProposalModalProps> = ({
                         <select
                           value={String(draft.trang_thai ?? 'con_song')}
                           onChange={(e) =>
-                            setDraft((prev) => ({
-                              ...prev,
-                              // Có ngày giỗ thì khóa Đã mất.
-                              trang_thai: String(prev.ngay_gio_am ?? '').trim()
-                                ? 'da_mat'
-                                : e.target.value,
-                            }))
+                            setDraft((prev) => {
+                              const nextStatus = e.target.value;
+                              return {
+                                ...prev,
+                                trang_thai: nextStatus,
+                                // Chọn Còn sống thì xóa năm mất, ngày giỗ và thông tin mộ cũ.
+                                ...(nextStatus === 'con_song'
+                                  ? { ngay_mat: '', ngay_gio_am: '', noi_an_tang: '', link_ban_do: '' }
+                                  : {}),
+                              };
+                            })
                           }
                           className={`w-full px-3 py-1.5 border rounded-lg bg-white font-semibold ${
                             isChanged ? 'border-amber-500 bg-amber-50/40' : 'border-stone-300'
