@@ -815,6 +815,7 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
                   <span className="rounded bg-amber-100 px-1.5 py-0.5 font-bold text-amber-900">ĐANG CHỜ DUYỆT</span>
                 </div>
                 <p className="text-stone-600">Người đề xuất: <strong>{request.by || 'Chưa rõ'}</strong></p>
+                {request.changes?._changed_by?.new && <p className="text-stone-600">Người sửa: <strong>{String(request.changes._changed_by.new)}</strong></p>}
                 <p className="text-stone-600">Hồ sơ liên quan: <strong>{member?.ho_ten || related?.ho_ten || request.target_id}</strong></p>
                 {request.note?.trim() && <p className="text-stone-600">Ghi chú: {request.note}</p>}
                 {onOpenMember && (member || related) && <button type="button" onClick={() => onOpenMember(member || related!)} className="text-sky-800 font-bold underline">Mở hồ sơ</button>}
