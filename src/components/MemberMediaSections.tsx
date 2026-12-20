@@ -409,15 +409,22 @@ function StorySection({
     finally { setBusy(false); }
   };
   const ownProposals = storyProposals.filter((p) => p.member_id === member.id && p.requester_name.trim().toLocaleLowerCase('vi') === requesterName.trim().toLocaleLowerCase('vi'));
-  // Một đề xuất đang chờ trên hồ sơ này sẽ khóa mọi thao tác thêm/sửa/xóa
-  // của tất cả thành viên; chỉ Admin xử lý xong mới mở lại.
-  const hasPendingStoryProposalForMember = storyProposals.some(
-    (p) => p.member_id === member.id && p.status === 'PENDING',
+  // Khóa đúng bài ký ức đã có đề xuất, không khóa các bài khác cùng hồ sơ.
+  const hasPendingStoryProposalForStory = (storyId: string) => storyProposals.some(
+    (p) => p.member_id === member.id && p.story_id === storyId && p.status === 'PENDING',
+  );
+  const hasPendingAddStoryProposal = storyProposals.some(
+    (p) => p.member_id === member.id && p.action === 'add' && !p.story_id && p.status === 'PENDING',
   );
   const submit = async (params: { action: 'add' | 'update' | 'delete'; storyId?: string; title?: string; content?: string; audioBlob?: Blob | null; audioUrl?: string }) => {
     if (!onSubmitStoryProposal) throw new Error('Chức năng gửi đề xuất chưa sẵn sàng.');
-    if (hasPendingStoryProposalForMember) {
-      throw new Error('Hồ sơ này đang có đề xuất ký ức chờ Admin duyệt. Tạm thời không thể thêm, sửa hoặc xóa cho đến khi Admin xử lý.');
+    const duplicate = params.storyId
+      ? hasPendingStoryProposalForStory(params.storyId)
+      : params.action === 'add' && hasPendingAddStoryProposal;
+    if (duplicate) {
+      throw new Error(params.storyId
+        ? 'Bài ký ức này đã có đề xuất đang chờ Admin phê duyệt. Vui lòng chờ Admin xử lý trước khi gửi lại. Các bài ký ức khác vẫn có thể đề xuất riêng.'
+        : 'Hồ sơ này đã có đề xuất thêm ký ức đang chờ Admin phê duyệt. Vui lòng chờ Admin xử lý trước khi thêm bài mới.');
     }
     const name = requesterName.trim();
     if (!name) throw new Error('Chưa xác định được Người sửa. Vui lòng chọn tên trong mục “Bạn là ai” rồi thử lại.');
@@ -448,8 +455,8 @@ function StorySection({
                 {speakingStoryId === story.id ? 'Tắt đọc' : 'Nghe lời kể'}
               </button>}
               {(isAdmin || onSubmitStoryProposal) && <>
-              <button type="button" disabled={!isAdmin && hasPendingStoryProposalForMember} title={!isAdmin && hasPendingStoryProposalForMember ? 'Đang có đề xuất ký ức chờ Admin duyệt' : undefined} onClick={() => setEditingId(story.id)} className="px-2.5 py-1 rounded-lg border border-stone-300 bg-white text-xs font-bold flex items-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"><Pencil className="w-3.5 h-3.5" /> {isAdmin ? 'Sửa' : 'Đề xuất sửa'}</button>
-              <button type="button" disabled={busy || (!isAdmin && hasPendingStoryProposalForMember)} title={!isAdmin && hasPendingStoryProposalForMember ? 'Đang có đề xuất ký ức chờ Admin duyệt' : undefined} onClick={() => {
+              <button type="button" disabled={!isAdmin && hasPendingStoryProposalForStory(story.id)} title={!isAdmin && hasPendingStoryProposalForStory(story.id) ? 'Bài ký ức này đã có đề xuất đang chờ Admin duyệt' : undefined} onClick={() => setEditingId(story.id)} className="px-2.5 py-1 rounded-lg border border-stone-300 bg-white text-xs font-bold flex items-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"><Pencil className="w-3.5 h-3.5" /> {isAdmin ? 'Sửa' : 'Đề xuất sửa'}</button>
+              <button type="button" disabled={busy || (!isAdmin && hasPendingStoryProposalForStory(story.id))} title={!isAdmin && hasPendingStoryProposalForStory(story.id) ? 'Bài ký ức này đã có đề xuất đang chờ Admin duyệt' : undefined} onClick={() => {
                 if (window.confirm(isAdmin ? 'Xóa bài kể này?' : 'Gửi đề xuất xóa bài kể này? Admin duyệt xong mới xóa.')) {
                   void run(() => isAdmin ? onDeleteStory(story) : submit({ action: 'delete', storyId: story.id }));
                 }
@@ -465,7 +472,7 @@ function StorySection({
           else await submit({ action: 'add', title, content, audioBlob });
           setEditingId(null);
         })} showToast={showToast} /></div>
-      ) : <button type="button" disabled={!isAdmin && hasPendingStoryProposalForMember} title={!isAdmin && hasPendingStoryProposalForMember ? 'Đang có đề xuất ký ức chờ Admin duyệt' : undefined} onClick={() => setEditingId('new')} className="mt-3 px-3 py-1.5 rounded-lg bg-red-800 hover:bg-red-900 text-white text-xs font-bold flex items-center gap-1 cursor-pointer"><BookOpen className="w-3.5 h-3.5" /> {isAdmin ? 'Thêm bài ký ức & lời kể' : 'Đề xuất thêm ký ức & lời kể'}</button>)}
+      ) : <button type="button" disabled={!isAdmin && hasPendingAddStoryProposal} title={!isAdmin && hasPendingAddStoryProposal ? 'Đã có đề xuất thêm ký ức đang chờ Admin duyệt' : undefined} onClick={() => setEditingId('new')} className="mt-3 px-3 py-1.5 rounded-lg bg-red-800 hover:bg-red-900 text-white text-xs font-bold flex items-center gap-1 cursor-pointer"><BookOpen className="w-3.5 h-3.5" /> {isAdmin ? 'Thêm bài ký ức & lời kể' : 'Đề xuất thêm ký ức & lời kể'}</button>)}
       {!isAdmin && ownProposals.length > 0 && <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-2">
         <p className="text-xs font-bold text-amber-900">Lịch sử đề xuất ký ức</p>
         <div className="space-y-0">
