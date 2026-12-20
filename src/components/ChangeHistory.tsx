@@ -502,6 +502,17 @@ interface ModalProps {
   onOpenMember?: (member: Member) => void;
 }
 
+// Chuẩn hóa đường dẫn ảnh để so sánh nhật ký member_changes với URL đã ký trong member_media.
+// member_media.url có thể là URL Supabase đầy đủ, còn old_value thường chỉ là storage path.
+function normalizePhotoAuditPath(value: unknown): string {
+  let path = String(value ?? '').trim();
+  if (!path) return '';
+  path = path.split(/[?#]/, 1)[0];
+  path = path.replace(/^.*\\/storage\\/v1\\/object\\/(?:public|sign|authenticated)\\/[^/]+\\//i, '');
+  try { path = decodeURIComponent(path); } catch { /* Giữ nguyên nếu URL encoding không hợp lệ. */ }
+  return path.replace(/^\\/+/, '').replace(/\\\\/g, '/');
+}
+
 /** Modal tổng "Lịch sử thay đổi" (Admin, mở từ header), lọc + tối đa 200 dòng mới nhất. */
 export const ChangeHistoryModal: React.FC<ModalProps> = ({
   open,
@@ -597,11 +608,14 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
       ? 'de_xuat_xoa_anh_dai_dien'
       : item.kind === 'mo' ? 'de_xuat_xoa_anh_mo' : '';
     if (!expectedField) return true;
-    return !pendingLogs.some((change) =>
-      change.member_id === item.member_id &&
-      change.field === expectedField &&
-      String(change.old_value ?? '') === String(item.url ?? '')
-    );
+    const mediaPath = normalizePhotoAuditPath(item.url);
+    return !pendingLogs.some((change) => {
+      if (change.member_id !== item.member_id || change.field !== expectedField) return false;
+      const logPath = normalizePhotoAuditPath(change.old_value);
+      // Cùng một đề xuất xóa ảnh: so sánh storage path đã chuẩn hóa,
+      // không so sánh URL ký tạm thời với đường dẫn lưu trong nhật ký.
+      return Boolean(mediaPath && logPath && mediaPath === logPath);
+    });
   });
   const pendingLogNumbers = new Map<string, number>();
   const pendingRequestNumbers = new Map<string, number>();
