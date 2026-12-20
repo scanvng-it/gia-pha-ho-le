@@ -508,9 +508,15 @@ function normalizePhotoAuditPath(value: unknown): string {
   let path = String(value ?? '').trim();
   if (!path) return '';
   path = path.split(/[?#]/, 1)[0];
-  path = path.replace(/^.*\\/storage\\/v1\\/object\\/(?:public|sign|authenticated)\\/[^/]+\\//i, '');
+  const marker = '/storage/v1/object/';
+  const markerIndex = path.indexOf(marker);
+  if (markerIndex >= 0) {
+    const segments = path.slice(markerIndex + marker.length).split('/');
+    if (segments.length > 2) path = segments.slice(2).join('/');
+  }
   try { path = decodeURIComponent(path); } catch { /* Giữ nguyên nếu URL encoding không hợp lệ. */ }
-  return path.replace(/^\\/+/, '').replace(/\\\\/g, '/');
+  while (path.startsWith('/')) path = path.slice(1);
+  return path;
 }
 
 /** Modal tổng "Lịch sử thay đổi" (Admin, mở từ header), lọc + tối đa 200 dòng mới nhất. */
