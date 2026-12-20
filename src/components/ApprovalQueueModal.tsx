@@ -244,7 +244,7 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
                           <img src={item.url} alt={loai} className="w-16 h-16 object-cover rounded-md border border-stone-300" />
                         </a>
                         <div className="min-w-0 flex-1 text-xs text-stone-700">
-                          <div className="font-bold text-stone-900 text-sm truncate">{loai} — {nguoi?.ho_ten ?? 'Không rõ người'}</div>
+                          <div className="font-bold text-stone-900 text-sm whitespace-normal break-words leading-snug">{loai} của {nguoi ? `${nguoi.ho_ten} (${nguoi.id})` : `thành viên không xác định (${item.member_id})`}</div>
                           {nguoi && (
                             <button type="button" onClick={() => onOpenMember?.(nguoi)} disabled={!onOpenMember}
                               className="mt-1 inline-flex min-h-[32px] items-center rounded-md border border-sky-300 bg-sky-50 px-2 py-1 font-bold text-sky-900 underline underline-offset-2 disabled:opacity-50">
