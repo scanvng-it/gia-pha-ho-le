@@ -601,6 +601,7 @@ export function useGenealogyStore() {
         if (
           (!mediaRes.error && mediaRes.data) ||
           (!storiesRes.error && storiesRes.data) ||
+          (!proposalsRes.error && proposalsRes.data) ||
           (!confirmationsRes.error && confirmationsRes.data)
         ) {
           const upChannel = supabase.channel('gia-pha-mau-nang-cap');
@@ -641,6 +642,27 @@ export function useGenealogyStore() {
                 } else if (payload.eventType === 'DELETE') {
                   const oldId = (payload.old as any)?.id;
                   if (oldId) setStories((prev) => prev.filter((x) => x.id !== oldId));
+                }
+              },
+            );
+          }
+          if (!proposalsRes.error && proposalsRes.data) {
+            upChannel.on(
+              'postgres_changes',
+              { event: '*', schema: 'public', table: 'member_story_proposals' },
+              (payload) => {
+                if (payload.eventType === 'INSERT' || payload.eventType === 'UPDATE') {
+                  const incoming = payload.new as MemberStoryProposal;
+                  void signedMediaUrl(incoming.audio_url).then((audioUrl) => {
+                    const resolved = { ...incoming, audio_url: audioUrl };
+                    setStoryProposals((prev) => {
+                      const idx = prev.findIndex((x) => x.id === incoming.id);
+                      return idx === -1 ? [resolved, ...prev] : prev.map((x, i) => (i === idx ? resolved : x));
+                    });
+                  });
+                } else if (payload.eventType === 'DELETE') {
+                  const oldId = (payload.old as any)?.id;
+                  if (oldId) setStoryProposals((prev) => prev.filter((x) => x.id !== oldId));
                 }
               },
             );
@@ -1897,6 +1919,47 @@ export function useGenealogyStore() {
             },
           }
         : params.changes;
+
+      // Chặn trùng theo từng trường của cùng một hồ sơ, không khóa cả hồ sơ.
+      // Đọc trực tiếp hàng chờ dùng chung; trigger Supabase vẫn là lớp bảo vệ
+      // cuối cùng để xử lý hai thiết bị gửi đồng thời.
+      if (isSupabaseConfigured && supabase) {
+        const { data: pendingForMember, error: pendingLookupError } = await supabase
+          .from('pending_requests')
+          .select('req_id, by, changes')
+          .eq('target_id', params.targetId)
+          .eq('status', 'PENDING');
+        if (pendingLookupError) {
+          throw new Error(`Không kiểm tra được đề xuất đang chờ: ${pendingLookupError.message}`);
+        }
+        const fieldLabels: Record<string, string> = {
+          ho_ten: 'Họ tên', nam_sinh: 'Năm sinh', ngay_mat: 'Ngày mất',
+          ngay_gio_am: 'Ngày giỗ âm lịch', gioi_tinh: 'Giới tính',
+          vai_tro: 'Vai trò', id_bo: 'Cha', id_me: 'Mẹ',
+          id_chong: 'Chồng', thong_tin_chong: 'Thông tin chồng',
+          nghe_nghiep: 'Nghề nghiệp', noi_cong_tac: 'Nơi công tác',
+          hoc_vi: 'Học vị', hoc_ham: 'Học hàm', giai_thuong: 'Giải thưởng',
+          so_dien_thoai: 'Số điện thoại', dia_chi: 'Địa chỉ',
+          ghi_chu: 'Ghi chú', trang_thai: 'Trạng thái', thu_tu: 'Thứ tự',
+          doi: 'Đời', ngay_sinh: 'Ngày sinh', biet_danh: 'Biệt danh',
+          noi_an_tang: 'Nơi an táng', link_ban_do: 'Bản đồ mộ',
+        };
+        const proposedFields = Object.keys(normalizedChanges).filter((field) => !field.startsWith('_'));
+        const conflict = (pendingForMember ?? []).find((pending: any) =>
+          proposedFields.some((field) =>
+            Object.prototype.hasOwnProperty.call(pending.changes ?? {}, field),
+          ),
+        );
+        if (conflict) {
+          const field = proposedFields.find((key) =>
+            Object.prototype.hasOwnProperty.call(conflict.changes ?? {}, key),
+          )!;
+          throw new Error(
+            `Trường "${fieldLabels[field] ?? field}" của hồ sơ này đã có đề xuất đang chờ Admin xử lý (người gửi: ${conflict.by || 'Thành viên'}). Vui lòng chờ duyệt, từ chối hoặc hủy rồi mới gửi lại. Các trường khác vẫn có thể đề xuất riêng.`,
+          );
+        }
+      }
+
       const ts = Date.now();
       const deviceTokenHash = isSupabaseConfigured ? await getDeviceTokenHash() : '';
       const req: PendingRequest = {
@@ -3337,20 +3400,18 @@ export function useGenealogyStore() {
     if (role !== 'member') throw new Error('Chỉ Thành viên mới được gửi đề xuất ký ức.');
     if (!supabase || !storiesAvailable) throw new Error('Ký ức & lời kể chưa được kích hoạt.');
     if (!params.requesterName.trim()) throw new Error('Vui lòng nhập tên người đề xuất.');
-    // Kiểm tra sớm để tránh tải ghi âm lên khi thiết bị đã có đề xuất ký ức chờ duyệt.
-    // RPC ở database vẫn là lớp bảo vệ cuối cùng, tránh gửi trùng đồng thời từ nhiều tab.
-    const deviceTokenHash = await getDeviceTokenHash();
+    // Chỉ chặn khi cùng một bài ký ức đã có đề xuất đang chờ.
+    // Bài khác của cùng hồ sơ vẫn được đề xuất bình thường.
     const { data: pendingProposal, error: pendingLookupError } = await supabase
       .from('member_story_proposals')
       .select('id')
-      .eq('device_id', deviceIdentity.id)
-      .eq('device_token_hash', deviceTokenHash)
       .eq('member_id', params.memberId)
       .eq('status', 'PENDING')
+      .eq('story_id', params.storyId ?? '00000000-0000-0000-0000-000000000000')
       .limit(1)
       .maybeSingle();
     if (!pendingLookupError && pendingProposal) {
-      throw new Error('Bạn đã có một đề xuất Ký ức & lời kể của người này đang chờ Admin duyệt. Vui lòng chờ Admin xử lý hoặc hủy đề xuất hiện tại trước khi gửi đề xuất khác cho cùng người.');
+      throw new Error('Ký ức này đã có đề xuất đang chờ Admin phê duyệt. Vui lòng chờ Admin xử lý trước khi gửi lại. Các ký ức khác vẫn có thể đề xuất riêng.');
     }
     let audioUrl = params.audioUrl ? (storagePathFromUrl(params.audioUrl) ?? params.audioUrl) : '';
     if (params.audioBlob) audioUrl = await uploadStoryProposalAudio(params.memberId, params.audioBlob);

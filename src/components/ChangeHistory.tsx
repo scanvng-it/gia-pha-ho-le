@@ -138,7 +138,7 @@ const ChangeRow: React.FC<{
 }> = ({ change, memberName, onMemberClick, memberLabel = 'Người có thay đổi:', canRestore, restoring, onRestore, pendingNumber, isPendingProposal = false }) => {
   return (
   <div className={isPendingProposal
-    ? 'rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs space-y-1'
+    ? 'rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs space-y-1'
     : 'rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs space-y-1'}>
     <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
       {pendingNumber ? <span className="inline-flex items-center rounded bg-sky-200 px-1.5 py-0.5 text-sky-900 font-bold">#{pendingNumber}</span> : null}
@@ -210,8 +210,6 @@ interface SectionProps {
   role: UserRole;
   fetchMemberChanges: (memberId: string) => Promise<MemberChangesResult>;
   pendingRequests: PendingRequest[];
-  /** Tên người đang đăng nhập; thành viên chỉ xem đề xuất do chính mình gửi. */
-  authorName?: string;
   /** Admin khôi phục old_value của một dòng (ghi mới, không xóa dòng cũ). */
   onRestoreChange?: (member: Member, change: MemberChange) => Promise<void>;
 }
@@ -222,7 +220,6 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
   role,
   fetchMemberChanges,
   pendingRequests,
-  authorName = '',
   onRestoreChange,
 }) => {
   const [state, setState] = useState<'loading' | 'ready' | 'unavailable'>('loading');
@@ -233,15 +230,11 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
   // Đề xuất thêm con/vợ tạo mã người mới làm target_id, còn hồ sơ gốc
   // được lưu trong _related_member_id. Hiển thị vòng đời đề xuất ở cả hai hồ sơ
   // để lịch sử không biến mất sau khi Admin duyệt/từ chối.
-  const normalizedAuthor = authorName.trim().toLocaleLowerCase('vi');
   const requestRows = pendingRequests.filter((request) => {
     const relatedMemberId = String(request.changes?._related_member_id?.new ?? '');
     const belongsToMember = request.target_id === member.id || relatedMemberId === member.id;
-    // Không để thành viên khác xem đề xuất của nhau; Admin vẫn xem toàn bộ.
-    return belongsToMember && (role === 'admin' || (
-      normalizedAuthor !== '' &&
-      String(request.by || '').trim().toLocaleLowerCase('vi') === normalizedAuthor
-    ));
+    // Lịch sử đề xuất của hồ sơ được chia sẻ đồng nhất cho mọi thành viên.
+    return belongsToMember;
   });
   const timeline = [
     ...rows.map((change) => ({
@@ -360,16 +353,13 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
           'xoa-anh-admin-tu-choi',
           'huy-de-xuat-member',
           'huy-de-xoa-anh-member',
+          'story-proposal-submitted',
+          'story-proposal-cancelled',
+          'story-proposal-approved',
+          'story-proposal-rejected',
         ]);
         setRows(role === 'member'
-          ? res.rows.filter((row) => {
-              if (!memberVisibleSources.has(row.source)) return false;
-              // Nhật ký duyệt đề xuất chỉ hiện với đúng người đã gửi đề xuất đó.
-              if (row.source === 'approve_request') {
-                return requestRows.some((request) => request.req_id === row.request_id);
-              }
-              return true;
-            })
+          ? res.rows.filter((row) => memberVisibleSources.has(row.source))
           : res.rows);
         setState(res.available ? 'ready' : 'unavailable');
       })
@@ -379,7 +369,7 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [fetchMemberChanges, member.id, reloadNonce, role, requestRows.map((request) => request.req_id).join('|')]);
+  }, [fetchMemberChanges, member.id, reloadNonce, role]);
 
   const handleRestore = useCallback(
     async (change: MemberChange) => {
@@ -539,6 +529,33 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
   if (!open) return null;
   const nameById = new Map(members.map((m) => [m.id, m.ho_ten]));
 
+  // Nhật ký tổng của Admin gom các đề xuất từ cả member_changes và hàng chờ hồ sơ.
+  const proposalRows = rows.filter((change) =>
+    /^de_xuat_/.test(change.field) ||
+    /^ky_uc_de_xuat_(add|update|delete)$/.test(change.field) ||
+    change.source === 'story-proposal-submitted'
+  );
+  const isResolvedProposal = (change: MemberChange) => rows.some((candidate) => {
+    if (candidate.member_id !== change.member_id) return false;
+    if (new Date(candidate.created_at).getTime() < new Date(change.created_at).getTime()) return false;
+    const resolution = /^(story-proposal-approved|story-proposal-rejected|story-proposal-cancelled|xoa-anh-admin-da-duyet|xoa-anh-admin-tu-choi|huy-de-xoa-anh-member|huy-de-xuat-member)$/.test(candidate.source) ||
+      /^ket_qua_de_xuat_/.test(candidate.field) ||
+      /^huy_de_xuat/.test(candidate.field) ||
+      candidate.field === 'ky_uc_de_xuat_tu_choi' ||
+      candidate.field === 'ky_uc_de_xuat_huy';
+    if (!resolution) return false;
+    if (change.request_id && candidate.request_id) return change.request_id === candidate.request_id;
+    return true;
+  });
+  const pendingLogs = proposalRows.filter((change) => !isResolvedProposal(change));
+  const pendingLogNumbers = new Map<string, number>();
+  [...pendingLogs].sort((a,b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
+    .forEach((change,index) => pendingLogNumbers.set(change.id,index+1));
+  const pendingRequestNumbers = new Map<string, number>();
+  [...pendingRequests].filter((request) => request.status === 'PENDING')
+    .sort((a,b) => Number(a.ts || 0) - Number(b.ts || 0))
+    .forEach((request,index) => pendingRequestNumbers.set(request.req_id,pendingLogs.length+index+1));
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-5 backdrop-blur-[1px]">
       <div className="bg-[#fdfaf3] w-full max-w-3xl max-h-[92vh] rounded-2xl shadow-2xl border border-amber-900/20 flex flex-col overflow-hidden">
@@ -628,10 +645,14 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
             <p className="text-xs text-stone-500">Không có thay đổi nào khớp bộ lọc.</p>
           )}
           {state === 'ready' &&
-            rows.map((c) => (
+            rows.map((c) => {
+              const pendingNumber = pendingLogNumbers.get(c.id);
+              return (
               <ChangeRow
                 key={c.id}
                 change={c}
+                pendingNumber={pendingNumber}
+                isPendingProposal={pendingNumber !== undefined}
                 memberName={(() => {
                   const directMember = members.find((m) => m.id === c.member_id);
                   if (directMember) return `${directMember.ho_ten} (${directMember.id})`;
@@ -673,7 +694,28 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
                   return relatedMember && onOpenMember ? () => onOpenMember(relatedMember) : undefined;
                 })()}
               />
-            ))}
+              );
+            })}
+          {state === 'ready' && pendingRequests.filter((request) => request.status === 'PENDING').map((request) => {
+            const member = members.find((m) => m.id === request.target_id);
+            const relatedId = String(request.changes?._related_member_id?.new ?? request.changes?.id_bo?.new ?? request.changes?.id_me?.new ?? '');
+            const related = members.find((m) => m.id === relatedId);
+            const timestamp = Number(request.ts || 0);
+            return (
+              <article key={request.req_id} className="rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex rounded bg-rose-200 px-1.5 py-0.5 font-bold text-rose-950">#{pendingRequestNumbers.get(request.req_id)}</span>
+                  <strong className="text-stone-900">{request.type === 'THEM_NGUOI' ? 'Đề xuất thêm người' : 'Đề xuất cập nhật hồ sơ'}</strong>
+                  <span className="rounded bg-amber-100 px-1.5 py-0.5 font-bold text-amber-900">ĐANG CHỜ DUYỆT</span>
+                </div>
+                <p className="text-stone-600">Người đề xuất: <strong>{request.by || 'Chưa rõ'}</strong></p>
+                <p className="text-stone-600">Hồ sơ liên quan: <strong>{member?.ho_ten || related?.ho_ten || request.target_id}</strong></p>
+                {request.note?.trim() && <p className="text-stone-600">Ghi chú: {request.note}</p>}
+                {onOpenMember && (member || related) && <button type="button" onClick={() => onOpenMember(member || related!)} className="text-sky-800 font-bold underline">Mở hồ sơ</button>}
+                {timestamp > 0 && <p className="text-stone-500">{new Date(timestamp < 1_000_000_000_000 ? timestamp * 1000 : timestamp).toLocaleString('vi-VN')}</p>}
+              </article>
+            );
+          })}
         </div>
       </div>
     </div>
