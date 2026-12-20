@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Bell, Check, CheckCheck, Heart, X } from 'lucide-react';
+import { Bell, Check, CheckCheck, Heart, MessageCircle, X } from 'lucide-react';
 import { deviceIdentity, supabase } from '../lib/supabase';
 import { playNotificationChime } from '../utils/notificationSound';
 import type { Member } from '../types/genealogy';
@@ -236,6 +236,13 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
                     }`}>
                       {decisionTextFor(item)}
                     </div>
+                    <button
+                      type="button"
+                      onClick={() => window.dispatchEvent(new Event('gia-pha-open-family-chat'))}
+                      className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-2 text-[11px] font-bold text-red-900 shadow-sm hover:bg-red-50"
+                    >
+                      <MessageCircle size={15} /> Trao đổi trong chat gia đình
+                    </button>
                     <p className="mt-1 text-[10px] text-stone-400">{new Date(item.created_at).toLocaleString('vi-VN')}</p>
                     <button
                       type="button"
