@@ -3292,7 +3292,7 @@ export function useGenealogyStore() {
         );
       }
       const luc = new Date().toISOString();
-      setMedia((prev) => prev.map((x) => (x.id === item.id ? { ...x, xoa_de_xuat_boi: ten, xoa_de_xuat_luc: luc, xoa_de_xuat_device_id: deviceIdentity.id, xoa_de_xuat_device_token_hash: deviceTokenHash } : x)));
+      setMedia((prev) => prev.map((x) => (x.id === item.id ? { ...x, xoa_de_xuat_boi: ten, xoa_de_sua_boi: ten, xoa_de_xuat_luc: luc, xoa_de_xuat_device_id: deviceIdentity.id, xoa_de_xuat_device_token_hash: deviceTokenHash } : x)));
       showToast('Đã gửi đề xuất xóa ảnh. Admin duyệt xong ô sẽ trống để tải ảnh mới.', 'success');
     },
     [editorName, requireMediaTables, role, setEditorName, showToast],
