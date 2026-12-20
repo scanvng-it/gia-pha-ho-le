@@ -109,9 +109,7 @@ const EDITABLE_PROFILE_FIELDS: CsvColumnKey[] = [
   'dia_chi',
   'noi_an_tang',
   'link_ban_do',
-  'lien_he_zalo',
   'lien_he_facebook',
-  'lien_he_telegram',
   'ghi_chu',
 ];
 
@@ -213,9 +211,7 @@ export const ProposalModal: React.FC<ProposalModalProps> = ({
         biet_danh: '',
         noi_an_tang: '',
         link_ban_do: '',
-        lien_he_zalo: '',
         lien_he_facebook: '',
-        lien_he_telegram: '',
       };
     }
     if (forMode === 'add_spouse') {
@@ -249,9 +245,7 @@ export const ProposalModal: React.FC<ProposalModalProps> = ({
         biet_danh: '',
         noi_an_tang: '',
         link_ban_do: '',
-        lien_he_zalo: '',
         lien_he_facebook: '',
-        lien_he_telegram: '',
       };
     }
     const init: Record<string, string | number> = {};
