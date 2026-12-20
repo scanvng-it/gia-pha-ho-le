@@ -143,7 +143,7 @@ const ChangeRow: React.FC<{
     : 'rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs space-y-1'}>
     <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
       {pendingNumber ? <span className="inline-flex items-center rounded bg-sky-200 px-1.5 py-0.5 text-sky-900 font-bold">#{pendingNumber}</span> : null}
-      <span className="font-bold text-stone-900">{mediaActionLabel(change) ?? fieldLabel(change.field)}</span>
+      <span className="font-bold text-stone-900">{mediaActionLabel(change) ?? (change.field === '*' && change.source === 'approve_request' ? 'Cập nhật thông tin (nhiều trường)' : fieldLabel(change.field))}</span>
       <span className="text-stone-500">{formatChangeTime(change.created_at)}</span>
       <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-semibold">
         {changeSourceLabel(change.source)}
@@ -694,96 +694,75 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
           {state === 'ready' && rows.length === 0 && !pendingRequests.some((request) => request.status === 'PENDING') && pendingPhotoRequests.length === 0 && (
             <p className="text-xs text-stone-500">Không có thay đổi nào khớp bộ lọc.</p>
           )}
-          {state === 'ready' &&
-            rows.map((c) => {
-              const pendingNumber = pendingLogNumbers.get(c.id);
-              return (
-              <ChangeRow
-                key={c.id}
-                change={c}
-                pendingNumber={pendingNumber}
-                isPendingProposal={pendingNumber !== undefined}
-                memberName={(() => {
-                  const directMember = members.find((m) => m.id === c.member_id);
-                  if (directMember) return `${directMember.ho_ten} (${directMember.id})`;
-                  // Đề xuất thêm người bị hủy: mã người mới chưa có hồ sơ trong cây.
-                  // Mở hồ sơ cha/mẹ đã tồn tại để dòng nhật ký vẫn có đích bấm hữu ích.
-                  const cancelledAdd = c.source === 'huy-de-xuat-member'
-                    ? pendingRequests.find((request) =>
-                        request.type === 'THEM_NGUOI' &&
-                        request.target_id === c.member_id &&
-                        request.status === 'CANCELLED')
-                    : undefined;
-                  const relatedId = String(
-                    cancelledAdd?.changes?._related_member_id?.new ??
-                    cancelledAdd?.changes?.id_bo?.new ??
-                    cancelledAdd?.changes?.id_me?.new ??
-                    ''
-                  );
-                  const relatedMember = members.find((m) => m.id === relatedId);
-                  return relatedMember
-                    ? `${relatedMember.ho_ten} (${relatedMember.id}) — hồ sơ cha/mẹ liên quan`
-                    : `${c.member_id} (hồ sơ người mới đã hủy)`;
-                })()}
-                memberLabel={members.some((m) => m.id === c.member_id) ? 'Người có thay đổi:' : 'Hồ sơ liên quan:'}
-                onMemberClick={(() => {
-                  const directMember = members.find((m) => m.id === c.member_id);
-                  if (directMember) return onOpenMember ? () => onOpenMember(directMember) : undefined;
-                  if (c.source !== 'huy-de-xuat-member') return undefined;
-                  const cancelledAdd = pendingRequests.find((request) =>
-                    request.type === 'THEM_NGUOI' &&
-                    request.target_id === c.member_id &&
-                    request.status === 'CANCELLED');
-                  const relatedId = String(
-                    cancelledAdd?.changes?._related_member_id?.new ??
-                    cancelledAdd?.changes?.id_bo?.new ??
-                    cancelledAdd?.changes?.id_me?.new ??
-                    ''
-                  );
-                  const relatedMember = members.find((m) => m.id === relatedId);
-                  return relatedMember && onOpenMember ? () => onOpenMember(relatedMember) : undefined;
-                })()}
-              />
-              );
-            })}
-          {state === 'ready' && pendingPhotoRequests.map((item) => {
-            const member = members.find((m) => m.id === item.member_id);
-            const timestamp = item.xoa_de_xuat_luc || item.created_at;
-            return (
-              <article key={'photo-proposal-' + item.id} className="rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex rounded bg-rose-200 px-1.5 py-0.5 font-bold text-rose-950">#{pendingPhotoNumbers.get(item.id)}</span>
-                  <strong className="text-stone-900">Đề xuất xóa {item.kind === 'avatar' ? 'ảnh đại diện' : item.kind === 'mo' ? 'ảnh mộ' : 'ảnh tư liệu'}</strong>
-                  <span className="rounded bg-amber-100 px-1.5 py-0.5 font-bold text-amber-900">ĐANG CHỜ DUYỆT</span>
-                </div>
-                <p className="text-stone-600">Người đề xuất: <strong>{item.xoa_de_xuat_boi || 'Chưa rõ'}</strong></p>
-                <p className="text-stone-600">Hồ sơ liên quan: <strong>{member?.ho_ten || item.member_id}</strong></p>
-                {item.caption?.trim() && <p className="text-stone-600">Ảnh: {item.caption}</p>}
-                {onOpenMember && member && <button type="button" onClick={() => onOpenMember(member)} className="text-sky-800 font-bold underline">Mở hồ sơ</button>}
-                {timestamp && <p className="text-stone-500">{new Date(timestamp).toLocaleString('vi-VN')}</p>}
-              </article>
-            );
-          })}
-          {state === 'ready' && pendingRequests.filter((request) => request.status === 'PENDING').map((request) => {
-            const member = members.find((m) => m.id === request.target_id);
-            const relatedId = String(request.changes?._related_member_id?.new ?? request.changes?.id_bo?.new ?? request.changes?.id_me?.new ?? '');
-            const related = members.find((m) => m.id === relatedId);
-            const timestamp = Number(request.ts || 0);
-            return (
-              <article key={request.req_id} className="rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs space-y-1">
+          {state === 'ready' && (() => {
+            const timeline = [
+              ...rows.map((change) => ({ kind: 'change' as const, id: change.id, timestamp: new Date(change.created_at).getTime() || 0, change })),
+              ...pendingRequests.filter((request) => request.status === 'PENDING').map((request) => ({
+                kind: 'request' as const, id: request.req_id,
+                timestamp: Number(request.ts || 0) < 1_000_000_000_000 ? Number(request.ts || 0) * 1000 : Number(request.ts || 0),
+                request,
+              })),
+              ...pendingPhotoRequests.map((item) => ({
+                kind: 'photo' as const, id: item.id,
+                timestamp: new Date(item.xoa_de_xuat_luc || item.created_at).getTime() || 0,
+                item,
+              })),
+            ].sort((a, b) => b.timestamp - a.timestamp).slice(0, 200);
+            return timeline.map((entry) => {
+              if (entry.kind === 'change') {
+                const c = entry.change;
+                const directMember = members.find((m) => m.id === c.member_id);
+                const cancelledAdd = !directMember && c.source === 'huy-de-xuat-member'
+                  ? pendingRequests.find((request) => request.type === 'THEM_NGUOI' && request.target_id === c.member_id && request.status === 'CANCELLED')
+                  : undefined;
+                const relatedId = String(cancelledAdd?.changes?._related_member_id?.new ?? cancelledAdd?.changes?.id_bo?.new ?? cancelledAdd?.changes?.id_me?.new ?? '');
+                const relatedMember = members.find((m) => m.id === relatedId);
+                return <ChangeRow
+                  key={'change-' + c.id}
+                  change={c}
+                  pendingNumber={pendingLogNumbers.get(c.id)}
+                  isPendingProposal={pendingLogNumbers.has(c.id)}
+                  memberName={directMember ? `${directMember.ho_ten} (${directMember.id})` : relatedMember ? `${relatedMember.ho_ten} (${relatedMember.id}) — hồ sơ cha/mẹ liên quan` : c.member_id}
+                  memberLabel={directMember ? 'Người có thay đổi:' : 'Hồ sơ liên quan:'}
+                  onMemberClick={directMember && onOpenMember ? () => onOpenMember(directMember) : relatedMember && onOpenMember ? () => onOpenMember(relatedMember) : undefined}
+                />;
+              }
+              if (entry.kind === 'photo') {
+                const item = entry.item;
+                const member = members.find((m) => m.id === item.member_id);
+                const timestamp = item.xoa_de_xuat_luc || item.created_at;
+                return <article key={'photo-proposal-' + item.id} className="rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex rounded bg-rose-200 px-1.5 py-0.5 font-bold text-rose-950">#{pendingPhotoNumbers.get(item.id)}</span>
+                    <strong className="text-stone-900">Đề xuất xóa {item.kind === 'avatar' ? 'ảnh đại diện' : item.kind === 'mo' ? 'ảnh mộ' : 'ảnh tư liệu'}</strong>
+                    <span className="rounded bg-amber-100 px-1.5 py-0.5 font-bold text-amber-900">ĐANG CHỜ DUYỆT</span>
+                  </div>
+                  <p className="text-stone-600">Người đề xuất: <strong>{item.xoa_de_xuat_boi || 'Chưa rõ'}</strong></p>
+                  <p className="text-stone-600">Hồ sơ liên quan: <strong>{member?.ho_ten || item.member_id}</strong></p>
+                  {item.caption?.trim() && <p className="text-stone-600">Ảnh: {item.caption}</p>}
+                  {onOpenMember && member && <button type="button" onClick={() => onOpenMember(member)} className="text-sky-800 font-bold underline">Mở hồ sơ</button>}
+                  {timestamp && <p className="text-stone-500">{new Date(timestamp).toLocaleString('vi-VN')}</p>}
+                </article>;
+              }
+              const request = entry.request;
+              const member = members.find((m) => m.id === request.target_id);
+              const relatedId = String(request.changes?._related_member_id?.new ?? request.changes?.id_bo?.new ?? request.changes?.id_me?.new ?? '');
+              const related = members.find((m) => m.id === relatedId);
+              return <article key={request.req_id} className="rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="inline-flex rounded bg-rose-200 px-1.5 py-0.5 font-bold text-rose-950">#{pendingRequestNumbers.get(request.req_id)}</span>
                   <strong className="text-stone-900">{request.type === 'THEM_NGUOI' ? 'Đề xuất thêm người' : 'Đề xuất cập nhật hồ sơ'}</strong>
                   <span className="rounded bg-amber-100 px-1.5 py-0.5 font-bold text-amber-900">ĐANG CHỜ DUYỆT</span>
                 </div>
-                <p className="text-stone-600">Người đề xuất: <strong>{String(request.changes?._changed_by?.new || request.by || 'Chưa rõ')}</strong></p>
+                <p className="text-stone-600">Người đề xuất: <strong>{request.by || 'Chưa rõ'}</strong></p>
                 <p className="text-stone-600">Hồ sơ liên quan: <strong>{member?.ho_ten || related?.ho_ten || request.target_id}</strong></p>
                 {request.note?.trim() && <p className="text-stone-600">Ghi chú: {request.note}</p>}
                 {onOpenMember && (member || related) && <button type="button" onClick={() => onOpenMember(member || related!)} className="text-sky-800 font-bold underline">Mở hồ sơ</button>}
-                {timestamp > 0 && <p className="text-stone-500">{new Date(timestamp < 1_000_000_000_000 ? timestamp * 1000 : timestamp).toLocaleString('vi-VN')}</p>}
-              </article>
-            );
-          })}
+                {entry.timestamp > 0 && <p className="text-stone-500">{new Date(entry.timestamp).toLocaleString('vi-VN')}</p>}
+              </article>;
+            });
+          })()}
+
         </div>
       </div>
     </div>
