@@ -173,7 +173,6 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                 spellCheck={false}
                 placeholder="Chạm vào đây để chọn khóa truy cập…"
                 onFocus={() => void runPasskeyLogin(true)}
-                disabled={passkeyBusy}
                 className="w-full rounded-xl border border-amber-800/50 bg-white px-3 py-2.5 text-sm text-stone-800 outline-none focus:ring-2 focus:ring-amber-700 disabled:opacity-60"
               />
               <p className="text-[11px] text-stone-500 text-center">
