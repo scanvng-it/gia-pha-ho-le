@@ -53,7 +53,18 @@ export function MemberPendingProposals({ requests, media, members, editorName, o
     });
   }, [requests, media, storyProposals]);
 
-  if (pending.length === 0) return null;
+  // Chỉ hiện thanh thu gọn ở giao diện chính nếu chính thành viên đang đăng nhập
+  // có ít nhất một đề xuất đang chờ. Khi đã hiện, danh sách bên trong vẫn là hàng chờ chung.
+  const currentName = editorName.trim().toLocaleLowerCase('vi');
+  const hasOwnPending = pending.some((entry) => {
+    const sender = entry.kind === 'request'
+      ? String(entry.request.changes?._changed_by?.new || entry.request.by || '').trim()
+      : entry.kind === 'photo'
+        ? String(entry.item.xoa_de_xuat_boi || '').trim()
+        : String(entry.proposal.requester_name || '').trim();
+    return Boolean(currentName && sender.toLocaleLowerCase('vi') === currentName);
+  });
+  if (pending.length === 0 || !hasOwnPending) return null;
 
   return (
     <section className="shrink-0 border-b border-amber-200 bg-amber-50/95 px-3 py-2 sm:px-5">

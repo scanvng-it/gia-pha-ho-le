@@ -1588,6 +1588,7 @@ export function App() {
             open={changeHistoryModalOpen}
             members={store.members}
             pendingRequests={store.requests}
+            media={store.media}
             fetchChangeHistory={store.fetchChangeHistory}
             onClose={() => setChangeHistoryModalOpen(false)}
             onOpenMember={(member) => {
