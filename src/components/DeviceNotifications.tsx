@@ -203,8 +203,14 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
   };
   const decisionTextFor = (item: DeviceNotification) => {
     if (item.kind === 'announcement') return item.note;
-    if (item.notification_type === 'PHOTO_DELETE' && item.status === 'REJECTED') return 'Admin quyết định giữ lại ảnh, không duyệt xóa. Cần thêm thời gian để xác minh thông tin trước khi xét duyệt. Vui lòng liên hệ Admin.';
-    if (item.notification_type === 'PHOTO_DELETE' && item.status === 'APPROVED') return 'Admin đã chấp nhận yêu cầu xóa ảnh.';
+    if (item.notification_type === 'PHOTO_DELETE' && item.status === 'REJECTED') {
+      const reviewer = item.note?.match(/Admin xử lý:\\s*([^\\n.]+)/)?.[1]?.trim();
+      return `Admin quyết định giữ lại ảnh, không duyệt xóa. Cần thêm thời gian để xác minh thông tin trước khi xét duyệt.${reviewer ? ` Admin xử lý: ${reviewer}.` : ''} Vui lòng liên hệ Admin.`;
+    }
+    if (item.notification_type === 'PHOTO_DELETE' && item.status === 'APPROVED') {
+      const reviewer = item.note?.match(/Admin xử lý:\\s*([^\\n.]+)/)?.[1]?.trim();
+      return `Admin đã chấp nhận yêu cầu xóa ảnh.${reviewer ? ` Admin xử lý: ${reviewer}.` : ''}`;
+    }
     if (item.notification_type === 'STORY_PROPOSAL') {
       const adminNote = item.note?.match(/Admin xử lý: ([^.]+)/)?.[1];
       const reviewNote = item.note?.match(/Ghi chú: ([\s\S]*)$/)?.[1]?.trim();
@@ -242,10 +248,10 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
                 {item.kind === 'announcement'
                   ? <div className="mt-2 rounded-xl border border-amber-300 bg-white px-3 py-2 text-sm leading-relaxed text-stone-800 whitespace-pre-wrap">{decisionTextFor(item)}</div>
                   : <>
-                    <p className="mt-1 text-xs leading-relaxed text-stone-600">Ghi chú của bạn: {item.note?.trim() || 'Không có ghi chú.'}</p>
+                    {item.notification_type !== 'PHOTO_DELETE' && <p className="mt-1 text-xs leading-relaxed text-stone-600">Ghi chú của bạn: {item.note?.trim() || 'Không có ghi chú.'}</p>}
                     <div className={`mt-2 rounded-xl border px-3 py-2 text-xs leading-relaxed ${item.status === 'APPROVED' ? 'border-emerald-100 bg-emerald-50 text-emerald-800' : 'border-rose-100 bg-rose-50 text-rose-800'}`}>{decisionTextFor(item)}</div>
                     <div className="mt-2 rounded-xl border border-stone-200 bg-white p-2.5">
-                      <p className="mb-2 text-[11px] font-bold text-stone-700">Liên hệ Admin{item.sender_name ? ` (${item.sender_name})` : ''}</p>
+                      <p className="mb-2 text-[11px] font-bold text-stone-700">Liên hệ Admin{item.notification_type === 'PHOTO_DELETE' ? (item.note?.match(/Admin xử lý:\\s*([^\\n.]+)/)?.[1]?.trim() ? ` (${item.note.match(/Admin xử lý:\\s*([^\\n.]+)/)?.[1]?.trim()})` : '') : ''}</p>
                       <div className="flex flex-wrap gap-2">
                         {safeAdminContactLink(adminFacebookUrl, ['facebook.com','www.facebook.com','m.me','messenger.com','fb.com','fb.me'])
                           ? <a href={safeAdminContactLink(adminFacebookUrl, ['facebook.com','www.facebook.com','m.me','messenger.com','fb.com','fb.me'])} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-[11px] font-bold text-blue-800"><Facebook size={14}/> Mở Facebook / Messenger</a>
