@@ -103,7 +103,8 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
       const fresh = incoming.filter((item) => !seenIds.current.has(item.id));
       if (hasLoaded.current && fresh.length) {
         playNotificationChime();
-        const newestAnnouncement = fresh.filter((item) => item.kind === 'announcement').sort((a, b) => a.created_at.localeCompare(b.created_at)).at(-1);
+        const announcements = fresh.filter((item) => item.kind === 'announcement').sort((a, b) => a.created_at.localeCompare(b.created_at));
+        const newestAnnouncement = announcements[announcements.length - 1];
         if (newestAnnouncement && 'speechSynthesis' in window) {
           window.speechSynthesis.cancel();
           const utterance = new SpeechSynthesisUtterance(`Thông báo chung. Admin ${newestAnnouncement.sender_name || ''}. ${newestAnnouncement.target_name}. ${newestAnnouncement.note}`);
