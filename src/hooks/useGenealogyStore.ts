@@ -1840,12 +1840,14 @@ export function useGenealogyStore() {
 
   // Admin: Cài đặt nhắc giỗ qua email (bản Nâng cấp)
   const updateReminderSettings = useCallback(
-    async (email: string, daysBefore: number, printText?: { ten_ho: string; cau_doi_trai: string; cau_doi_phai: string; admin_facebook_url?: string }) => {
+    async (email: string, daysBefore: number, printText?: { ten_ho: string; cau_doi_trai: string; cau_doi_phai: string; admin_facebook_url?: string; zalo_phone?: string }) => {
       const cleanEmail = email.trim();
       if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
         throw new Error('Địa chỉ email nhận nhắc giỗ chưa đúng định dạng.');
       }
       const adminFacebookUrl = printText?.admin_facebook_url?.trim() ?? '';
+      const adminZaloPhone = printText?.zalo_phone?.replace(/[^0-9+]/g, '') ?? '';
+      if (adminZaloPhone && !/^\+?\d{9,15}$/.test(adminZaloPhone)) throw new Error('Số điện thoại Zalo chưa đúng định dạng (9–15 chữ số).');
       if (adminFacebookUrl) {
         let parsed: URL;
         try { parsed = new URL(adminFacebookUrl); } catch { throw new Error('Liên kết Facebook/Messenger không đúng định dạng.'); }
@@ -1863,8 +1865,8 @@ export function useGenealogyStore() {
         ...(printText ? { ten_ho: printText.ten_ho.trim(), cau_doi_trai: printText.cau_doi_trai.trim(), cau_doi_phai: printText.cau_doi_phai.trim(), ...(printText.admin_facebook_url !== undefined ? { admin_facebook_url: printText.admin_facebook_url.trim() } : {}) } : {}),
         updated_at: new Date().toISOString(),
       });
-      if (isSupabaseConfigured && supabase && printText?.admin_facebook_url !== undefined) {
-        const { error } = await supabase.from('admin_contact_settings').upsert({ id: 'default', facebook_url: adminFacebookUrl, updated_at: new Date().toISOString() }, { onConflict: 'id' });
+      if (isSupabaseConfigured && supabase && (printText?.admin_facebook_url !== undefined || printText?.zalo_phone !== undefined)) {
+        const { error } = await supabase.from('admin_contact_settings').upsert({ id: 'default', facebook_url: adminFacebookUrl, zalo_phone: adminZaloPhone, updated_at: new Date().toISOString() }, { onConflict: 'id' });
         if (error) throw new Error(`Không lưu được liên hệ Admin: ${error.message}`);
       }
       showToast(
