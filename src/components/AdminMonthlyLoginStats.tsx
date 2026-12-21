@@ -60,10 +60,10 @@ export function AdminMonthlyLoginStats() {
   const monthLabel = new Intl.DateTimeFormat('vi-VN', { month: 'long', year: 'numeric' }).format(new Date());
   return (
     <>
-      <button type="button" onClick={() => setOpen((value) => !value)} className="fixed bottom-4 right-4 z-[75] inline-flex items-center gap-2 rounded-full border border-amber-300 bg-red-950 px-4 py-3 text-xs font-extrabold text-amber-50 shadow-xl">
+      <button type="button" onClick={() => setOpen((value) => !value)} className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-amber-300 bg-red-950 px-4 py-3 text-xs font-extrabold text-amber-50 shadow-sm">
         <Users className="h-4 w-4" /> Lượt đăng nhập tháng này
       </button>
-      {open && <section className="fixed bottom-16 right-4 z-[76] w-[min(27rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-amber-300 bg-[#fffaf0] shadow-2xl">
+      {open && <section className="mt-3 w-full overflow-hidden rounded-xl border border-amber-300 bg-[#fffaf0] shadow-sm">
       <header className="flex items-center justify-between gap-2 bg-red-950 px-4 py-3 text-amber-50">
         <div className="flex items-center gap-2">
           <Users className="h-5 w-5" />

@@ -1,31 +1,21 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Megaphone, Send, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
-import type { Member } from '../types/genealogy';
+import { AdminMonthlyLoginStats } from './AdminMonthlyLoginStats';
 
 type Props = {
   role: 'admin' | 'member' | null;
   editorName: string;
-  members: Member[];
 };
 
 /** Hộp soạn và gửi thông báo chung cho các thành viên. */
-export function FamilyGroupChat({ role, editorName, members }: Props) {
+export function FamilyGroupChat({ role, editorName }: Props) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState('');
   const [title, setTitle] = useState('');
   const [confirm, setConfirm] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
-  const [memberSearch, setMemberSearch] = useState('');
-  const sortedMembers = useMemo(
-    () => [...members].filter((member) => member.ho_ten?.trim()).sort((a, b) => a.ho_ten.localeCompare(b.ho_ten, 'vi')),
-    [members],
-  );
-  const visibleMembers = useMemo(() => {
-    const query = memberSearch.trim().toLocaleLowerCase('vi');
-    return query ? sortedMembers.filter((member) => member.ho_ten.toLocaleLowerCase('vi').includes(query)) : sortedMembers;
-  }, [memberSearch, sortedMembers]);
 
   useEffect(() => {
     const openComposer = () => { if (role === 'admin') setOpen(true); };
@@ -62,20 +52,9 @@ export function FamilyGroupChat({ role, editorName, members }: Props) {
       <form onSubmit={(event) => { event.preventDefault(); void send(); }} className="space-y-3 overflow-y-auto p-4">
         <p className="text-xs text-stone-600">Thông báo sẽ xuất hiện trong chuông “Thông báo của thiết bị này” khi thành viên mở ứng dụng. Không gửi thông báo khi ứng dụng đã đóng.</p>
         <section className="rounded-xl border border-amber-200 bg-white p-3">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="text-sm font-extrabold text-stone-800">Danh sách thành viên nhận thông báo</h3>
-            <span className="shrink-0 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-900">{sortedMembers.length} người</span>
-          </div>
-          <input value={memberSearch} onChange={(event) => setMemberSearch(event.target.value)} placeholder="Tìm tên thành viên..." className="mt-2 w-full rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-sm"/>
-          <div className="mt-2 max-h-44 overflow-y-auto rounded-lg border border-stone-100">
-            {visibleMembers.length ? visibleMembers.map((member) => (
-              <div key={member.id} className="flex items-center justify-between gap-2 border-b border-stone-100 px-3 py-2 text-sm last:border-b-0">
-                <span className="min-w-0 truncate text-stone-800">{member.ho_ten}</span>
-                <span className="shrink-0 text-xs text-stone-400">Đời {member.doi}</span>
-              </div>
-            )) : <p className="px-3 py-3 text-center text-xs text-stone-500">Không tìm thấy thành viên.</p>}
-          </div>
-          <p className="mt-2 text-[11px] text-stone-500">Đây là danh sách người trong gia phả. Thông báo chung được lưu một lần và hiển thị trên thiết bị của thành viên khi họ mở ứng dụng.</p>
+          <h3 className="mb-2 text-sm font-extrabold text-stone-800">Theo dõi đăng nhập thành viên</h3>
+          <AdminMonthlyLoginStats />
+          <p className="mt-2 text-[11px] text-stone-500">Bảng này ghi nhận tên người sửa, số lượt đăng nhập thành công trong tháng và thiết bị. Danh sách người nhận thông báo không hiển thị ở đây; thông báo chung vẫn gửi đến các thành viên khi họ mở ứng dụng.</p>
         </section>
         <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={120} placeholder="Tiêu đề thông báo" className="w-full rounded-xl border border-amber-300 bg-white px-3 py-2.5 text-sm"/>
         <textarea value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={2800} rows={5} placeholder="Nội dung thông báo gửi đến cả họ..." className="w-full resize-y rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm"/>
