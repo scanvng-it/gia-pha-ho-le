@@ -864,7 +864,7 @@ export function App() {
                 />
                 <StoryProposalAdminQueue proposals={store.storyProposals} members={store.members} stories={store.stories} onReview={store.reviewStoryProposal} onOpenMember={(m) => jumpAndFocusMember(m, true)} />
 
-                <button type="button" onClick={() => window.dispatchEvent(new Event('gia-pha-open-family-chat'))} className="px-2.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-amber-950 border border-amber-300 text-xs font-extrabold inline-flex items-center gap-1 transition cursor-pointer" title="Soạn tin nhắn hoặc thông báo chung cho tất cả thành viên"><Send className="w-3.5 h-3.5" /> Thông báo chung</button>
+                <button type="button" onClick={() => window.dispatchEvent(new Event('gia-pha-open-family-chat'))} className="px-2.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-amber-950 border border-amber-300 text-xs font-extrabold inline-flex items-center gap-1 transition cursor-pointer" title="Soạn thông báo chung cho tất cả thành viên"><Send className="w-3.5 h-3.5" /> Thông báo chung</button>
 
                 {/* 16/12/2026 anh Hán: nút riêng mở thẳng Đổi mật khẩu cả hai */}
                 <button
