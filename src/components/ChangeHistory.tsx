@@ -831,7 +831,7 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
               ...pendingRequests.filter((request) =>
                 request.type === 'THEM_NGUOI' && request.status === 'REJECTED' &&
                 (request.changes?._action?.new === 'CREATE_MEMBER' ||
-                  ['con_trai', 'con_gai', 'vo_dau'].includes(String(request.changes?.vai_tro?.new ?? '')))
+                  ['xuat_dinh', 'con_gai', 'vo_dau'].includes(String(request.changes?.vai_tro?.new ?? '')))
               ).map((request) => ({
                 kind: 'rejected-add-request' as const,
                 id: request.req_id,
