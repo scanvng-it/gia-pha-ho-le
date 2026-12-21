@@ -36,9 +36,9 @@ function readJson<T>(key: string, fallback: T): T {
   catch { return fallback; }
 }
 
-type Props = { members: Member[]; onOpenMember: (member: Member) => void };
+type Props = { members: Member[]; editorName: string; onOpenMember: (member: Member) => void };
 
-export function DeviceNotifications({ members, onOpenMember }: Props) {
+export function DeviceNotifications({ members, editorName, onOpenMember }: Props) {
   const [items, setItems] = useState<DeviceNotification[]>(() => readJson<DeviceNotification[]>(storageKey, []));
   const [adminContacts, setAdminContacts] = useState<Record<string, { facebook_url: string; zalo_phone: string }>>({});
   const [open, setOpen] = useState(false);
@@ -193,26 +193,39 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
       const id = item.request_id;
       readAnnouncementIds.current.add(id);
       try { localStorage.setItem(readKey, JSON.stringify([...readAnnouncementIds.current].slice(-500))); } catch { /* ignore */ }
+      if (supabase && editorName.trim()) {
+        const { error } = await supabase.from('announcement_read_receipts').upsert({
+          announcement_id: id, reader_name: editorName.trim().slice(0, 80), device_id: deviceIdentity.id,
+        }, { onConflict: 'announcement_id,device_id', ignoreDuplicates: true });
+        if (error) return;
+      }
       persist(items.map((row) => row.id === item.id ? { ...row, read_at: readAt } : row));
       return;
     }
     if (!supabase || item.read_at) return;
     const { error } = await supabase.from('device_notifications').update({ read_at: readAt }).eq('id', item.id);
     if (!error) persist(items.map((row) => row.id === item.id ? { ...row, read_at: readAt } : row));
-  }, [items, persist]);
+  }, [items, persist, editorName]);
 
   const markAllRead = useCallback(async () => {
     const readAt = new Date().toISOString();
     const announcements = items.filter((item) => item.kind === 'announcement' && !item.read_at);
     for (const item of announcements) readAnnouncementIds.current.add(item.request_id);
     try { localStorage.setItem(readKey, JSON.stringify([...readAnnouncementIds.current].slice(-500))); } catch { /* ignore */ }
+    if (supabase && announcements.length && editorName.trim()) {
+      const { error } = await supabase.from('announcement_read_receipts').upsert(
+        announcements.map((item) => ({ announcement_id: item.request_id, reader_name: editorName.trim().slice(0, 80), device_id: deviceIdentity.id })),
+        { onConflict: 'announcement_id,device_id', ignoreDuplicates: true },
+      );
+      if (error) return;
+    }
     if (supabase) {
       const { error } = await supabase.from('device_notifications').update({ read_at: readAt })
         .eq('device_id', deviceIdentity.id).is('read_at', null);
       if (error) return;
     }
     persist(items.map((item) => item.read_at ? item : { ...item, read_at: readAt }));
-  }, [items, persist]);
+  }, [items, persist, editorName]);
 
   const openMemberFromNotice = async (item: DeviceNotification) => {
     const member = item.target_id ? members.find((candidate) => candidate.id === item.target_id) : undefined;
