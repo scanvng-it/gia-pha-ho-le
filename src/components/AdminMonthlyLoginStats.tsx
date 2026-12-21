@@ -53,22 +53,27 @@ export function AdminMonthlyLoginStats() {
   }, [load, open]);
 
   const rows = useMemo(() => {
-    const grouped = new Map<string, { name: string; count: number; opens: number; devices: string[]; latest: string }>();
+    const grouped = new Map<string, { name: string; count: number; opens: number; devices: Map<string, string>; latest: string }>();
+    const addDevice = (row: { devices: Map<string, string> }, event: LoginEvent) => {
+      const model = event.device_model?.trim() || 'Chưa nhận diện được model điện thoại';
+      const previous = row.devices.get(model);
+      if (!previous || event.created_at > previous) row.devices.set(model, event.created_at);
+    };
     for (const event of events) {
       const name = event.member_name?.trim() || 'Chưa nhập tên người sửa';
       const key = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-      const row = grouped.get(key) ?? { name, count: 0, opens: 0, devices: [], latest: event.created_at };
+      const row = grouped.get(key) ?? { name, count: 0, opens: 0, devices: new Map<string, string>(), latest: event.created_at };
       row.count += 1;
-      if (event.device_model && !row.devices.includes(event.device_model)) row.devices.push(event.device_model);
+      addDevice(row, event);
       if (event.created_at > row.latest) row.latest = event.created_at;
       grouped.set(key, row);
     }
     for (const event of openEvents) {
       const name = event.member_name?.trim() || 'Chưa nhập tên người sửa';
       const key = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-      const row = grouped.get(key) ?? { name, count: 0, opens: 0, devices: [], latest: event.created_at };
+      const row = grouped.get(key) ?? { name, count: 0, opens: 0, devices: new Map<string, string>(), latest: event.created_at };
       row.opens += 1;
-      if (event.device_model && !row.devices.includes(event.device_model)) row.devices.push(event.device_model);
+      addDevice(row, event);
       if (event.created_at > row.latest) row.latest = event.created_at;
       grouped.set(key, row);
     }
@@ -104,9 +109,16 @@ export function AdminMonthlyLoginStats() {
               <span className="shrink-0 rounded-lg bg-emerald-100 px-2 py-1 text-xs font-extrabold text-emerald-800">{row.count} lượt đăng nhập</span>
             </div>
             <div className="mt-2 flex items-center justify-between gap-2 text-xs text-stone-700"><strong>Lượt mở ứng dụng</strong><strong>{row.opens} lượt</strong></div>
-            <div className="mt-2 flex min-w-0 items-start gap-2 text-xs text-stone-600">
-              <Smartphone className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-              <span className="min-w-0 break-words">{row.devices.filter((device) => device.trim().length > 2).length ? row.devices.filter((device) => device.trim().length > 2).join(' · ') : 'Chưa nhận diện được model điện thoại'}</span>
+            <div className="mt-2 space-y-1.5 text-xs text-stone-600">
+              {[...row.devices.entries()].sort((a, b) => b[1].localeCompare(a[1])).map(([model, lastSeen]) => (
+                <div key={model} className="flex min-w-0 items-start gap-2 rounded-lg bg-stone-50 px-2.5 py-2">
+                  <Smartphone className="mt-0.5 h-3.5 w-3.5 shrink-0 text-stone-500" />
+                  <div className="min-w-0 flex-1">
+                    <div className="break-words font-semibold text-stone-700">{model}</div>
+                    <div className="mt-0.5 text-[11px] text-stone-500">Phát hiện lần cuối: {new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(lastSeen))}</div>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         ))}
