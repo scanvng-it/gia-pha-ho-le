@@ -1872,7 +1872,7 @@ export function useGenealogyStore() {
       }
       const adminFacebookUrl = printText?.admin_facebook_url?.trim() ?? '';
       const adminZaloPhone = printText?.zalo_phone?.replace(/[^0-9+]/g, '') ?? '';
-      const adminKey = editorName.trim().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      const adminKey = editorName.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
       if (isSupabaseConfigured && supabase && (printText?.admin_facebook_url !== undefined || printText?.zalo_phone !== undefined) && !adminKey) {
         throw new Error('Vui lòng nhập tên trong mục Người sửa trước khi lưu liên hệ Admin.');
       }
