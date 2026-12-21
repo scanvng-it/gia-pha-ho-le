@@ -29,6 +29,7 @@ interface ApprovalQueueModalProps {
   members: Member[];
   requests: PendingRequest[];
   settings: AppSettings;
+  editorName: string;
   /** Lệnh 031: ảnh mộ / ảnh đại diện Thành viên đề xuất xóa, chờ Admin duyệt. */
   anhChoXoa?: MemberMedia[];
   onDuyetXoaAnh?: (item: MemberMedia) => Promise<void>;
@@ -55,6 +56,7 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
   members,
   requests,
   settings,
+  editorName,
   anhChoXoa = [],
   onDuyetXoaAnh,
   onGiuAnh,
@@ -67,13 +69,18 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
   onClose,
 }) => {
   const [tab, setTab] = useState<'PENDING' | 'HISTORY' | 'PASSWORDS'>('PENDING');
+  const adminContactId = 'admin-contact:' + editorName.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   useEffect(() => {
-    if (open) {
-      setTab(initialTab);
-      setAdminFacebookUrl(settings.admin_facebook_url ?? '');
-    }
-    if (open && supabase) void supabase.from('admin_contact_settings').select('zalo_phone').eq('id', 'default').maybeSingle().then(({ data }) => { if (typeof data?.zalo_phone === 'string') setAdminZaloPhone(data.zalo_phone); });
-  }, [open, initialTab, settings.admin_facebook_url]);
+    if (!open) return;
+    setTab(initialTab);
+    setAdminFacebookUrl('');
+    setAdminZaloPhone('');
+    if (!supabase || adminContactId === 'admin-contact:') return;
+    void supabase.from('admin_contact_settings').select('facebook_url,zalo_phone').eq('id', adminContactId).maybeSingle().then(({ data }) => {
+      setAdminFacebookUrl(typeof data?.facebook_url === 'string' ? data.facebook_url : '');
+      setAdminZaloPhone(typeof data?.zalo_phone === 'string' ? data.zalo_phone : '');
+    });
+  }, [open, initialTab, adminContactId]);
   // Map of req_id -> { field -> 'keep_current' | 'use_new' }
   const [resolutions, setResolutions] = useState<
     Record<string, Record<string, 'keep_current' | 'use_new'>>
@@ -828,12 +835,12 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
               className="max-w-md mx-auto bg-white rounded-xl border border-stone-200 p-5 space-y-4 text-xs"
             >
               <div className="rounded-xl border border-blue-200 bg-blue-50 p-3 space-y-2">
-                <div className="font-bold text-sm text-blue-950">Liên hệ Admin (độc lập với hồ sơ thành viên)</div>
+                <div className="font-bold text-sm text-blue-950">Liên hệ riêng của Admin ({editorName.trim() || "Chưa nhập tên người sửa"})</div>
                 <label className="block font-semibold text-stone-700">Đường dẫn Facebook / Messenger của Admin</label>
                 <input type="url" inputMode="url" value={adminFacebookUrl} onChange={(e) => setAdminFacebookUrl(e.target.value)} placeholder="https://www.facebook.com/... hoặc https://m.me/..." className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm" />
                 <label className="block font-semibold text-stone-700">Số điện thoại Zalo của Admin</label>
                 <input type="tel" inputMode="tel" value={adminZaloPhone} onChange={(e) => setAdminZaloPhone(e.target.value)} placeholder="Ví dụ: 09xxxxxxxx" className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm" />
-                <p className="text-[11px] text-stone-600">Thành viên sẽ có nút mở Facebook/Messenger và nút mở Zalo theo số điện thoại này. Không lấy từ hồ sơ cá nhân trong cây gia phả.</p>
+                <p className="text-[11px] text-stone-600">Thông tin này chỉ lưu cho người sửa {editorName.trim() || "chưa xác định"}; Admin khác có bộ Facebook/Zalo riêng. Thành viên sẽ liên hệ đúng Admin gửi thông báo.</p>
               </div>
               <div className="font-bold text-sm text-red-900 flex items-center gap-2">
                 🔔 Nhắc giỗ qua email
