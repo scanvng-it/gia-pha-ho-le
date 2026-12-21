@@ -441,7 +441,7 @@ function StorySection({
             <div className="max-h-60 overflow-y-auto touch-pan-y">
               {story.title && <h4 className="font-bold text-stone-900">{story.title}</h4>}
               {story.content && <p className="mt-1 text-stone-700 whitespace-pre-wrap break-words">{story.content}</p>}
-              {story.audio_url && <audio controls preload="none" src={story.audio_url} className="mt-2 w-full" />}
+              {STORY_RECORDING_ENABLED && story.audio_url && <audio controls preload="none" src={story.audio_url} className="mt-2 w-full" />}
             </div>
             <div className="mt-2 flex flex-wrap gap-2">
               {story.content && <button type="button" onClick={() => toggleStorySpeech(story)} className={`px-2.5 py-1 rounded-lg border text-xs font-bold flex items-center gap-1 cursor-pointer ${speakingStoryId === story.id ? 'border-amber-400 bg-amber-50 text-amber-900' : 'border-stone-300 bg-white text-stone-700'}`}>
@@ -577,6 +577,7 @@ function StoryForm({
         className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm bg-white"
       />
 
+      {STORY_RECORDING_ENABLED && <>
       <div className="flex flex-wrap items-center gap-2">
         {recording ? (
           <button
@@ -641,6 +642,7 @@ function StoryForm({
         </div>
       )}
       {removeAudio && <p className="text-xs text-rose-700">Ghi âm hiện có sẽ bị gỡ khi lưu.</p>}
+      </>}
 
       <div className="flex gap-2">
         <button
