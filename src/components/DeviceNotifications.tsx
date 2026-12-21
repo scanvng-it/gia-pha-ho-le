@@ -358,7 +358,7 @@ export function DeviceNotifications({ members, editorName, onOpenMember }: Props
       aria-label="Kéo để di chuyển chuông thông báo, chạm để mở"
       onPointerDown={(event) => {
         const rect = event.currentTarget.getBoundingClientRect();
-        dragRef.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, left: rect.left, top: rect.top, moved: false };
+        dragRef.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, left: rect.left, top: rect.top - (modalVisible ? 76 : 0), moved: false };
         event.currentTarget.setPointerCapture(event.pointerId);
       }}
       onPointerMove={(event) => {
@@ -370,7 +370,7 @@ export function DeviceNotifications({ members, editorName, onOpenMember }: Props
         drag.moved = true;
         suppressClickRef.current = true;
         const left = Math.max(8, Math.min(window.innerWidth - 56, drag.left + dx));
-        const top = Math.max(8, Math.min(window.innerHeight - 56, drag.top + dy));
+        const top = Math.max(8, Math.min(window.innerHeight - 56 - (modalVisible ? 76 : 0), drag.top + dy));
         setBellPosition({ left, top });
       }}
       onPointerUp={(event) => {
@@ -378,7 +378,7 @@ export function DeviceNotifications({ members, editorName, onOpenMember }: Props
         if (!drag || drag.pointerId !== event.pointerId) return;
         if (drag.moved) {
           const rect = event.currentTarget.getBoundingClientRect();
-          const next = { left: rect.left, top: rect.top };
+          const next = { left: rect.left, top: rect.top - (modalVisible ? 76 : 0) };
           setBellPosition(next);
           try { localStorage.setItem(bellPositionKey, JSON.stringify(next)); } catch { /* ignore */ }
         }
