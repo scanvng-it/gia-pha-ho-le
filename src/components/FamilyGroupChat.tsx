@@ -54,11 +54,12 @@ export function FamilyGroupChat({ role, editorName }: Props) {
   useEffect(() => {
     if (role !== 'admin') return;
     void loadAnnouncementStats();
-    if (!supabase) return;
-    const channel = supabase.channel('gia-pha-announcement-read-receipts')
+    const client = supabase;
+    if (!client) return;
+    const channel = client.channel('gia-pha-announcement-read-receipts')
       .on('postgres_changes',{event:'*',schema:'public',table:'announcement_read_receipts'},() => { void loadAnnouncementStats(); })
       .subscribe();
-    return () => { void supabase.removeChannel(channel); };
+    return () => { void client.removeChannel(channel); };
   }, [role,loadAnnouncementStats]);
 
   const send = async () => {
