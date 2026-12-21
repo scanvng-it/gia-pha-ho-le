@@ -864,7 +864,7 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
                   approvedRequest?.changes?._changed_by?.new ?? approvedRequest?.by ?? c.changed_by ?? ''
                 ).trim();
                 const approvedBy = approvedRequest?.reviewed_by ||
-                  c.confirmed_by?.match(/^Admin \\((.*?)\\) đã duyệt/)?.[1] || '';
+                  c.confirmed_by?.match(/^Admin \((.*?)\) đã duyệt/)?.[1] || '';
                 const proposalTitle = isAddingPerson && addedName && relatedPerson
                   ? 'Người sửa ' + (proposerName || 'chưa rõ') + ' đề xuất thêm ' + (proposedRole === 'vo_dau' ? 'vợ' : 'con') + ' là ' + addedName + ' cho ' + relatedPerson.ho_ten + (approvedBy ? ' — Admin (' + approvedBy + ') đã duyệt' : '') + '.'
                   : undefined;
