@@ -114,6 +114,7 @@ export const LunarCalendarModal: React.FC<LunarCalendarModalProps> = ({
               editorName={editorName}
               onRemindDaysChange={onGioRemindDaysChange}
               onClearSelected={onClearGioSelected}
+              onToggleSelected={onToggleGioSelected}
               showToast={showToast}
             />
           )}
