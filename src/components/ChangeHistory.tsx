@@ -155,14 +155,15 @@ const ChangeRow: React.FC<{
   pendingNumber?: number;
   isPendingProposal?: boolean;
   proposalBy?: string;
-}> = ({ change, memberName, onMemberClick, memberLabel = 'Người có thay đổi:', canRestore, restoring, onRestore, pendingNumber, isPendingProposal = false, proposalBy }) => {
+  proposalTitle?: string;
+}> = ({ change, memberName, onMemberClick, memberLabel = 'Người có thay đổi:', canRestore, restoring, onRestore, pendingNumber, isPendingProposal = false, proposalBy, proposalTitle }) => {
   return (
   <div className={isPendingProposal
     ? 'rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs space-y-1'
     : 'rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs space-y-1'}>
     <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
       {pendingNumber ? <span className="inline-flex items-center rounded bg-sky-200 px-1.5 py-0.5 text-sky-900 font-bold">#{pendingNumber}</span> : null}
-      <span className="font-bold text-stone-900">{mediaActionLabel(change) ?? (change.field === '*' && change.source === 'approve_request' ? 'Cập nhật thông tin (nhiều trường)' : fieldLabel(change.field))}</span>
+      <span className="font-bold text-stone-900">{proposalTitle ?? mediaActionLabel(change) ?? (change.field === '*' && change.source === 'approve_request' ? 'Cập nhật thông tin (nhiều trường)' : fieldLabel(change.field))}</span>
       <span className="text-stone-500">{formatChangeTime(change.created_at)}</span>
       <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-semibold">
         {changeSourceLabel(change.source)}
@@ -846,12 +847,34 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
                   normalizePhotoAuditPath(item.url) === normalizePhotoAuditPath(c.old_value) &&
                   Boolean(item.xoa_de_xuat_boi?.trim())
                 ) : undefined;
+                const approvedRequest = c.source === 'approve_request' && c.request_id
+                  ? pendingRequests.find((request) => request.req_id === c.request_id)
+                  : undefined;
+                const proposedRole = String(approvedRequest?.changes?.vai_tro?.new ?? '');
+                const isAddingPerson = approvedRequest?.type === 'THEM_NGUOI' ||
+                  approvedRequest?.changes?._action?.new === 'CREATE_MEMBER';
+                const addedName = String(approvedRequest?.changes?.ho_ten?.new ?? directMember?.ho_ten ?? '').trim();
+                const relatedPersonId = String(
+                  approvedRequest?.changes?._related_member_id?.new ??
+                  approvedRequest?.changes?.id_bo?.new ??
+                  approvedRequest?.changes?.id_me?.new ?? ''
+                );
+                const relatedPerson = members.find((m) => m.id === relatedPersonId) ?? relatedMember;
+                const proposerName = String(
+                  approvedRequest?.changes?._changed_by?.new ?? approvedRequest?.by ?? c.changed_by ?? ''
+                ).trim();
+                const approvedBy = approvedRequest?.reviewed_by ||
+                  c.confirmed_by?.match(/^Admin \\((.*?)\\) đã duyệt/)?.[1] || '';
+                const proposalTitle = isAddingPerson && addedName && relatedPerson
+                  ? 'Người sửa ' + (proposerName || 'chưa rõ') + ' đề xuất thêm ' + (proposedRole === 'vo_dau' ? 'vợ' : 'con') + ' là ' + addedName + ' cho ' + relatedPerson.ho_ten + (approvedBy ? ' — Admin (' + approvedBy + ') đã duyệt' : '') + '.'
+                  : undefined;
                 return <ChangeRow
                   key={'change-' + c.id}
                   change={c}
                   pendingNumber={pendingLogNumbers.get(c.id)}
                   isPendingProposal={pendingLogNumbers.has(c.id)}
                   proposalBy={matchingPhotoProposal?.xoa_de_xuat_boi}
+                  proposalTitle={proposalTitle}
                   memberName={directMember ? `${directMember.ho_ten} (${directMember.id})` : relatedMember ? `${relatedMember.ho_ten} (${relatedMember.id}) — hồ sơ cha/mẹ liên quan` : c.member_id}
                   memberLabel={directMember ? 'Người có thay đổi:' : 'Hồ sơ liên quan:'}
                   onMemberClick={directMember && onOpenMember ? () => onOpenMember(directMember) : relatedMember && onOpenMember ? () => onOpenMember(relatedMember) : undefined}
