@@ -89,27 +89,50 @@ async function getMemberDeviceSummary(): Promise<string> {
   const device = isTablet ? 'Máy tính bảng' : isPhone ? 'Điện thoại' : 'Máy tính';
 
   let browser = 'Trình duyệt khác';
-  if (/EdgA?\//i.test(ua) || /EdgiOS/i.test(ua)) browser = 'Edge';
+  // Ưu tiên các dấu hiệu thương hiệu riêng trước các token Chromium dùng chung.
+  if (/EdgA?\//i.test(ua) || /EdgiOS/i.test(ua) || /Edg\//i.test(ua)) browser = 'Edge';
   else if (/SamsungBrowser/i.test(ua)) browser = 'Samsung Internet';
+  else if (/MiuiBrowser|Mi Browser/i.test(ua)) browser = 'Mi Browser';
+  else if (/HuaweiBrowser|HUAWEI Browser/i.test(ua)) browser = 'Huawei Browser';
+  else if (/HeyTapBrowser|OppoBrowser|OPPO Browser/i.test(ua)) browser = 'OPPO Browser';
+  else if (/VivoBrowser|Vivo Browser/i.test(ua)) browser = 'Vivo Browser';
+  else if (/; wv\)|\bwv\b/i.test(ua)) browser = 'Trình duyệt trong ứng dụng';
   else if (/CriOS/i.test(ua)) browser = 'Chrome';
-  else if (/FxiOS/i.test(ua) || /Firefox\//i.test(ua)) browser = 'Firefox';
-  else if (/OPR\//i.test(ua) || /Opera/i.test(ua)) browser = 'Opera';
+  else if (/FxiOS|Firefox\//i.test(ua)) browser = 'Firefox';
+  else if (/OPR\/|Opera/i.test(ua)) browser = 'Opera';
   else if (/Vivaldi/i.test(ua)) browser = 'Vivaldi';
   else if (/DuckDuckGo/i.test(ua)) browser = 'DuckDuckGo';
   else if (/Arc\//i.test(ua) || /ArcMobile/i.test(ua)) browser = 'Arc';
   else if (/YaBrowser/i.test(ua)) browser = 'Yandex';
   else if (/UCBrowser|UCWEB/i.test(ua)) browser = 'UC Browser';
+  else if (/Kiwi\//i.test(ua)) browser = 'Kiwi';
+  else if (/Whale\//i.test(ua)) browser = 'Naver Whale';
+  else if (/Puffin/i.test(ua)) browser = 'Puffin';
+  else if (/Maxthon/i.test(ua)) browser = 'Maxthon';
+  else if (/; ?QQBrowser|QQBrowser/i.test(ua)) browser = 'QQ Browser';
+  else if (/BaiduBrowser|BaiduHD/i.test(ua)) browser = 'Baidu Browser';
+  else if (/360SE|QHBrowser/i.test(ua)) browser = '360 Browser';
+  else if (/Focus\//i.test(ua) && /Firefox/i.test(ua)) browser = 'Firefox Focus';
   else if (/Brave/i.test(ua)) browser = 'Brave';
-  else if (/Chrome\//i.test(ua)) browser = 'Chrome';
-  else if (/Safari\//i.test(ua)) browser = 'Safari';
+  else if (/Safari\//i.test(ua) && !/Chrome\/|Chromium\/|CriOS|Edg\//i.test(ua)) browser = 'Safari';
 
-  // Brave hides its brand in User-Agent; use the official runtime detection when available.
+  // Client Hints có thể cung cấp tên Chrome chính xác hơn chuỗi UA chung.
+  if (typeof navigator !== 'undefined' && browser === 'Trình duyệt khác') {
+    const hints = (navigator as Navigator & { userAgentData?: { brands?: Array<{ brand: string }> } }).userAgentData;
+    const brands = hints?.brands?.map((item) => item.brand.toLowerCase()) ?? [];
+    if (brands.some((brand) => brand === 'google chrome')) browser = 'Chrome';
+    else if (brands.some((brand) => brand === 'microsoft edge')) browser = 'Edge';
+    else if (brands.some((brand) => brand === 'chromium')) browser = 'Chromium (chưa rõ tên trình duyệt)';
+    else if (/Chrome\/|Chromium\//i.test(ua)) browser = 'Chromium (chưa rõ tên trình duyệt)';
+  }
+
+  // Brave thường ẩn thương hiệu trong User-Agent; dùng API chính thức nếu trình duyệt hỗ trợ.
   if (typeof navigator !== 'undefined') {
     try {
       const braveNavigator = navigator as Navigator & { brave?: { isBrave?: () => Promise<boolean> } };
       if (await braveNavigator.brave?.isBrave?.()) browser = 'Brave';
     } catch {
-      // Keep the best available User-Agent result.
+      // Giữ kết quả tốt nhất đã nhận diện được.
     }
   }
   return `${device} · ${os} · ${browser}`;
