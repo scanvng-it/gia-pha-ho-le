@@ -347,15 +347,17 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
   const fitEntireTree = useCallback(() => {
     const el = containerRef.current;
     if (!el || layout.cards.length === 0) return;
-    const vw = el.clientWidth || 1000;
-    const vh = el.clientHeight || 700;
-    const scaleX = (vw - 48) / Math.max(layout.bounds.width, 400);
-    const scaleY = (vh - 48) / Math.max(layout.bounds.height, 300);
-    const nextScale = 0.28; // Nút cuối luôn đưa sơ đồ về mức 28%.
-    const nextX = (vw - layout.bounds.width * nextScale) / 2;
-    const nextY = Math.max(20, (vh - layout.bounds.height * nextScale) / 2);
+    const vw = el.clientWidth || viewportSize.width;
+    if (vw <= 0) return;
+    // Giữ mức thu nhỏ cố định 28%, nhưng căn theo đúng tâm Cụ Tổ như
+    // nút Crosshair phía trên, thay vì căn giữa bounds của toàn bộ sơ đồ.
+    const rootCard = layout.cards[0];
+    const nextScale = 0.28;
+    const rootCenterX = rootCard.x + rootCard.width / 2;
+    const nextX = vw / 2 - rootCenterX * nextScale;
+    const nextY = 76;
     setTransform({ x: nextX, y: nextY, scale: nextScale });
-  }, [layout]);
+  }, [layout, viewportSize.width]);
 
   // Focus & smoothly pan to requested member ( auto-expanding ancestors if collapsed )
   const pendingFocusIdRef = useRef<string | null>(null);
