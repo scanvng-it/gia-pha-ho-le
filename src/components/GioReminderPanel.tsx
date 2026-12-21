@@ -16,6 +16,7 @@ interface Props {
   editorName?: string;
   onRemindDaysChange: (days: GioRemindDays) => void;
   onClearSelected: () => void;
+  onToggleSelected: (memberId: string, selected: boolean) => void;
   showToast?: (message: string, tone?: 'success' | 'error' | 'info') => void;
 }
 
@@ -31,10 +32,11 @@ export function GioReminderPanel({
   editorName,
   onRemindDaysChange,
   onClearSelected,
+  onToggleSelected,
   showToast,
 }: Props) {
   const [msg, setMsg] = useState('');
-  const selected = useMemo(
+  const eligible = useMemo(\n    () => members.filter(canRemindGio).sort((a, b) => {\n      const da = nextGioSolarDate(a)?.getTime() ?? Infinity;\n      const db = nextGioSolarDate(b)?.getTime() ?? Infinity;\n      return da - db;\n    }),\n    [members],\n  );\n  const selected = useMemo(
     () =>
       members
         .filter((m) => selectedIds.includes(m.id) && canRemindGio(m))
@@ -88,6 +90,33 @@ export function GioReminderPanel({
           >
             <Trash2 className="w-3.5 h-3.5" /> Xóa lựa chọn / Hiện tất cả
           </button>
+        )}
+      </div>
+
+      <div className="mt-3 rounded-lg border border-amber-200 bg-white p-3">
+        <p className="text-xs font-bold text-stone-800 mb-2">
+          Chọn người muốn nhắc giỗ ({eligible.length} người có ngày giỗ)
+        </p>
+        {eligible.length > 0 ? (
+          <ul className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-64 overflow-y-auto">
+            {eligible.map((m) => (
+              <li key={m.id} className="flex items-center gap-2 rounded-md border border-stone-100 px-2 py-1.5 text-xs">
+                <input
+                  type="checkbox"
+                  checked={selectedIds.includes(m.id)}
+                  onChange={(e) => onToggleSelected(m.id, e.target.checked)}
+                  className="w-4 h-4 accent-red-800 shrink-0 cursor-pointer"
+                  aria-label={`Nhắc giỗ ${m.ho_ten}`}
+                />
+                <span className="min-w-0">
+                  <strong className="block text-stone-900">{m.ho_ten}</strong>
+                  <span className="text-stone-600">Giỗ {m.ngay_gio_am} ÂL • Đời {m.doi}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-xs text-stone-500">Chưa có người đã mất nào được ghi ngày giỗ Âm lịch hợp lệ.</p>
         )}
       </div>
 
