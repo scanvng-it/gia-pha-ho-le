@@ -41,6 +41,7 @@ type Props = { members: Member[]; editorName: string; onOpenMember: (member: Mem
 export function DeviceNotifications({ members, editorName, onOpenMember }: Props) {
   const [items, setItems] = useState<DeviceNotification[]>(() => readJson<DeviceNotification[]>(storageKey, []));
   const [adminContacts, setAdminContacts] = useState<Record<string, { facebook_url: string; zalo_phone: string }>>({});
+  const [readSyncError, setReadSyncError] = useState('');
   const [open, setOpen] = useState(false);
   const hasLoaded = useRef(false);
   const itemsRef = useRef<DeviceNotification[]>(items);
@@ -178,7 +179,13 @@ export function DeviceNotifications({ members, editorName, onOpenMember }: Props
     const reviewer = item.note?.match(/Admin xử lý:\s*([^\n.]+)/)?.[1]?.trim() ?? item.note?.match(/^Admin\s+(.+?)\s+(?:đã|gỡ|từ chối)/i)?.[1]?.trim();
     const adminName = item.kind === 'announcement' ? item.sender_name : reviewer;
     const key = String(adminName ?? '').trim().replace(/^admin\s+/i, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-    return key ? adminContacts[key] : undefined;
+    const own = key ? adminContacts[key] : undefined;
+    const fallback = adminContacts.default;
+    if (!own && !fallback) return undefined;
+    return {
+      facebook_url: own?.facebook_url?.trim() || fallback?.facebook_url?.trim() || '',
+      zalo_phone: own?.zalo_phone?.trim() || fallback?.zalo_phone?.trim() || '',
+    };
   };
   const unreadItems = useMemo(() => items.filter((item) => !item.read_at), [items]);
   const unreadCount = unreadItems.length;
@@ -189,49 +196,71 @@ export function DeviceNotifications({ members, editorName, onOpenMember }: Props
 
   const markRead = useCallback(async (item: DeviceNotification) => {
     const readAt = new Date().toISOString();
+    setReadSyncError('');
     if (item.kind === 'announcement') {
       const id = item.request_id;
-      if (!supabase || !editorName.trim()) return;
-      // Đánh dấu đã đọc ngay trên thiết bị để giao diện không bị treo
-      // nếu phiên đăng nhập / kết nối Supabase tạm thời lỗi.
+      if (!supabase) {
+        setReadSyncError('Chưa kết nối được máy chủ nên chưa ghi nhận lượt đọc. Vui lòng thử lại khi có mạng.');
+        return;
+      }
+      if (!editorName.trim()) {
+        setReadSyncError('Thiếu tên thành viên. Vui lòng nhập tên ở mục Người sửa rồi thử đánh dấu đã xem lại.');
+        return;
+      }
+      const { error } = await supabase.from('announcement_read_receipts').upsert({
+        announcement_id: id, reader_name: editorName.trim().slice(0, 80), device_id: deviceIdentity.id,
+      }, { onConflict: 'announcement_id,device_id', ignoreDuplicates: true });
+      if (error) {
+        console.error('Không đồng bộ được lượt đọc thông báo lên máy chủ:', error);
+        setReadSyncError(`Máy chủ chưa ghi nhận lượt đọc: ${error.message}. Vui lòng thử lại hoặc báo Admin.`);
+        return;
+      }
       readAnnouncementIds.current.add(id);
       try { localStorage.setItem(readKey, JSON.stringify([...readAnnouncementIds.current].slice(-500))); } catch { /* ignore */ }
       persist(items.map((row) => row.id === item.id ? { ...row, read_at: readAt } : row));
-      void supabase.from('announcement_read_receipts').upsert({
-        announcement_id: id, reader_name: editorName.trim().slice(0, 80), device_id: deviceIdentity.id,
-      }, { onConflict: 'announcement_id,device_id', ignoreDuplicates: true })
-        .then(({ error }) => {
-          if (error) console.error('Không đồng bộ được lượt đọc thông báo lên máy chủ:', error);
-        });
       return;
     }
     if (!supabase || item.read_at) return;
     const { error } = await supabase.from('device_notifications').update({ read_at: readAt }).eq('id', item.id);
-    if (!error) persist(items.map((row) => row.id === item.id ? { ...row, read_at: readAt } : row));
+    if (error) {
+      setReadSyncError(`Chưa cập nhật được trạng thái thông báo: ${error.message}`);
+      return;
+    }
+    persist(items.map((row) => row.id === item.id ? { ...row, read_at: readAt } : row));
   }, [items, persist, editorName]);
 
   const markAllRead = useCallback(async () => {
     const readAt = new Date().toISOString();
-    // Đồng bộ tất cả thông báo chung đã tải, kể cả mục từng được đánh dấu
-    // đọc ở phiên bản cũ nhưng chưa có biên nhận trên máy chủ.
+    setReadSyncError('');
     const announcements = items.filter((item) => item.kind === 'announcement');
     if (announcements.length) {
-      for (const item of announcements) readAnnouncementIds.current.add(item.request_id);
-      try { localStorage.setItem(readKey, JSON.stringify([...readAnnouncementIds.current].slice(-500))); } catch { /* ignore */ }
-    }
-    // Đồng bộ biên nhận chạy nền; lỗi mạng không được chặn thao tác "Đã xem tất cả".
-    if (supabase && announcements.length && editorName.trim()) {
-      void supabase.from('announcement_read_receipts').upsert(
+      if (!supabase) {
+        setReadSyncError('Chưa kết nối được máy chủ nên chưa ghi nhận lượt đọc. Vui lòng thử lại khi có mạng.');
+        return;
+      }
+      if (!editorName.trim()) {
+        setReadSyncError('Thiếu tên thành viên. Vui lòng nhập tên ở mục Người sửa rồi thử lại.');
+        return;
+      }
+      const { error } = await supabase.from('announcement_read_receipts').upsert(
         announcements.map((item) => ({ announcement_id: item.request_id, reader_name: editorName.trim().slice(0, 80), device_id: deviceIdentity.id })),
         { onConflict: 'announcement_id,device_id', ignoreDuplicates: true },
-      ).then(({ error }) => {
-        if (error) console.error('Không đồng bộ được lượt đọc tất cả thông báo:', error);
-      });
+      );
+      if (error) {
+        console.error('Không đồng bộ được lượt đọc tất cả thông báo:', error);
+        setReadSyncError(`Máy chủ chưa ghi nhận lượt đọc: ${error.message}. Vui lòng thử lại hoặc báo Admin.`);
+        return;
+      }
+      for (const item of announcements) readAnnouncementIds.current.add(item.request_id);
+      try { localStorage.setItem(readKey, JSON.stringify([...readAnnouncementIds.current].slice(-500))); } catch { /* ignore */ }
     }
     if (supabase) {
       const { error } = await supabase.from('device_notifications').update({ read_at: readAt })
         .eq('device_id', deviceIdentity.id).is('read_at', null);
-      if (error) return;
+      if (error) {
+        setReadSyncError(`Chưa cập nhật được trạng thái thông báo: ${error.message}`);
+        return;
+      }
     }
     persist(items.map((item) => item.read_at ? item : { ...item, read_at: readAt }));
   }, [items, persist, editorName]);
@@ -284,6 +313,7 @@ export function DeviceNotifications({ members, editorName, onOpenMember }: Props
         </div>
       </header>
       <div className="overflow-y-auto">
+        {readSyncError && <p role="alert" className="border-b border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-800">{readSyncError}</p>}
         {!unreadCount ? <p className="p-5 text-center text-sm text-stone-500">Không còn thông báo chưa xem.</p> : unreadItems.map((item) =>
           <article key={item.id} className={item.kind === 'announcement' ? 'border-b border-amber-200 bg-amber-50 p-3' : 'border-b border-stone-100 bg-white p-3'}>
             <div className="flex items-start gap-2">
