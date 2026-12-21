@@ -36,7 +36,14 @@ export function GioReminderPanel({
   showToast,
 }: Props) {
   const [msg, setMsg] = useState('');
-  const eligible = useMemo(\n    () => members.filter(canRemindGio).sort((a, b) => {\n      const da = nextGioSolarDate(a)?.getTime() ?? Infinity;\n      const db = nextGioSolarDate(b)?.getTime() ?? Infinity;\n      return da - db;\n    }),\n    [members],\n  );\n  const selected = useMemo(
+  const eligible = useMemo(
+    () => members.filter(canRemindGio).sort((a, b) => {
+      const da = nextGioSolarDate(a)?.getTime() ?? Infinity;
+      const db = nextGioSolarDate(b)?.getTime() ?? Infinity;
+      return da - db;
+    }),
+    [members],
+  );\n  const selected = useMemo(
     () =>
       members
         .filter((m) => selectedIds.includes(m.id) && canRemindGio(m))
