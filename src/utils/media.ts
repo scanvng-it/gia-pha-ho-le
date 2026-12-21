@@ -164,22 +164,70 @@ export function storagePathFromUrl(url: string): string | null {
 const SIGNED_URL_TTL_SECONDS = 6 * 60 * 60;
 const SIGNED_URL_RENEW_BEFORE_MS = 15 * 60 * 1000;
 const signedUrlCache = new Map<string, { url: string; expiresAt: number }>();
+// Giữ URL ký trên chính thiết bị để sau khi tải lại trang vẫn dùng URL cũ.
+// Nhờ đó Service Worker có thể nhận đúng URL và tái sử dụng ảnh đã lưu,
+// thay vì mỗi lần mở app lại tạo token mới khiến cache ảnh bị bỏ qua.
+const SIGNED_URL_STORAGE_KEY = 'gia-pha-signed-media-urls-v1';
+
+function readPersistedSignedUrl(path: string): { url: string; expiresAt: number } | undefined {
+  try {
+    if (typeof window === 'undefined') return undefined;
+    const raw = window.localStorage.getItem(SIGNED_URL_STORAGE_KEY);
+    if (!raw) return undefined;
+    const entries = JSON.parse(raw) as Record<string, { url?: unknown; expiresAt?: unknown }>;
+    const entry = entries[path];
+    if (typeof entry?.url !== 'string' || typeof entry.expiresAt !== 'number') return undefined;
+    if (entry.expiresAt - Date.now() <= SIGNED_URL_RENEW_BEFORE_MS) {
+      delete entries[path];
+      window.localStorage.setItem(SIGNED_URL_STORAGE_KEY, JSON.stringify(entries));
+      return undefined;
+    }
+    return { url: entry.url, expiresAt: entry.expiresAt };
+  } catch {
+    // Private browsing / storage đầy / JSON lỗi: quay về cache trong bộ nhớ.
+    return undefined;
+  }
+}
 
 function getCachedSignedUrl(path: string): string | undefined {
-  const cached = signedUrlCache.get(path);
+  const cached = signedUrlCache.get(path) ?? readPersistedSignedUrl(path);
   if (!cached) return undefined;
   if (cached.expiresAt - Date.now() <= SIGNED_URL_RENEW_BEFORE_MS) {
     signedUrlCache.delete(path);
     return undefined;
   }
+  signedUrlCache.set(path, cached);
   return cached.url;
 }
 
 function rememberSignedUrl(path: string, url: string): void {
-  signedUrlCache.set(path, {
+  const entry = {
     url,
+    // Chừa 15 phút trước hạn ký 6 giờ để tránh URL hết hạn khi đang xem.
     expiresAt: Date.now() + SIGNED_URL_TTL_SECONDS * 1000,
-  });
+  };
+  signedUrlCache.set(path, entry);
+  try {
+    if (typeof window === 'undefined') return;
+    const raw = window.localStorage.getItem(SIGNED_URL_STORAGE_KEY);
+    const entries = raw
+      ? JSON.parse(raw) as Record<string, { url: string; expiresAt: number }>
+      : {};
+    // Dọn URL hết hạn và giới hạn số mục để localStorage luôn gọn nhẹ.
+    const now = Date.now();
+    for (const [key, value] of Object.entries(entries)) {
+      if (!value || typeof value.url !== 'string' || typeof value.expiresAt !== 'number' ||
+          value.expiresAt - now <= SIGNED_URL_RENEW_BEFORE_MS) {
+        delete entries[key];
+      }
+    }
+    entries[path] = entry;
+    const keys = Object.keys(entries);
+    for (const key of keys.slice(0, Math.max(0, keys.length - 300))) delete entries[key];
+    window.localStorage.setItem(SIGNED_URL_STORAGE_KEY, JSON.stringify(entries));
+  } catch {
+    // Nếu không ghi được localStorage, app vẫn hoạt động với cache trong bộ nhớ.
+  }
 }
 
 /** Link ký hạn 6 giờ cho 1 file trong bucket riêng tư; tái dùng link còn hạn. */
