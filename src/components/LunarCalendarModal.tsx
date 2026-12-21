@@ -53,7 +53,7 @@ export const LunarCalendarModal: React.FC<LunarCalendarModalProps> = ({
       : [selectedMonth];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-3 sm:p-6 backdrop-blur-[1px]">
+    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/45 p-3 sm:p-6 backdrop-blur-[1px]">
       <div className="lunar-calendar-modal bg-[#fffdf8] w-full max-w-5xl max-h-[92vh] rounded-3xl shadow-2xl border border-amber-900/15 overflow-hidden flex flex-col">
         {/* Header */}
         <div className="px-4 sm:px-6 py-3.5 bg-gradient-to-r from-red-950 via-red-900 to-amber-900 text-white flex items-center justify-between">
@@ -149,9 +149,9 @@ export const LunarCalendarModal: React.FC<LunarCalendarModalProps> = ({
                         onSelectMember(item.member);
                         onClose();
                       }}
-                      className="lunar-day-row px-3 sm:px-4 py-2 hover:bg-amber-50/70 flex items-center justify-between gap-2 sm:gap-3 cursor-pointer transition-colors"
+                      className="lunar-day-row px-3 sm:px-4 py-2 hover:bg-amber-50/70 flex flex-wrap md:flex-nowrap items-center justify-between gap-2 sm:gap-3 cursor-pointer transition-colors"
                     >
-                      <div className="flex items-center gap-3 min-w-0 flex-1">
+                      <div className="flex items-center gap-3 min-w-0 flex-[1_1_100%] md:flex-1">
                         <div className="lunar-day-badge w-[58px] h-11 rounded-xl bg-gradient-to-br from-red-800 to-red-950 text-white flex flex-col items-center justify-center shrink-0 shadow-sm ring-1 ring-red-900/10">
                           <span className="text-xs font-bold leading-none">
                             {String(item.day).padStart(2, '0')}/{String(item.month).padStart(2, '0')}

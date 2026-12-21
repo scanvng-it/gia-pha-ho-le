@@ -69,3 +69,12 @@
   .lunar-calendar-body { padding: .7rem; }
   .lunar-day-row { min-height: 58px; }
 }
+
+/* Responsive lunar list: keep the name column wide on narrow Android screens. */
+@media (max-width: 640px) {
+  .lunar-day-row > :first-child { flex-basis: 100%; width: 100%; }
+  .lunar-day-row > label { margin-left: auto; }
+  .lunar-day-row > span:last-child { margin-left: auto; }
+  .lunar-day-row > :first-child > :last-child { flex: 1 1 0%; min-width: 0; }
+  .lunar-day-row > :first-child > :last-child > :first-child { overflow-wrap: anywhere; }
+}

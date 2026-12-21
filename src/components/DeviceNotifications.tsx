@@ -22,6 +22,7 @@ type DeviceNotification = {
 const PREFIX = 'gia_pha_device_notification_v2:';
 const storageKey = PREFIX + deviceIdentity.id;
 const readKey = storageKey + ':read';
+const bellPositionKey = storageKey + ':bell-position';
 
 function safeAdminContactLink(value: string | undefined, hosts: string[]): string {
   const raw = value?.trim();
@@ -42,6 +43,56 @@ export function DeviceNotifications({ members, editorName, onOpenMember }: Props
   const [items, setItems] = useState<DeviceNotification[]>(() => readJson<DeviceNotification[]>(storageKey, []));
   const [adminContacts, setAdminContacts] = useState<Record<string, { facebook_url: string; zalo_phone: string }>>({});
   const [open, setOpen] = useState(false);
+  const [modalVisible, setModalVisible] = useState(false);
+  const [bellPosition, setBellPosition] = useState<{ left: number; top: number } | null>(() => {
+    try {
+      const saved = localStorage.getItem(bellPositionKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Number.isFinite(parsed.left) && Number.isFinite(parsed.top)) return parsed;
+      }
+    } catch { /* use default position */ }
+    return null;
+  });
+  const dragRef = useRef<{ pointerId: number; startX: number; startY: number; left: number; top: number; moved: boolean } | null>(null);
+  const suppressClickRef = useRef(false);
+
+  // Tự nhận biết các hộp thoại/bảng phủ toàn màn hình trong ứng dụng.
+  // Khi có bảng mở, chỉ đổi vị trí hiển thị tạm thời; không ghi đè vị trí người dùng đã lưu.
+  useEffect(() => {
+    const detectModal = () => {
+      const viewportWidth = window.innerWidth;
+      const viewportHeight = window.innerHeight;
+      const overlays = Array.from(document.querySelectorAll<HTMLElement>(
+        '[aria-modal="true"], [role="dialog"], .fixed.inset-0'
+      ));
+      const visible = overlays.some((element) => {
+        const style = window.getComputedStyle(element);
+        const rect = element.getBoundingClientRect();
+        return style.display !== 'none' && style.visibility !== 'hidden' &&
+          Number(style.opacity || 1) > 0 && rect.width >= viewportWidth * 0.7 &&
+          rect.height >= viewportHeight * 0.6;
+      });
+      setModalVisible((current) => current === visible ? current : visible);
+    };
+    detectModal();
+    const observer = new MutationObserver(detectModal);
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'aria-hidden', 'aria-modal', 'role'] });
+    window.addEventListener('resize', detectModal);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', detectModal);
+    };
+  }, []);
+
+  const displayedBellPosition = useMemo(() => {
+    const base = bellPosition ?? { left: Math.max(8, window.innerWidth - 64), top: 80 };
+    if (!modalVisible) return bellPosition;
+    return {
+      left: Math.min(Math.max(8, base.left), Math.max(8, window.innerWidth - 56)),
+      top: Math.min(Math.max(8, base.top + 76), Math.max(8, window.innerHeight - 56)),
+    };
+  }, [bellPosition, modalVisible]);
   const hasLoaded = useRef(false);
   const itemsRef = useRef<DeviceNotification[]>(items);
   const approvalCursor = useRef<string>(readJson<string>(storageKey + ':approval_cursor', ''));
@@ -302,7 +353,60 @@ export function DeviceNotifications({ members, editorName, onOpenMember }: Props
         )}
       </div>
     </section>}
-    {unreadCount > 0 && <button type="button" aria-label="Mở thông báo" onClick={() => setOpen((value) => !value)} className="fixed right-4 top-16 z-[65] flex h-12 w-12 items-center justify-center rounded-full bg-red-900 text-white shadow-xl ring-2 ring-white transition hover:bg-red-800">
+    {unreadCount > 0 && <button
+      type="button"
+      aria-label="Kéo để di chuyển chuông thông báo, chạm để mở"
+      onPointerDown={(event) => {
+        event.preventDefault();
+        const rect = event.currentTarget.getBoundingClientRect();
+        dragRef.current = {
+          pointerId: event.pointerId,
+          startX: event.clientX,
+          startY: event.clientY,
+          left: rect.left,
+          top: rect.top,
+          moved: false,
+        };
+        event.currentTarget.setPointerCapture(event.pointerId);
+      }}
+      onPointerMove={(event) => {
+        const drag = dragRef.current;
+        if (!drag || drag.pointerId !== event.pointerId) return;
+        event.preventDefault();
+        const dx = event.clientX - drag.startX;
+        const dy = event.clientY - drag.startY;
+        if (!drag.moved && Math.hypot(dx, dy) < 3) return;
+        drag.moved = true;
+        suppressClickRef.current = true;
+        // Tính theo tọa độ thực đang hiển thị, cho phép kéo hết toàn màn hình.
+        const left = Math.max(0, Math.min(window.innerWidth - 48, drag.left + dx));
+        const visibleTop = Math.max(0, Math.min(window.innerHeight - 48, drag.top + dy));
+        const top = visibleTop - (modalVisible ? 76 : 0);
+        setBellPosition({ left, top });
+      }}
+      onPointerUp={(event) => {
+        const drag = dragRef.current;
+        if (!drag || drag.pointerId !== event.pointerId) return;
+        if (drag.moved) {
+          const dx = event.clientX - drag.startX;
+          const dy = event.clientY - drag.startY;
+          const left = Math.max(0, Math.min(window.innerWidth - 48, drag.left + dx));
+          const visibleTop = Math.max(0, Math.min(window.innerHeight - 48, drag.top + dy));
+          const next = { left, top: visibleTop - (modalVisible ? 76 : 0) };
+          setBellPosition(next);
+          try { localStorage.setItem(bellPositionKey, JSON.stringify(next)); } catch { /* ignore */ }
+        }
+        dragRef.current = null;
+      }}
+      onPointerCancel={() => { dragRef.current = null; }}
+      onLostPointerCapture={() => { dragRef.current = null; }}
+      onClick={() => {
+        if (suppressClickRef.current) { suppressClickRef.current = false; return; }
+        setOpen((value) => !value);
+      }}
+      style={displayedBellPosition ? { left: displayedBellPosition.left, top: displayedBellPosition.top, right: 'auto' } : undefined}
+      className="fixed right-4 top-20 z-[85] flex h-12 w-12 touch-none select-none items-center justify-center rounded-full bg-red-900 text-white shadow-xl ring-2 ring-white transition-colors hover:bg-red-800 cursor-grab active:cursor-grabbing"
+    >
       <Bell size={21}/><span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-400 px-1 text-[10px] font-extrabold text-red-950">{unreadCount > 9 ? '9+' : unreadCount}</span>
     </button>}
   </>;
