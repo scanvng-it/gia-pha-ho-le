@@ -905,7 +905,7 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
         </button>
         <button
           type="button"
-          onClick={fitEntireTree}
+          onClick={() => centerOnRoot()}
           className="zoom-btn rounded-lg hover:bg-stone-100 text-stone-700 cursor-pointer flex items-center justify-center"
           title="Thu vừa toàn khung hình"
         >
