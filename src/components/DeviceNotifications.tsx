@@ -43,6 +43,7 @@ export function DeviceNotifications({ members, editorName, onOpenMember }: Props
   const [items, setItems] = useState<DeviceNotification[]>(() => readJson<DeviceNotification[]>(storageKey, []));
   const [adminContacts, setAdminContacts] = useState<Record<string, { facebook_url: string; zalo_phone: string }>>({});
   const [open, setOpen] = useState(false);
+  const [modalVisible, setModalVisible] = useState(false);
   const [bellPosition, setBellPosition] = useState<{ left: number; top: number } | null>(() => {
     try {
       const saved = localStorage.getItem(bellPositionKey);
@@ -55,6 +56,43 @@ export function DeviceNotifications({ members, editorName, onOpenMember }: Props
   });
   const dragRef = useRef<{ pointerId: number; startX: number; startY: number; left: number; top: number; moved: boolean } | null>(null);
   const suppressClickRef = useRef(false);
+
+  // Tự nhận biết các hộp thoại/bảng phủ toàn màn hình trong ứng dụng.
+  // Khi có bảng mở, chỉ đổi vị trí hiển thị tạm thời; không ghi đè vị trí người dùng đã lưu.
+  useEffect(() => {
+    const detectModal = () => {
+      const viewportWidth = window.innerWidth;
+      const viewportHeight = window.innerHeight;
+      const overlays = Array.from(document.querySelectorAll<HTMLElement>(
+        '[aria-modal="true"], [role="dialog"], .fixed.inset-0'
+      ));
+      const visible = overlays.some((element) => {
+        const style = window.getComputedStyle(element);
+        const rect = element.getBoundingClientRect();
+        return style.display !== 'none' && style.visibility !== 'hidden' &&
+          Number(style.opacity || 1) > 0 && rect.width >= viewportWidth * 0.7 &&
+          rect.height >= viewportHeight * 0.6;
+      });
+      setModalVisible((current) => current === visible ? current : visible);
+    };
+    detectModal();
+    const observer = new MutationObserver(detectModal);
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'aria-hidden', 'aria-modal', 'role'] });
+    window.addEventListener('resize', detectModal);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', detectModal);
+    };
+  }, []);
+
+  const displayedBellPosition = useMemo(() => {
+    const base = bellPosition ?? { left: Math.max(8, window.innerWidth - 64), top: 80 };
+    if (!modalVisible) return bellPosition;
+    return {
+      left: Math.min(Math.max(8, base.left), Math.max(8, window.innerWidth - 56)),
+      top: Math.min(Math.max(8, base.top + 76), Math.max(8, window.innerHeight - 56)),
+    };
+  }, [bellPosition, modalVisible]);
   const hasLoaded = useRef(false);
   const itemsRef = useRef<DeviceNotification[]>(items);
   const approvalCursor = useRef<string>(readJson<string>(storageKey + ':approval_cursor', ''));
@@ -351,8 +389,8 @@ export function DeviceNotifications({ members, editorName, onOpenMember }: Props
         if (suppressClickRef.current) { suppressClickRef.current = false; return; }
         setOpen((value) => !value);
       }}
-      style={bellPosition ? { left: bellPosition.left, top: bellPosition.top, right: 'auto' } : undefined}
-      className="fixed right-4 top-20 z-[85] flex h-12 w-12 touch-none select-none items-center justify-center rounded-full bg-red-900 text-white shadow-xl ring-2 ring-white transition hover:bg-red-800 cursor-grab active:cursor-grabbing"
+      style={displayedBellPosition ? { left: displayedBellPosition.left, top: displayedBellPosition.top, right: 'auto' } : undefined}
+      className="fixed right-4 top-20 z-[85] flex h-12 w-12 touch-none select-none items-center justify-center rounded-full bg-red-900 text-white shadow-xl ring-2 ring-white transition-colors hover:bg-red-800 cursor-grab active:cursor-grabbing"
     >
       <Bell size={21}/><span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-400 px-1 text-[10px] font-extrabold text-red-950">{unreadCount > 9 ? '9+' : unreadCount}</span>
     </button>}
