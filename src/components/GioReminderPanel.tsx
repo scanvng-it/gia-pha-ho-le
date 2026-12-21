@@ -49,25 +49,25 @@ export function GioReminderPanel({
   );
 
   return (
-    <section className="rounded-xl border border-amber-300 bg-amber-50/70 p-4">
-      <h3 className="flex items-center gap-1.5 font-bold text-amber-950 text-sm">
+    <section className="lunar-reminder-panel rounded-2xl border border-amber-300/70 bg-gradient-to-br from-amber-50 via-white to-orange-50/60 p-3 sm:p-4 shadow-sm">
+      <h3 className="flex items-center gap-2 font-bold text-amber-950 text-sm">
         <Bell className="w-4 h-4" /> Nhắc giỗ của riêng bạn
         {editorName?.trim() ? ` (${editorName.trim()})` : ''}
       </h3>
-      <p className="mt-1 text-xs text-stone-700 leading-relaxed">
+      <p className="mt-1.5 text-[11px] sm:text-xs text-stone-600 leading-relaxed">
         Tích chọn người muốn nhắc giỗ trong danh sách lịch giỗ phía dưới hoặc trong thẻ chi tiết
         của người đã mất. Lựa chọn lưu trên máy này. Chưa chọn ai thì banner "Giỗ sắp tới" hiện
         tất cả như cũ; đã chọn thì banner chỉ hiện các giỗ bạn chọn.
       </p>
 
-      <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+      <div className="mt-3 flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs">
         <span className="font-bold text-stone-800">Nhắc trước:</span>
         {([1, 3, 7] as GioRemindDays[]).map((d) => (
           <button
             key={d}
             type="button"
             onClick={() => onRemindDaysChange(d)}
-            className={`px-2.5 py-1.5 rounded-lg border font-bold cursor-pointer ${
+            className={`px-3 py-1.5 rounded-full border font-bold cursor-pointer transition-colors ${
               remindDays === d
                 ? 'bg-red-800 text-white border-red-800'
                 : 'bg-white text-stone-800 border-stone-300 hover:bg-stone-50'
@@ -95,14 +95,14 @@ export function GioReminderPanel({
 
       {selected.length > 0 && (
         <>
-          <ul className="mt-3 space-y-1.5">
+          <ul className="mt-3 grid grid-cols-1 gap-1.5">
             {selected.map((m) => {
               const solar = nextGioSolarDate(m);
               const url = googleCalendarGioUrl(m, remindDays);
               return (
                 <li
                   key={m.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-900/10 bg-white/90 px-3 py-2.5 text-xs shadow-sm"
                 >
                   <span className="min-w-0">
                     <strong className="text-stone-900">{m.ho_ten}</strong>{' '}
