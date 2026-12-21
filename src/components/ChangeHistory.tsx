@@ -63,7 +63,7 @@ function fieldLabel(field: string): string {
 }
 
 
-type StorySnapshot = { title?: string; content?: string; audio_url?: string };
+type StorySnapshot = { id?: string; member_id?: string; title?: string; content?: string; audio_url?: string };
 // Chỉ khôi phục các trường chữ thuộc hồ sơ thành viên. Nhật ký ký ức,
 // đề xuất, ảnh/ghi âm và sự kiện hệ thống phải đi qua luồng chuyên biệt.
 const RESTORABLE_TEXT_FIELDS = new Set([
@@ -74,6 +74,11 @@ const RESTORABLE_TEXT_FIELDS = new Set([
 ]);
 function canRestoreTextChange(change: MemberChange): boolean {
   return RESTORABLE_TEXT_FIELDS.has(change.field) && change.old_value !== null;
+}
+function canRestoreDeletedStory(change: MemberChange): boolean {
+  if (change.field !== 'ky_uc_delete' || change.source !== 'story-admin-direct-delete') return false;
+  const story = parseStorySnapshot(change.old_value);
+  return Boolean(story?.id && story.title !== undefined && story.content !== undefined);
 }
 
 function parseStorySnapshot(value: unknown): StorySnapshot | null {
@@ -217,7 +222,7 @@ const ChangeRow: React.FC<{
       )}
       
     </div>
-    {canRestore && canRestoreTextChange(change) && onRestore && (
+    {canRestore && (canRestoreTextChange(change) || canRestoreDeletedStory(change)) && onRestore && (
       <button
         type="button"
         disabled={restoring}
@@ -225,7 +230,7 @@ const ChangeRow: React.FC<{
         className="px-2 py-1 rounded-lg border border-amber-400 bg-amber-50 hover:bg-amber-100 disabled:opacity-50 text-amber-950 font-bold inline-flex items-center gap-1 cursor-pointer"
       >
         <RotateCcw className="w-3 h-3" />
-        {restoring ? 'Đang khôi phục...' : 'Khôi phục giá trị này'}
+        {restoring ? 'Đang khôi phục...' : canRestoreDeletedStory(change) ? 'Khôi phục ký ức' : 'Khôi phục giá trị này'}
       </button>
     )}
   </div>
