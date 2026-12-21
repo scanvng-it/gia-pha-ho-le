@@ -179,12 +179,13 @@ export function DeviceNotifications({ members, editorName, onOpenMember }: Props
     const reviewer = item.note?.match(/Admin xử lý:\s*([^\n.]+)/)?.[1]?.trim() ?? item.note?.match(/^Admin\s+(.+?)\s+(?:đã|gỡ|từ chối)/i)?.[1]?.trim();
     const adminName = item.kind === 'announcement' ? item.sender_name : reviewer;
     const key = String(adminName ?? '').trim().replace(/^admin\s+/i, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    // Liên hệ luôn thuộc đúng Admin đã xử lý/gửi thông báo.
+    // Không dùng hồ sơ mặc định hoặc thông tin của Admin khác làm phương án thay thế.
     const own = key ? adminContacts[key] : undefined;
-    const fallback = adminContacts.default;
-    if (!own && !fallback) return undefined;
+    if (!own) return undefined;
     return {
-      facebook_url: own?.facebook_url?.trim() || fallback?.facebook_url?.trim() || '',
-      zalo_phone: own?.zalo_phone?.trim() || fallback?.zalo_phone?.trim() || '',
+      facebook_url: own.facebook_url?.trim() || '',
+      zalo_phone: own.zalo_phone?.trim() || '',
     };
   };
   const unreadItems = useMemo(() => items.filter((item) => !item.read_at), [items]);
