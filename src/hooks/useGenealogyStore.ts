@@ -1745,7 +1745,7 @@ export function useGenealogyStore() {
       }
       return null;
     },
-    [setRole, showToast],
+    [editorName, setRole, showToast],
   );
 
   // Passkeys chỉ xuất hiện trên hostname Vercel đã chốt; Cloudflare vẫn đăng nhập mật khẩu như cũ.
@@ -1779,7 +1779,7 @@ export function useGenealogyStore() {
     setRole(r);
     showToast(r === 'admin' ? 'Đã đăng nhập Passkey với quyền Admin.' : 'Đã đăng nhập Passkey với quyền Thành viên.', 'success');
     return r;
-  }, [setRole, showToast]);
+  }, [editorName, setRole, showToast]);
 
   const verifyAdminForEditTab = useCallback(
     (_password?: string): boolean => {
