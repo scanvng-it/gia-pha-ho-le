@@ -192,14 +192,17 @@ export function DeviceNotifications({ members, editorName, onOpenMember }: Props
     if (item.kind === 'announcement') {
       const id = item.request_id;
       if (!supabase || !editorName.trim()) return;
-      const { error } = await supabase.from('announcement_read_receipts').upsert({
-        announcement_id: id, reader_name: editorName.trim().slice(0, 80), device_id: deviceIdentity.id,
-      }, { onConflict: 'announcement_id,device_id', ignoreDuplicates: true });
-      // Chỉ lưu trạng thái đã đọc trên thiết bị sau khi máy chủ xác nhận.
-      if (error) { console.error('Không ghi được lượt đọc thông báo:', error); return; }
+      // Đánh dấu đã đọc ngay trên thiết bị để giao diện không bị treo
+      // nếu phiên đăng nhập / kết nối Supabase tạm thời lỗi.
       readAnnouncementIds.current.add(id);
       try { localStorage.setItem(readKey, JSON.stringify([...readAnnouncementIds.current].slice(-500))); } catch { /* ignore */ }
       persist(items.map((row) => row.id === item.id ? { ...row, read_at: readAt } : row));
+      void supabase.from('announcement_read_receipts').upsert({
+        announcement_id: id, reader_name: editorName.trim().slice(0, 80), device_id: deviceIdentity.id,
+      }, { onConflict: 'announcement_id,device_id', ignoreDuplicates: true })
+        .then(({ error }) => {
+          if (error) console.error('Không đồng bộ được lượt đọc thông báo lên máy chủ:', error);
+        });
       return;
     }
     if (!supabase || item.read_at) return;
@@ -213,14 +216,18 @@ export function DeviceNotifications({ members, editorName, onOpenMember }: Props
     // đọc ở phiên bản cũ nhưng chưa có biên nhận trên máy chủ.
     const announcements = items.filter((item) => item.kind === 'announcement');
     if (announcements.length && (!supabase || !editorName.trim())) return;
-    if (supabase && announcements.length) {
-      const { error } = await supabase.from('announcement_read_receipts').upsert(
-        announcements.map((item) => ({ announcement_id: item.request_id, reader_name: editorName.trim().slice(0, 80), device_id: deviceIdentity.id })),
-        { onConflict: 'announcement_id,device_id', ignoreDuplicates: true },
-      );
-      if (error) { console.error('Không ghi được lượt đọc tất cả thông báo:', error); return; }
+    if (announcements.length) {
       for (const item of announcements) readAnnouncementIds.current.add(item.request_id);
       try { localStorage.setItem(readKey, JSON.stringify([...readAnnouncementIds.current].slice(-500))); } catch { /* ignore */ }
+    }
+    // Đồng bộ biên nhận chạy nền; lỗi mạng không được chặn thao tác "Đã xem tất cả".
+    if (supabase && announcements.length) {
+      void supabase.from('announcement_read_receipts').upsert(
+        announcements.map((item) => ({ announcement_id: item.request_id, reader_name: editorName.trim().slice(0, 80), device_id: deviceIdentity.id })),
+        { onConflict: 'announcement_id,device_id', ignoreDuplicates: true },
+      ).then(({ error }) => {
+        if (error) console.error('Không đồng bộ được lượt đọc tất cả thông báo:', error);
+      });
     }
     if (supabase) {
       const { error } = await supabase.from('device_notifications').update({ read_at: readAt })
