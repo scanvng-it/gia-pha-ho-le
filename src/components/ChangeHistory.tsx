@@ -64,6 +64,18 @@ function fieldLabel(field: string): string {
 
 
 type StorySnapshot = { title?: string; content?: string; audio_url?: string };
+// Chỉ khôi phục các trường chữ thuộc hồ sơ thành viên. Nhật ký ký ức,
+// đề xuất, ảnh/ghi âm và sự kiện hệ thống phải đi qua luồng chuyên biệt.
+const RESTORABLE_TEXT_FIELDS = new Set([
+  'ho_ten', 'vai_tro', 'gioi_tinh', 'trang_thai', 'nam_sinh', 'ngay_mat',
+  'ngay_gio_am', 'thong_tin_chong', 'nghe_nghiep', 'noi_cong_tac', 'hoc_vi',
+  'hoc_ham', 'giai_thuong', 'so_dien_thoai', 'dia_chi', 'ghi_chu',
+  'biet_danh', 'noi_an_tang', 'link_ban_do', 'lien_he_facebook',
+]);
+function canRestoreTextChange(change: MemberChange): boolean {
+  return RESTORABLE_TEXT_FIELDS.has(change.field) && change.old_value !== null;
+}
+
 function parseStorySnapshot(value: unknown): StorySnapshot | null {
   if (typeof value !== 'string') return null;
   try {
@@ -205,7 +217,7 @@ const ChangeRow: React.FC<{
       )}
       
     </div>
-    {canRestore && change.field !== '*' && change.field !== 'id' && !/(anh|avatar|media|photo|image|audio|mo_phan)/i.test(change.field) && onRestore && (
+    {canRestore && canRestoreTextChange(change) && onRestore && (
       <button
         type="button"
         disabled={restoring}
