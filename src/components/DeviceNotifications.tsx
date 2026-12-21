@@ -215,13 +215,12 @@ export function DeviceNotifications({ members, editorName, onOpenMember }: Props
     // Đồng bộ tất cả thông báo chung đã tải, kể cả mục từng được đánh dấu
     // đọc ở phiên bản cũ nhưng chưa có biên nhận trên máy chủ.
     const announcements = items.filter((item) => item.kind === 'announcement');
-    if (announcements.length && (!supabase || !editorName.trim())) return;
     if (announcements.length) {
       for (const item of announcements) readAnnouncementIds.current.add(item.request_id);
       try { localStorage.setItem(readKey, JSON.stringify([...readAnnouncementIds.current].slice(-500))); } catch { /* ignore */ }
     }
     // Đồng bộ biên nhận chạy nền; lỗi mạng không được chặn thao tác "Đã xem tất cả".
-    if (supabase && announcements.length) {
+    if (supabase && announcements.length && editorName.trim()) {
       void supabase.from('announcement_read_receipts').upsert(
         announcements.map((item) => ({ announcement_id: item.request_id, reader_name: editorName.trim().slice(0, 80), device_id: deviceIdentity.id })),
         { onConflict: 'announcement_id,device_id', ignoreDuplicates: true },
