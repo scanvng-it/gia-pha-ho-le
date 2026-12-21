@@ -802,10 +802,32 @@ export function useGenealogyStore() {
     };
   }, [bundledMembers, showToast]);
 
-  // Không quét lại toàn bộ hàng chờ và ảnh theo chu kỳ.
-  // Các bảng này đã có Realtime INSERT/UPDATE/DELETE ở kênh Supabase phía trên.
-  // Việc tải snapshot đầy đủ định kỳ tạo egress lớn và ghi đè trạng thái cục bộ
-  // không cần thiết; lần tải đầy đủ kế tiếp chỉ diễn ra khi mở lại ứng dụng.
+  // Realtime là chính; polling ngắn là đường dự phòng khi trình duyệt/ngủ nền
+  // làm rớt subscription, để Admin và thành viên không phải F5 mới thấy trạng thái.
+  useEffect(() => {
+    if (!supabase || (role !== 'admin' && role !== 'member')) return;
+    let active = true;
+    const refreshRequests = async () => {
+      if (!active || document.visibilityState !== 'visible') return;
+      const { data, error } = await supabase!
+        .from('pending_requests').select('*').order('ts', { ascending: true }).limit(2000);
+      if (!active || error || !data) return;
+      const incoming = (data as PendingRequest[]).map(normalizePendingRequest);
+      setRequests((current) => mergePendingRequestSnapshots(current, incoming));
+    };
+    void refreshRequests();
+    const timer = window.setInterval(() => { void refreshRequests(); }, role === 'admin' ? 5000 : 10000);
+    const onVisible = () => { if (document.visibilityState === 'visible') void refreshRequests(); };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', onVisible);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', onVisible);
+    };
+  }, [role]);
+
  
   const pushUndo = useCallback((label: string, snapshot: Member[]) => {
     setUndoStack((prev) => [
