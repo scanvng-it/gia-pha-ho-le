@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { RefreshCw, Smartphone, Users } from 'lucide-react';
+import { RefreshCw, Smartphone, Users, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
 type LoginEvent = { member_name: string; device_model: string; created_at: string };
 
 export function AdminMonthlyLoginStats() {
   const [events, setEvents] = useState<LoginEvent[]>([]);
+  const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -57,13 +58,20 @@ export function AdminMonthlyLoginStats() {
 
   const monthLabel = new Intl.DateTimeFormat('vi-VN', { month: 'long', year: 'numeric' }).format(new Date());
   return (
-    <section className="fixed bottom-4 right-4 z-[75] w-[min(27rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-amber-300 bg-[#fffaf0] shadow-2xl">
+    <>
+      <button type="button" onClick={() => { setOpen((value) => !value); if (!open) void load(); }} className="fixed bottom-4 right-4 z-[75] inline-flex items-center gap-2 rounded-full border border-amber-300 bg-red-950 px-4 py-3 text-xs font-extrabold text-amber-50 shadow-xl">
+        <Users className="h-4 w-4" /> Lượt đăng nhập tháng này
+      </button>
+      {open && <section className="fixed bottom-16 right-4 z-[76] w-[min(27rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-amber-300 bg-[#fffaf0] shadow-2xl">
       <header className="flex items-center justify-between gap-2 bg-red-950 px-4 py-3 text-amber-50">
         <div className="flex items-center gap-2">
           <Users className="h-5 w-5" />
           <div><h2 className="text-sm font-extrabold">Lượt đăng nhập tháng này</h2><p className="text-[11px] text-amber-200 capitalize">{monthLabel}</p></div>
         </div>
-        <button type="button" onClick={() => void load()} disabled={loading} aria-label="Làm mới" title="Làm mới" className="rounded-lg p-2 hover:bg-white/10 disabled:opacity-50"><RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /></button>
+        <div className="flex items-center gap-1">
+          <button type="button" onClick={() => void load()} disabled={loading} aria-label="Làm mới" title="Làm mới" className="rounded-lg p-2 hover:bg-white/10 disabled:opacity-50"><RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /></button>
+          <button type="button" onClick={() => setOpen(false)} aria-label="Đóng" title="Đóng" className="rounded-lg p-2 hover:bg-white/10"><X className="h-4 w-4" /></button>
+        </div>
       </header>
       <div className="max-h-[min(55vh,26rem)] overflow-y-auto p-3">
         <div className="mb-3 rounded-xl bg-amber-100 px-3 py-2 text-sm font-bold text-amber-950">Tổng lượt đăng nhập thành công: {events.length}</div>
@@ -84,6 +92,7 @@ export function AdminMonthlyLoginStats() {
         ))}
         <p className="mt-2 text-[10px] leading-relaxed text-stone-500">Chỉ tính lần đăng nhập thành công bằng tài khoản Thành viên. Model máy phụ thuộc thông tin trình duyệt cung cấp; một số máy chỉ hiện loại thiết bị.</p>
       </div>
-    </section>
+      </section>}
+    </>
   );
 }
