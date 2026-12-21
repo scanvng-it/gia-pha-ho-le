@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { supabase } from '../lib/supabase';
 import {
   AlertTriangle,
   Check,
@@ -71,6 +72,7 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
       setTab(initialTab);
       setAdminFacebookUrl(settings.admin_facebook_url ?? '');
     }
+    if (open && supabase) void supabase.from('admin_contact_settings').select('zalo_phone').eq('id', 'default').maybeSingle().then(({ data }) => { if (typeof data?.zalo_phone === 'string') setAdminZaloPhone(data.zalo_phone); });
   }, [open, initialTab, settings.admin_facebook_url]);
   // Map of req_id -> { field -> 'keep_current' | 'use_new' }
   const [resolutions, setResolutions] = useState<
