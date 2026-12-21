@@ -175,7 +175,7 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
   }, [load]);
 
   const adminContactFor = (item: DeviceNotification) => {
-    const reviewer = item.note?.match(/Admin xử lý:\s*([^\n.]+)/)?.[1]?.trim();
+    const reviewer = item.note?.match(/Admin xử lý:\s*([^\n.]+)/)?.[1]?.trim() ?? item.note?.match(/^Admin\s+(.+?)\s+(?:đã|gỡ|từ chối)/i)?.[1]?.trim();
     const adminName = item.kind === 'announcement' ? item.sender_name : reviewer;
     const key = String(adminName ?? '').trim().replace(/^admin\s+/i, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     return key ? adminContacts[key] : undefined;
