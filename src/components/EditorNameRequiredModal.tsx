@@ -57,8 +57,8 @@ export const EditorNameRequiredModal: React.FC<EditorNameRequiredModalProps> = (
               <div>
                 <p className="text-sm font-extrabold text-red-900">Không dùng biệt danh hoặc tên viết tắt</p>
                 <p className="mt-1 text-xs leading-relaxed text-red-800">
-                  Họ tên này sẽ được dùng làm <strong>Tên người sửa</strong>, hiển thị trong lịch sử hoạt động,
-                  các lần đăng nhập và những thao tác đóng góp cho gia phả.
+                  Vui lòng cung cấp họ tên thật để ứng dụng nhận diện chính xác thành viên,
+                  bảo đảm các chức năng hoạt động đúng và giúp bạn sử dụng đầy đủ tính năng của gia phả.
                 </p>
               </div>
             </div>
