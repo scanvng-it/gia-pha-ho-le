@@ -1397,6 +1397,27 @@ export function App() {
         onToggleGioSelected={store.toggleGioSelected}
         fetchMemberChanges={store.fetchMemberChanges}
         onRestoreChange={async (member, change: MemberChange) => {
+          // Ký ức là bản ghi riêng, khôi phục bằng RPC riêng; không ghi vào members.
+          if (change.field === 'ky_uc_delete' && change.source === 'story-admin-direct-delete') {
+            if (!store.editorName.trim()) {
+              store.showToast('Chưa khôi phục được: cần điền tên người sửa trong form Sửa trực tiếp (Admin).', 'error');
+              throw new Error('Thiếu tên Admin khôi phục');
+            }
+            let snapshot: any;
+            try { snapshot = JSON.parse(change.old_value || ''); } catch { snapshot = null; }
+            if (!snapshot?.id || !snapshot?.title && snapshot?.title !== '' || !snapshot?.content && snapshot?.content !== '') {
+              store.showToast('Nhật ký không có đủ dữ liệu để khôi phục ký ức.', 'error');
+              throw new Error('Snapshot ký ức không hợp lệ');
+            }
+            await store.restoreStoryFromHistory({
+              id: String(snapshot.id),
+              member_id: member.id,
+              title: String(snapshot.title ?? ''),
+              content: String(snapshot.content ?? ''),
+              audio_url: String(snapshot.audio_url ?? ''),
+            }, store.editorName.trim());
+            return;
+          }
           // Chặn an toàn ở tầng xử lý: chỉ nhận trường chữ hồ sơ thành viên.
           // Không được ghi nhầm sự kiện ký ức/đề xuất vào một thuộc tính Member.
           const restorableTextFields = new Set([
