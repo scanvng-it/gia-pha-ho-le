@@ -1658,7 +1658,7 @@ export function App() {
       />
 
       {store.role === 'member' && <DeviceNotifications members={store.members} editorName={store.editorName} onOpenMember={(member) => jumpAndFocusMember(member, true)} />}
-      {(store.role === 'admin' || store.role === 'member') && <FamilyGroupChat role={store.role} editorName={store.editorName} onEditorNameChange={store.setEditorName} />}
+      {(store.role === 'admin' || store.role === 'member') && <FamilyGroupChat role={store.role} editorName={store.editorName} members={store.members} />}
       {store.role === 'admin' && <AdminMonthlyLoginStats />}
 
 
