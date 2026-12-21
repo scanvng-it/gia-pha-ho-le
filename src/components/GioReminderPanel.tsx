@@ -43,7 +43,8 @@ export function GioReminderPanel({
       return da - db;
     }),
     [members],
-  );\n  const selected = useMemo(
+  );
+  const selected = useMemo(
     () =>
       members
         .filter((m) => selectedIds.includes(m.id) && canRemindGio(m))
