@@ -53,7 +53,7 @@ export function FamilyGroupChat({ role, editorName }: Props) {
         <p className="text-xs text-stone-600">Thông báo sẽ xuất hiện trong chuông “Thông báo của thiết bị này” khi thành viên mở ứng dụng. Không gửi thông báo khi ứng dụng đã đóng.</p>
         <section className="rounded-xl border border-amber-200 bg-white p-3">
           <h3 className="mb-2 text-sm font-extrabold text-stone-800">Theo dõi đăng nhập thành viên</h3>
-          <AdminMonthlyLoginStats />
+          <AdminMonthlyLoginStats editorName={editorName} />
           <p className="mt-2 text-[11px] text-stone-500">Bảng này ghi nhận tên người sửa, số lượt đăng nhập thành công trong tháng và thiết bị. Danh sách người nhận thông báo không hiển thị ở đây; thông báo chung vẫn gửi đến các thành viên khi họ mở ứng dụng.</p>
         </section>
         <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={120} placeholder="Tiêu đề thông báo" className="w-full rounded-xl border border-amber-300 bg-white px-3 py-2.5 text-sm"/>
