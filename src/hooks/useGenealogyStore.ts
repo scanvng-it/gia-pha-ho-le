@@ -76,23 +76,40 @@ const LS_ROLE_KEY = 'gia_pha_mau_role_v1';
 /** Chỉ lưu loại thiết bị, hệ điều hành và trình duyệt; không thu thập model máy. */
 async function getMemberDeviceSummary(): Promise<string> {
   const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
-  const isTablet = /iPad|Tablet/i.test(ua) || (/Macintosh/i.test(ua) && typeof navigator !== 'undefined' && navigator.maxTouchPoints > 1);
-  const isPhone = !isTablet && /iPhone|iPod|Android.*Mobile|Windows Phone|Mobile/i.test(ua);
+  const platform = typeof navigator !== 'undefined' ? (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform || '' : '';
+  const touchMac = typeof navigator !== 'undefined' && /Macintosh/i.test(ua) && navigator.maxTouchPoints > 1;
+  const os = /Android/i.test(ua) ? 'Android' :
+    /iPhone|iPad|iPod/i.test(ua) || touchMac ? 'iOS' :
+    /Windows NT/i.test(ua) || /Windows/i.test(platform) ? 'Windows' :
+    /CrOS/i.test(ua) ? 'ChromeOS' :
+    /Macintosh|Mac OS/i.test(ua) || /macOS/i.test(platform) ? 'macOS' :
+    /Linux/i.test(ua) || /Linux/i.test(platform) ? 'Linux' : 'Chưa xác định HĐH';
+  const isTablet = /iPad|Tablet/i.test(ua) || touchMac || (/Android/i.test(ua) && !/Mobile/i.test(ua));
+  const isPhone = !isTablet && (/iPhone|iPod|Android.*Mobile|Windows Phone|Mobile/i.test(ua));
   const device = isTablet ? 'Máy tính bảng' : isPhone ? 'Điện thoại' : 'Máy tính';
-  const os = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && typeof navigator !== 'undefined' && navigator.maxTouchPoints > 1) ? 'iOS' :
-    /Android/i.test(ua) ? 'Android' : /Windows/i.test(ua) ? 'Windows' :
-    /Macintosh|Mac OS/i.test(ua) ? 'macOS' : /Linux/i.test(ua) ? 'Linux' : 'không rõ HĐH';
-  let browser = /Edg\//i.test(ua) ? 'Edge' : /SamsungBrowser/i.test(ua) ? 'Samsung Internet' :
-    /CriOS/i.test(ua) ? 'Chrome' : /FxiOS/i.test(ua) ? 'Firefox' :
-    /Chrome\//i.test(ua) ? 'Chrome' : /Firefox\//i.test(ua) ? 'Firefox' :
-    /Safari\//i.test(ua) ? 'Safari' : /OPR\//i.test(ua) ? 'Opera' : 'Trình duyệt khác';
-  // Brave intentionally shares Chrome's User-Agent; use its supported runtime API to distinguish it.
+
+  let browser = 'Trình duyệt khác';
+  if (/EdgA?\//i.test(ua) || /EdgiOS/i.test(ua)) browser = 'Edge';
+  else if (/SamsungBrowser/i.test(ua)) browser = 'Samsung Internet';
+  else if (/CriOS/i.test(ua)) browser = 'Chrome';
+  else if (/FxiOS/i.test(ua) || /Firefox\//i.test(ua)) browser = 'Firefox';
+  else if (/OPR\//i.test(ua) || /Opera/i.test(ua)) browser = 'Opera';
+  else if (/Vivaldi/i.test(ua)) browser = 'Vivaldi';
+  else if (/DuckDuckGo/i.test(ua)) browser = 'DuckDuckGo';
+  else if (/Arc\//i.test(ua) || /ArcMobile/i.test(ua)) browser = 'Arc';
+  else if (/YaBrowser/i.test(ua)) browser = 'Yandex';
+  else if (/UCBrowser|UCWEB/i.test(ua)) browser = 'UC Browser';
+  else if (/Brave/i.test(ua)) browser = 'Brave';
+  else if (/Chrome\//i.test(ua)) browser = 'Chrome';
+  else if (/Safari\//i.test(ua)) browser = 'Safari';
+
+  // Brave hides its brand in User-Agent; use the official runtime detection when available.
   if (typeof navigator !== 'undefined') {
     try {
       const braveNavigator = navigator as Navigator & { brave?: { isBrave?: () => Promise<boolean> } };
       if (await braveNavigator.brave?.isBrave?.()) browser = 'Brave';
     } catch {
-      // Keep the User-Agent fallback if Brave's detection API is unavailable.
+      // Keep the best available User-Agent result.
     }
   }
   return `${device} · ${os} · ${browser}`;
