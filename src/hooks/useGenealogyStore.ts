@@ -3668,13 +3668,22 @@ export function useGenealogyStore() {
         content: params.content.trim(),
         audio_url: audioUrl,
       };
-      const query = existing
-        ? sb.from('member_stories').update(row).eq('id', existing.id).select('*').single()
-        : sb.from('member_stories').insert(row).select('*').single();
-      const { data, error } = await query;
-      if (error) {
-        if (params.audioBlob) await deleteMediaFile(audioUrl);
-        throw new Error(`Không lưu được bài kể: ${error.message}`);
+      const tenAdmin = editorName.trim();
+      if (role !== 'admin' || !tenAdmin) {
+        if (params.audioBlob && audioUrl) await deleteMediaFile(audioUrl);
+        throw new Error('Cần quyền Admin và tên người sửa để lưu ký ức có nhật ký.');
+      }
+      const { data, error } = await sb.rpc('save_member_story_admin', {
+        p_story_id: existing?.id ?? null,
+        p_member_id: params.memberId,
+        p_title: row.title,
+        p_content: row.content,
+        p_audio_url: row.audio_url,
+        p_ten_admin: tenAdmin,
+      });
+      if (error || !data) {
+        if (params.audioBlob && audioUrl) await deleteMediaFile(audioUrl);
+        throw new Error(`Không lưu được bài kể hoặc nhật ký Admin: ${error?.message ?? 'Không nhận được dữ liệu đã lưu'}`);
       }
       const savedRaw = normalizeStoryRow(data);
       const saved = { ...savedRaw, audio_url: savedRaw.audio_url ? await signedMediaUrl(savedRaw.audio_url) : savedRaw.audio_url };
@@ -3687,7 +3696,7 @@ export function useGenealogyStore() {
       }
       showToast(existing ? 'Đã cập nhật bài kể.' : 'Đã thêm bài ký ức & lời kể.', 'success');
     },
-    [showToast, stories, storiesAvailable],
+    [editorName, role, showToast, stories, storiesAvailable],
   );
 
   /** Admin: xóa bài kể (+ file ghi âm kèm theo), ghi nhật ký nguyên tử trên máy chủ. */
