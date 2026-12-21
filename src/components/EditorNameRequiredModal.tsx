@@ -15,7 +15,7 @@ export const EditorNameRequiredModal: React.FC<EditorNameRequiredModalProps> = (
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
-    const fullName = name.trim().replace(/\\s+/g, ' ');
+    const fullName = name.trim().replace(/\s+/g, ' ');
     const parts = fullName.split(' ').filter(Boolean);
     if (parts.length < 2) {
       setError('Vui lòng nhập đầy đủ họ và tên thật (ít nhất 2 thành phần).');
