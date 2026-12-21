@@ -3592,19 +3592,28 @@ export function useGenealogyStore() {
     [showToast, stories, storiesAvailable],
   );
 
-  /** Admin: xóa bài kể (+ file ghi âm kèm theo). */
+  /** Admin: xóa bài kể (+ file ghi âm kèm theo), ghi nhật ký nguyên tử trên máy chủ. */
   const deleteStory = useCallback(
     async (story: MemberStory) => {
       if (!isSupabaseConfigured || !supabase) {
         throw new Error('Chưa nối Supabase nên tính năng ký ức & lời kể chưa dùng được.');
       }
-      const { error } = await supabase.from('member_stories').delete().eq('id', story.id);
-      if (error) throw new Error(`Không xóa được bài kể: ${error.message}`);
+      let ten = editorName.trim();
+      if (!ten) {
+        ten = (window.prompt('Admin nào đang trực tiếp xóa ký ức? Nhập tên Admin:') ?? '').trim();
+        if (!ten) throw new Error('Cần nhập tên Admin để ghi đúng người xóa vào lịch sử.');
+        setEditorName(ten);
+      }
+      const { error } = await supabase.rpc('delete_member_story_admin', {
+        p_story_id: story.id,
+        p_ten_admin: ten,
+      });
+      if (error) throw new Error(`Không xóa được bài kể hoặc không ghi được nhật ký: ${error.message}`);
       setStories((prev) => prev.filter((s) => s.id !== story.id));
       if (story.audio_url) await deleteMediaFile(story.audio_url);
-      showToast('Đã xóa bài kể.', 'info');
+      showToast('Đã xóa bài kể và ghi nhật ký Admin thực hiện.', 'info');
     },
-    [showToast],
+    [editorName, setEditorName, showToast],
   );
 
   const pendingOnly = useMemo(
