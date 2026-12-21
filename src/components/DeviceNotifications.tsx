@@ -22,6 +22,7 @@ type DeviceNotification = {
 const PREFIX = 'gia_pha_device_notification_v2:';
 const storageKey = PREFIX + deviceIdentity.id;
 const readKey = storageKey + ':read';
+const bellPositionKey = storageKey + ':bell-position';
 
 function safeAdminContactLink(value: string | undefined, hosts: string[]): string {
   const raw = value?.trim();
@@ -42,6 +43,18 @@ export function DeviceNotifications({ members, editorName, onOpenMember }: Props
   const [items, setItems] = useState<DeviceNotification[]>(() => readJson<DeviceNotification[]>(storageKey, []));
   const [adminContacts, setAdminContacts] = useState<Record<string, { facebook_url: string; zalo_phone: string }>>({});
   const [open, setOpen] = useState(false);
+  const [bellPosition, setBellPosition] = useState<{ left: number; top: number } | null>(() => {
+    try {
+      const saved = localStorage.getItem(bellPositionKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Number.isFinite(parsed.left) && Number.isFinite(parsed.top)) return parsed;
+      }
+    } catch { /* use default position */ }
+    return null;
+  });
+  const dragRef = useRef<{ pointerId: number; startX: number; startY: number; left: number; top: number; moved: boolean } | null>(null);
+  const suppressClickRef = useRef(false);
   const hasLoaded = useRef(false);
   const itemsRef = useRef<DeviceNotification[]>(items);
   const approvalCursor = useRef<string>(readJson<string>(storageKey + ':approval_cursor', ''));
@@ -302,7 +315,45 @@ export function DeviceNotifications({ members, editorName, onOpenMember }: Props
         )}
       </div>
     </section>}
-    {unreadCount > 0 && <button type="button" aria-label="Mở thông báo" onClick={() => setOpen((value) => !value)} className="fixed right-4 top-20 z-[65] flex h-12 w-12 items-center justify-center rounded-full bg-red-900 text-white shadow-xl ring-2 ring-white transition hover:bg-red-800">
+    {unreadCount > 0 && <button
+      type="button"
+      aria-label="Kéo để di chuyển chuông thông báo, chạm để mở"
+      onPointerDown={(event) => {
+        const rect = event.currentTarget.getBoundingClientRect();
+        dragRef.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, left: rect.left, top: rect.top, moved: false };
+        event.currentTarget.setPointerCapture(event.pointerId);
+      }}
+      onPointerMove={(event) => {
+        const drag = dragRef.current;
+        if (!drag || drag.pointerId !== event.pointerId) return;
+        const dx = event.clientX - drag.startX;
+        const dy = event.clientY - drag.startY;
+        if (!drag.moved && Math.hypot(dx, dy) < 6) return;
+        drag.moved = true;
+        suppressClickRef.current = true;
+        const left = Math.max(8, Math.min(window.innerWidth - 56, drag.left + dx));
+        const top = Math.max(8, Math.min(window.innerHeight - 56, drag.top + dy));
+        setBellPosition({ left, top });
+      }}
+      onPointerUp={(event) => {
+        const drag = dragRef.current;
+        if (!drag || drag.pointerId !== event.pointerId) return;
+        if (drag.moved) {
+          const rect = event.currentTarget.getBoundingClientRect();
+          const next = { left: rect.left, top: rect.top };
+          setBellPosition(next);
+          try { localStorage.setItem(bellPositionKey, JSON.stringify(next)); } catch { /* ignore */ }
+        }
+        dragRef.current = null;
+      }}
+      onPointerCancel={() => { dragRef.current = null; }}
+      onClick={() => {
+        if (suppressClickRef.current) { suppressClickRef.current = false; return; }
+        setOpen((value) => !value);
+      }}
+      style={bellPosition ? { left: bellPosition.left, top: bellPosition.top, right: 'auto' } : undefined}
+      className="fixed right-4 top-20 z-[85] flex h-12 w-12 touch-none select-none items-center justify-center rounded-full bg-red-900 text-white shadow-xl ring-2 ring-white transition hover:bg-red-800 cursor-grab active:cursor-grabbing"
+    >
       <Bell size={21}/><span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-400 px-1 text-[10px] font-extrabold text-red-950">{unreadCount > 9 ? '9+' : unreadCount}</span>
     </button>}
   </>;
