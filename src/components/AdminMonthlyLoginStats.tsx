@@ -99,14 +99,14 @@ export function AdminMonthlyLoginStats() {
         {!loading && !error && rows.length === 0 && <p className="py-5 text-center text-xs text-stone-500">Chưa ghi nhận hoạt động nào trong tháng này.</p>}
         {!loading && !error && rows.map((row) => (
           <div key={row.name} className="mb-2 rounded-xl border border-stone-200 bg-white p-3">
-            <div className="flex items-center justify-between gap-3">
-              <span className="min-w-0 truncate text-sm font-bold text-stone-900">Tên người sửa: {row.name}</span>
+            <div className="flex min-w-0 flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <span className="w-full min-w-0 whitespace-normal break-words text-sm font-bold leading-relaxed text-stone-900">Tên người sửa: {row.name}</span>
               <span className="shrink-0 rounded-lg bg-emerald-100 px-2 py-1 text-xs font-extrabold text-emerald-800">{row.count} lượt đăng nhập</span>
             </div>
             <div className="mt-2 flex items-center justify-between gap-2 text-xs text-stone-700"><strong>Lượt mở ứng dụng</strong><strong>{row.opens} lượt</strong></div>
-            <div className="mt-2 flex items-start gap-2 text-xs text-stone-600">
+            <div className="mt-2 flex min-w-0 items-start gap-2 text-xs text-stone-600">
               <Smartphone className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-              <span>{row.devices.length ? row.devices.join(' · ') : 'Chưa nhận diện được model điện thoại'}</span>
+              <span className="min-w-0 break-words">{row.devices.filter((device) => device.trim().length > 2).length ? row.devices.filter((device) => device.trim().length > 2).join(' · ') : 'Chưa nhận diện được model điện thoại'}</span>
             </div>
           </div>
         ))}
