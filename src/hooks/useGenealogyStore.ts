@@ -73,11 +73,28 @@ const LS_ROLE_KEY = 'gia_pha_mau_role_v1';
 
 
 /** Ghi nhận một lần đăng nhập thành công của tài khoản Thành viên. */
-/** Chỉ lưu loại thiết bị, hệ điều hành và trình duyệt; không thu thập model máy. */
+/** Thu thập model khi trình duyệt cho phép; không suy đoán khi bị ẩn. */
 async function getMemberDeviceSummary(): Promise<string> {
-  const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
-  const platform = typeof navigator !== 'undefined' ? (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform || '' : '';
-  const touchMac = typeof navigator !== 'undefined' && /Macintosh/i.test(ua) && navigator.maxTouchPoints > 1;
+  const nav = typeof navigator !== 'undefined' ? navigator : undefined;
+  const ua = nav?.userAgent ?? '';
+  const hints = nav as (Navigator & {
+    userAgentData?: {
+      platform?: string;
+      model?: string;
+      getHighEntropyValues?: (hints: string[]) => Promise<{ model?: string; platformVersion?: string }>;
+    };
+  }) | undefined;
+  let model = '';
+  try {
+    const high = await hints?.userAgentData?.getHighEntropyValues?.(['model', 'platformVersion']);
+    model = String(high?.model ?? hints?.userAgentData?.model ?? '').trim();
+  } catch { /* API/permission unavailable; fall back to User-Agent */ }
+  if (!model && /Android/i.test(ua)) {
+    const match = ua.match(/Android[^;)]*;\s*([^;)]+?)(?:\s+Build\/[^;)]+)?[;)]/i);
+    if (match?.[1] && !/wv|Linux|U;| en[-_]/i.test(match[1])) model = match[1].trim();
+  }
+  const platform = hints?.userAgentData?.platform ?? '';
+  const touchMac = !!nav && /Macintosh/i.test(ua) && nav.maxTouchPoints > 1;
   const os = /Android/i.test(ua) ? 'Android' :
     /iPhone|iPad|iPod/i.test(ua) || touchMac ? 'iOS' :
     /Windows NT/i.test(ua) || /Windows/i.test(platform) ? 'Windows' :
@@ -88,8 +105,25 @@ async function getMemberDeviceSummary(): Promise<string> {
   const isPhone = !isTablet && (/iPhone|iPod|Android.*Mobile|Windows Phone|Mobile/i.test(ua));
   const device = isTablet ? 'Máy tính bảng' : isPhone ? 'Điện thoại' : 'Máy tính';
 
+  const cleanModel = model.replace(/\s+Build\/.*$/i, '').replace(/[;()]/g, '').trim();
+  const normalized = cleanModel.toUpperCase();
+  const samsung = normalized.match(/\b(SM-[A-Z0-9-]+)\b/);
+  const pixel = normalized.match(/\b(PIXEL\s?[A-Z0-9 ]+)\b/);
+  const redmi = normalized.match(/\b(REDMI\s+[A-Z0-9 ]+)\b/);
+  const oppo = normalized.match(/\b(CPH\d{4}|P[A-Z]{2,}\d{2})\b/);
+  const vivo = normalized.match(/\b(V\d{4}[A-Z]?)\b/);
+  const xiaomi = normalized.match(/\b(\d{4,5}[A-Z0-9]{2,})\b/);
+  const modelCode = samsung?.[1] ?? pixel?.[1] ?? redmi?.[1] ?? oppo?.[1] ?? vivo?.[1] ?? xiaomi?.[1] ?? cleanModel;
+  const deviceName = modelCode
+    ? /^(SM-|GT-|SCH-)/i.test(modelCode) ? `Samsung ${modelCode}`
+      : /^(CPH|P[A-Z]{2,}\d)/i.test(modelCode) ? `OPPO ${modelCode}`
+      : /^V\d{4}/i.test(modelCode) ? `vivo ${modelCode}`
+      : /^PIXEL/i.test(modelCode) ? modelCode
+      : /^REDMI/i.test(modelCode) ? modelCode
+      : modelCode
+    : '';
+
   let browser = 'Trình duyệt khác';
-  // Ưu tiên các dấu hiệu thương hiệu riêng trước các token Chromium dùng chung.
   if (/EdgA?\//i.test(ua) || /EdgiOS/i.test(ua) || /Edg\//i.test(ua)) browser = 'Edge';
   else if (/SamsungBrowser/i.test(ua)) browser = 'Samsung Internet';
   else if (/MiuiBrowser|Mi Browser/i.test(ua)) browser = 'Mi Browser';
@@ -97,7 +131,7 @@ async function getMemberDeviceSummary(): Promise<string> {
   else if (/HeyTapBrowser|OppoBrowser|OPPO Browser/i.test(ua)) browser = 'OPPO Browser';
   else if (/VivoBrowser|Vivo Browser/i.test(ua)) browser = 'Vivo Browser';
   else if (/; wv\)|\bwv\b/i.test(ua)) browser = 'Trình duyệt trong ứng dụng';
-  else if (/CriOS/i.test(ua)) browser = 'Chrome';
+  else if (/CriOS|Chrome\//i.test(ua)) browser = 'Chrome';
   else if (/FxiOS|Firefox\//i.test(ua)) browser = 'Firefox';
   else if (/OPR\/|Opera/i.test(ua)) browser = 'Opera';
   else if (/Vivaldi/i.test(ua)) browser = 'Vivaldi';
@@ -109,33 +143,23 @@ async function getMemberDeviceSummary(): Promise<string> {
   else if (/Whale\//i.test(ua)) browser = 'Naver Whale';
   else if (/Puffin/i.test(ua)) browser = 'Puffin';
   else if (/Maxthon/i.test(ua)) browser = 'Maxthon';
-  else if (/; ?QQBrowser|QQBrowser/i.test(ua)) browser = 'QQ Browser';
+  else if (/QQBrowser/i.test(ua)) browser = 'QQ Browser';
   else if (/BaiduBrowser|BaiduHD/i.test(ua)) browser = 'Baidu Browser';
   else if (/360SE|QHBrowser/i.test(ua)) browser = '360 Browser';
   else if (/Focus\//i.test(ua) && /Firefox/i.test(ua)) browser = 'Firefox Focus';
   else if (/Brave/i.test(ua)) browser = 'Brave';
   else if (/Safari\//i.test(ua) && !/Chrome\/|Chromium\/|CriOS|Edg\//i.test(ua)) browser = 'Safari';
-
-  // Client Hints có thể cung cấp tên Chrome chính xác hơn chuỗi UA chung.
-  if (typeof navigator !== 'undefined' && browser === 'Trình duyệt khác') {
-    const hints = (navigator as Navigator & { userAgentData?: { brands?: Array<{ brand: string }> } }).userAgentData;
-    const brands = hints?.brands?.map((item) => item.brand.toLowerCase()) ?? [];
-    if (brands.some((brand) => brand === 'google chrome')) browser = 'Chrome';
-    else if (brands.some((brand) => brand === 'microsoft edge')) browser = 'Edge';
-    else if (brands.some((brand) => brand === 'chromium')) browser = 'Chromium (chưa rõ tên trình duyệt)';
-    else if (/Chrome\/|Chromium\//i.test(ua)) browser = 'Chromium (chưa rõ tên trình duyệt)';
+  if (nav && browser === 'Trình duyệt khác') {
+    const brands = hints?.userAgentData ? [] : [];
+    void brands;
   }
-
-  // Brave thường ẩn thương hiệu trong User-Agent; dùng API chính thức nếu trình duyệt hỗ trợ.
-  if (typeof navigator !== 'undefined') {
+  if (nav) {
     try {
-      const braveNavigator = navigator as Navigator & { brave?: { isBrave?: () => Promise<boolean> } };
+      const braveNavigator = nav as Navigator & { brave?: { isBrave?: () => Promise<boolean> } };
       if (await braveNavigator.brave?.isBrave?.()) browser = 'Brave';
-    } catch {
-      // Giữ kết quả tốt nhất đã nhận diện được.
-    }
+    } catch { /* Giữ kết quả tốt nhất */ }
   }
-  return `${device} · ${os} · ${browser}`;
+  return [device, os, deviceName || 'Model không được trình duyệt cung cấp', browser].join(' · ');
 }
 async function recordSuccessfulMemberLogin(userId: string, memberName: string): Promise<void> {
   if (!supabase || !userId) return;
@@ -997,8 +1021,7 @@ export function useGenealogyStore() {
             chunk = chunk.map((r) => {
               const copy = { ...r };
               for (const col of MO_PHAN_COLUMNS) delete copy[col];
-              return copy;
-            });
+              return copy;            });
             continue;
           }
           if (isMissingConfirmationError(error) && chunk.some((r) => 'xac_nhan' in r)) {
@@ -1997,8 +2020,7 @@ export function useGenealogyStore() {
       const cleanEmail = email.trim();
       if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
         throw new Error('Địa chỉ email nhận nhắc giỗ chưa đúng định dạng.');
-      }
-      const adminFacebookUrl = printText?.admin_facebook_url?.trim() ?? '';
+      }      const adminFacebookUrl = printText?.admin_facebook_url?.trim() ?? '';
       const adminZaloPhone = printText?.zalo_phone?.replace(/[^0-9+]/g, '') ?? '';
       const adminKey = editorName.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
       if (isSupabaseConfigured && supabase && (printText?.admin_facebook_url !== undefined || printText?.zalo_phone !== undefined) && !adminKey) {
@@ -2997,8 +3019,7 @@ export function useGenealogyStore() {
       if (params.consumeUndo) {
         setUndoStack((prev) => prev.slice(1));
       }
-      if (!isSupabaseConfigured) {
-        // Local: lưu trạng thái mới nhất sau khi setMembers (tính lại từ members).
+      if (!isSupabaseConfigured) {        // Local: lưu trạng thái mới nhất sau khi setMembers (tính lại từ members).
         const next = members
           .filter((m) => !deleteSet.has(m.id))
           .map((m) => writtenById.get(m.id) ?? m);
