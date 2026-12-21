@@ -81,6 +81,7 @@ async function getMemberDeviceSummary(): Promise<string> {
     userAgentData?: {
       platform?: string;
       model?: string;
+      brands?: Array<{ brand: string }>;
       getHighEntropyValues?: (hints: string[]) => Promise<{ model?: string; platformVersion?: string }>;
     };
   }) | undefined;
@@ -118,8 +119,7 @@ async function getMemberDeviceSummary(): Promise<string> {
     ? /^(SM-|GT-|SCH-)/i.test(modelCode) ? `Samsung ${modelCode}`
       : /^(CPH|P[A-Z]{2,}\d)/i.test(modelCode) ? `OPPO ${modelCode}`
       : /^V\d{4}/i.test(modelCode) ? `vivo ${modelCode}`
-      : /^PIXEL/i.test(modelCode) ? modelCode
-      : /^REDMI/i.test(modelCode) ? modelCode
+      : /^PIXEL/i.test(modelCode) || /^REDMI/i.test(modelCode) ? modelCode
       : modelCode
     : '';
 
@@ -131,7 +131,7 @@ async function getMemberDeviceSummary(): Promise<string> {
   else if (/HeyTapBrowser|OppoBrowser|OPPO Browser/i.test(ua)) browser = 'OPPO Browser';
   else if (/VivoBrowser|Vivo Browser/i.test(ua)) browser = 'Vivo Browser';
   else if (/; wv\)|\bwv\b/i.test(ua)) browser = 'Trình duyệt trong ứng dụng';
-  else if (/CriOS|Chrome\//i.test(ua)) browser = 'Chrome';
+  else if (/CriOS/i.test(ua)) browser = 'Chrome';
   else if (/FxiOS|Firefox\//i.test(ua)) browser = 'Firefox';
   else if (/OPR\/|Opera/i.test(ua)) browser = 'Opera';
   else if (/Vivaldi/i.test(ua)) browser = 'Vivaldi';
@@ -148,10 +148,12 @@ async function getMemberDeviceSummary(): Promise<string> {
   else if (/360SE|QHBrowser/i.test(ua)) browser = '360 Browser';
   else if (/Focus\//i.test(ua) && /Firefox/i.test(ua)) browser = 'Firefox Focus';
   else if (/Brave/i.test(ua)) browser = 'Brave';
-  else if (/Safari\//i.test(ua) && !/Chrome\/|Chromium\/|CriOS|Edg\//i.test(ua)) browser = 'Safari';
-  if (nav && browser === 'Trình duyệt khác') {
-    const brands = hints?.userAgentData ? [] : [];
-    void brands;
+  else if (/Chrome\/|Chromium\//i.test(ua)) browser = 'Chromium (chưa rõ tên trình duyệt)';
+  else if (/Safari\//i.test(ua)) browser = 'Safari';
+  if (hints?.userAgentData?.brands?.length) {
+    const brands = hints.userAgentData.brands.map((item) => item.brand.toLowerCase());
+    if (brands.some((brand) => brand === 'google chrome')) browser = 'Chrome';
+    else if (brands.some((brand) => brand === 'microsoft edge')) browser = 'Edge';
   }
   if (nav) {
     try {
@@ -1021,7 +1023,8 @@ export function useGenealogyStore() {
             chunk = chunk.map((r) => {
               const copy = { ...r };
               for (const col of MO_PHAN_COLUMNS) delete copy[col];
-              return copy;            });
+              return copy;
+            });
             continue;
           }
           if (isMissingConfirmationError(error) && chunk.some((r) => 'xac_nhan' in r)) {
@@ -2020,7 +2023,8 @@ export function useGenealogyStore() {
       const cleanEmail = email.trim();
       if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
         throw new Error('Địa chỉ email nhận nhắc giỗ chưa đúng định dạng.');
-      }      const adminFacebookUrl = printText?.admin_facebook_url?.trim() ?? '';
+      }
+      const adminFacebookUrl = printText?.admin_facebook_url?.trim() ?? '';
       const adminZaloPhone = printText?.zalo_phone?.replace(/[^0-9+]/g, '') ?? '';
       const adminKey = editorName.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
       if (isSupabaseConfigured && supabase && (printText?.admin_facebook_url !== undefined || printText?.zalo_phone !== undefined) && !adminKey) {
@@ -3019,7 +3023,8 @@ export function useGenealogyStore() {
       if (params.consumeUndo) {
         setUndoStack((prev) => prev.slice(1));
       }
-      if (!isSupabaseConfigured) {        // Local: lưu trạng thái mới nhất sau khi setMembers (tính lại từ members).
+      if (!isSupabaseConfigured) {
+        // Local: lưu trạng thái mới nhất sau khi setMembers (tính lại từ members).
         const next = members
           .filter((m) => !deleteSet.has(m.id))
           .map((m) => writtenById.get(m.id) ?? m);
