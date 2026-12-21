@@ -54,9 +54,9 @@ export const LunarCalendarModal: React.FC<LunarCalendarModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-3 sm:p-6 backdrop-blur-[1px]">
-      <div className="bg-[#fdfaf3] w-full max-w-4xl max-h-[90vh] rounded-2xl shadow-2xl border border-amber-900/20 overflow-hidden flex flex-col">
+      <div className="lunar-calendar-modal bg-[#fffdf8] w-full max-w-5xl max-h-[92vh] rounded-3xl shadow-2xl border border-amber-900/15 overflow-hidden flex flex-col">
         {/* Header */}
-        <div className="px-5 py-4 bg-gradient-to-r from-red-900 via-red-800 to-amber-900 text-white flex items-center justify-between">
+        <div className="px-4 sm:px-6 py-3.5 bg-gradient-to-r from-red-950 via-red-900 to-amber-900 text-white flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <Flame className="w-6 h-6 text-amber-300" />
             <div>
@@ -76,7 +76,7 @@ export const LunarCalendarModal: React.FC<LunarCalendarModalProps> = ({
         </div>
 
         {/* Filter Bar */}
-        <div className="px-5 py-3 bg-white border-b border-stone-200 flex flex-wrap items-center gap-2">
+        <div className="px-4 sm:px-6 py-3 bg-[#fffaf0] border-b border-amber-900/10 flex flex-wrap items-center gap-2">
           <div className="relative flex-1 min-w-[200px]">
             <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
@@ -105,7 +105,7 @@ export const LunarCalendarModal: React.FC<LunarCalendarModalProps> = ({
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto p-5 space-y-4">
+        <div className="lunar-calendar-body flex-1 overflow-y-auto p-3 sm:p-5 space-y-3">
           {onToggleGioSelected && onClearGioSelected && onGioRemindDaysChange && (
             <GioReminderPanel
               members={members}
@@ -130,9 +130,9 @@ export const LunarCalendarModal: React.FC<LunarCalendarModalProps> = ({
             return (
               <div
                 key={m}
-                className="bg-white rounded-xl border border-amber-900/15 shadow-2xs overflow-hidden"
+                className="lunar-month-card bg-white rounded-2xl border border-amber-900/10 shadow-sm overflow-hidden"
               >
-                <div className="px-4 py-2.5 bg-amber-50/90 border-b border-amber-200/70 flex items-center justify-between">
+                <div className="px-4 py-2.5 bg-gradient-to-r from-amber-50 to-orange-50/60 border-b border-amber-200/60 flex items-center justify-between">
                   <div className="font-bold text-red-900 text-sm flex items-center gap-2">
                     <Calendar className="w-4 h-4 text-red-700" />
                     {LUNAR_MONTH_NAMES[m]}
@@ -149,20 +149,20 @@ export const LunarCalendarModal: React.FC<LunarCalendarModalProps> = ({
                         onSelectMember(item.member);
                         onClose();
                       }}
-                      className="px-4 py-2.5 hover:bg-amber-50/50 flex items-center justify-between gap-3 cursor-pointer transition"
+                      className="lunar-day-row px-3 sm:px-4 py-2 hover:bg-amber-50/70 flex items-center justify-between gap-2 sm:gap-3 cursor-pointer transition-colors"
                     >
                       <div className="flex items-center gap-3 min-w-0 flex-1">
-                        <div className="w-14 h-11 rounded-lg bg-red-800 text-amber-100 flex flex-col items-center justify-center shrink-0 shadow-2xs">
+                        <div className="lunar-day-badge w-[58px] h-11 rounded-xl bg-gradient-to-br from-red-800 to-red-950 text-white flex flex-col items-center justify-center shrink-0 shadow-sm ring-1 ring-red-900/10">
                           <span className="text-xs font-bold leading-none">
                             {String(item.day).padStart(2, '0')}/{String(item.month).padStart(2, '0')}
                           </span>
                           <span className="text-[9px] opacity-80 mt-0.5">Âm lịch</span>
                         </div>
                         <div className="min-w-0">
-                          <div className="font-bold text-sm text-stone-900 whitespace-normal break-words">
+                          <div className="font-bold text-[13px] sm:text-sm text-stone-900 whitespace-normal break-words leading-snug">
                             {item.member.ho_ten}
                           </div>
-                          <div className="text-xs text-stone-500 whitespace-normal break-words">
+                          <div className="text-[11px] sm:text-xs text-stone-500 whitespace-normal break-words leading-relaxed mt-0.5">
                             Đời {item.member.doi}
                             {item.spouseOrFatherInfo ? `• ${item.spouseOrFatherInfo}` : ''}
                             {item.member.ngay_mat ? `• Mất: ${item.member.ngay_mat}` : ''}
@@ -186,7 +186,7 @@ export const LunarCalendarModal: React.FC<LunarCalendarModalProps> = ({
                           Nhắc tôi
                         </label>
                       )}
-                      <span className="text-xs text-red-800 font-semibold shrink-0">
+                      <span className="text-[11px] sm:text-xs text-red-800 font-bold shrink-0 rounded-full bg-red-50 px-2.5 py-1">
                         Xem thẻ →
                       </span>
                     </div>
