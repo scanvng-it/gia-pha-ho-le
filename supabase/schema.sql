@@ -2478,3 +2478,31 @@ create policy member_login_events_read_admin
 
 comment on table public.member_login_events is
   'Lưu thời điểm đăng nhập thành công, tên hiển thị do thành viên khai báo và model thiết bị trình duyệt cung cấp. Chỉ Admin được xem.';
+
+
+-- Thống kê số lần thành viên mở hoặc quay lại ứng dụng (tách biệt với đăng nhập).
+create table if not exists public.member_app_open_events (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  member_name text not null default '',
+  role text not null default 'member' check (role = 'member'),
+  device_model text not null default 'Thiết bị không xác định',
+  created_at timestamptz not null default now()
+);
+create index if not exists member_app_open_events_created_at_idx
+  on public.member_app_open_events (created_at desc);
+create index if not exists member_app_open_events_user_created_at_idx
+  on public.member_app_open_events (user_id, created_at desc);
+alter table public.member_app_open_events enable row level security;
+revoke all on public.member_app_open_events from anon;
+grant select, insert on public.member_app_open_events to authenticated;
+drop policy if exists "Members insert own app open events" on public.member_app_open_events;
+create policy "Members insert own app open events"
+  on public.member_app_open_events for insert to authenticated
+  with check (auth.uid() = user_id and role = 'member' and public.current_role_name() = 'member');
+drop policy if exists "Admins read app open events" on public.member_app_open_events;
+create policy "Admins read app open events"
+  on public.member_app_open_events for select to authenticated
+  using (public.current_role_name() = 'admin');
+comment on table public.member_app_open_events is
+  'Lượt mở hoặc quay lại ứng dụng của thành viên; tách biệt với lượt đăng nhập thành công. Chỉ Admin được xem.';
