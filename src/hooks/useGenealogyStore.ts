@@ -3708,10 +3708,38 @@ export function useGenealogyStore() {
       });
       if (error) throw new Error(`Không xóa được bài kể hoặc không ghi được nhật ký: ${error.message}`);
       setStories((prev) => prev.filter((s) => s.id !== story.id));
-      if (story.audio_url) await deleteMediaFile(story.audio_url);
+      // Giữ tệp ghi âm trong Storage để có thể khôi phục nguyên vẹn từ nhật ký.
+      // Tệp mồ côi có thể được dọn sau bằng quy trình quản lý Storage riêng.
       showToast('Đã xóa bài kể và ghi nhật ký Admin thực hiện.', 'info');
     },
     [editorName, setEditorName, showToast],
+  );
+
+  /** Admin khôi phục nguyên bài ký ức từ snapshot nhật ký xóa. */
+  const restoreStoryFromHistory = useCallback(
+    async (snapshot: { id: string; member_id: string; title: string; content: string; audio_url?: string }, tenAdmin: string) => {
+      if (!isSupabaseConfigured || !supabase) throw new Error('Chưa nối Supabase nên chưa thể khôi phục ký ức.');
+      if (!snapshot.id || !snapshot.member_id || !tenAdmin.trim()) throw new Error('Thiếu mã ký ức, mã thành viên hoặc tên Admin.');
+      const { data, error } = await supabase.rpc('restore_member_story_admin', {
+        p_story_id: snapshot.id,
+        p_member_id: snapshot.member_id,
+        p_title: snapshot.title ?? '',
+        p_content: snapshot.content ?? '',
+        p_audio_url: snapshot.audio_url ?? '',
+        p_ten_admin: tenAdmin.trim(),
+      });
+      if (error) throw new Error(`Không khôi phục được ký ức: ${error.message}`);
+      const restoredRaw = normalizeStoryRow(data);
+      const restored = {
+        ...restoredRaw,
+        audio_url: restoredRaw.audio_url ? await signedMediaUrl(restoredRaw.audio_url) : '',
+      };
+      setStories((prev) => prev.some((item) => item.id === restored.id)
+        ? prev.map((item) => item.id === restored.id ? restored : item)
+        : [...prev, restored]);
+      showToast('Đã khôi phục ký ức và ghi nhật ký Admin.', 'success');
+    },
+    [showToast],
   );
 
   const pendingOnly = useMemo(
@@ -3763,6 +3791,7 @@ export function useGenealogyStore() {
     deleteMedia,
     saveStory,
     deleteStory,
+    restoreStoryFromHistory,
     editorName,
     setEditorName,
     // Mục 4: xác nhận cả họ + nhắc giỗ cá nhân
