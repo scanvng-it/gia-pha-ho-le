@@ -21,7 +21,7 @@ interface Props {
 }
 
 /**
- * Nhắc giỗ cá nhân: danh sách giỗ đã chọn trên máy này + 2 nút nối lịch
+ * Nhắc giỗ cá nhân: thiết lập nhắc trước và nối lịch cho các giỗ đã chọn
  * (Google Calendar từng giỗ / tải file .ics 5 năm). Chưa chọn ai thì
  * banner "Giỗ sắp tới" hiện tất cả như cũ.
  */
@@ -36,14 +36,6 @@ export function GioReminderPanel({
   showToast,
 }: Props) {
   const [msg, setMsg] = useState('');
-  const eligible = useMemo(
-    () => members.filter(canRemindGio).sort((a, b) => {
-      const da = nextGioSolarDate(a)?.getTime() ?? Infinity;
-      const db = nextGioSolarDate(b)?.getTime() ?? Infinity;
-      return da - db;
-    }),
-    [members],
-  );
   const selected = useMemo(
     () =>
       members
@@ -98,33 +90,6 @@ export function GioReminderPanel({
           >
             <Trash2 className="w-3.5 h-3.5" /> Xóa lựa chọn / Hiện tất cả
           </button>
-        )}
-      </div>
-
-      <div className="mt-3 rounded-lg border border-amber-200 bg-white p-3">
-        <p className="text-xs font-bold text-stone-800 mb-2">
-          Chọn người muốn nhắc giỗ ({eligible.length} người có ngày giỗ)
-        </p>
-        {eligible.length > 0 ? (
-          <ul className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-64 overflow-y-auto">
-            {eligible.map((m) => (
-              <li key={m.id} className="flex items-center gap-2 rounded-md border border-stone-100 px-2 py-1.5 text-xs">
-                <input
-                  type="checkbox"
-                  checked={selectedIds.includes(m.id)}
-                  onChange={(e) => onToggleSelected(m.id, e.target.checked)}
-                  className="w-4 h-4 accent-red-800 shrink-0 cursor-pointer"
-                  aria-label={`Nhắc giỗ ${m.ho_ten}`}
-                />
-                <span className="min-w-0">
-                  <strong className="block text-stone-900">{m.ho_ten}</strong>
-                  <span className="text-stone-600">Giỗ {m.ngay_gio_am} ÂL • Đời {m.doi}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-xs text-stone-500">Chưa có người đã mất nào được ghi ngày giỗ Âm lịch hợp lệ.</p>
         )}
       </div>
 
