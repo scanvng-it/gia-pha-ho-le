@@ -733,7 +733,7 @@ export function MemberDetailDrawer({
                   />
                   <span className="text-sm text-stone-700">
                     <strong className="text-stone-900">Nhắc giỗ {member.ho_ten}</strong>
-                    <span className="block">Giỗ {member.ngay_gio_am} ÂL. Chọn người này để mục “Giỗ sắp tới” chỉ hiện các giỗ đã chọn. Lựa chọn lưu trên máy này.</span>
+                    <span className="block">Giỗ {member.ngay_gio_am} ÂL. Chọn ít nhất một người thì mục “Giỗ sắp tới” chỉ hiển thị những người đã chọn. Bỏ chọn tất cả để xem giỗ của cả dòng họ. Lựa chọn chỉ lưu trên máy này; có thể nối Google Calendar hoặc tải file .ics trong mục Lịch giỗ.</span>
                   </span>
                 </label>
               ) : (
