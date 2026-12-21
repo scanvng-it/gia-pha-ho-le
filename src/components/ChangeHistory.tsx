@@ -63,6 +63,30 @@ function fieldLabel(field: string): string {
 }
 
 
+function RequestFieldSummary({ request, members }: { request: PendingRequest; members: Member[] }) {
+  const changes = request.changes ?? {};
+  const isAdd = request.type === 'THEM_NGUOI' || changes._action?.new === 'CREATE_MEMBER';
+  const role = String(changes.vai_tro?.new ?? '');
+  const relationLabel = role === 'vo_dau' ? 'vợ' : 'con';
+  const relatedId = String(changes._related_member_id?.new ?? changes.id_bo?.new ?? changes.id_me?.new ?? '');
+  const related = members.find((m) => m.id === relatedId);
+  const addedName = String(changes.ho_ten?.new ?? '').trim();
+  const excluded = new Set(['_action', '_changed_by', '_related_member_id']);
+  const details = Object.entries(changes)
+    .filter(([key, delta]) => !excluded.has(key) && key !== 'id' && delta?.new !== undefined && delta?.new !== null && String(delta.new).trim() !== '')
+    .map(([key, delta]) => {
+      const label = key === 'vai_tro' && isAdd ? 'Quan hệ' : FIELD_LABELS[key as CsvColumnKey] ?? key;
+      const value = key === 'id_bo' || key === 'id_me' || key === 'id_chong'
+        ? (members.find((m) => m.id === String(delta.new))?.ho_ten ?? String(delta.new))
+        : String(delta.new);
+      return label + ': ' + value;
+    });
+  return <div className="text-stone-700 space-y-0.5">
+    {isAdd && <p><strong>Thêm người:</strong> {addedName || 'Chưa có tên'} ({relationLabel}){related ? <> • <strong>Quan hệ với:</strong> {related.ho_ten}</> : relatedId ? <> • <strong>Mã hồ sơ liên quan:</strong> {relatedId}</> : null}</p>}
+    {details.length > 0 && <p><strong>Trường thay đổi:</strong> {details.join(' • ')}</p>}
+  </div>;
+}
+
 type StorySnapshot = { id?: string; member_id?: string; title?: string; content?: string; audio_url?: string };
 // Chỉ khôi phục các trường chữ thuộc hồ sơ thành viên. Nhật ký ký ức,
 // đề xuất, ảnh/ghi âm và sự kiện hệ thống phải đi qua luồng chuyên biệt.
@@ -909,8 +933,9 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
                     <span className="rounded bg-rose-100 px-1.5 py-0.5 font-bold text-rose-900">ĐÃ TỪ CHỐI</span>
                   </div>
                   <p className="text-stone-600">Người đề xuất: <strong>{request.by || proposer}</strong> • Admin xử lý: <strong>{reviewer}</strong></p>
+                  <RequestFieldSummary request={request} members={members} />
                   {related && <p className="text-stone-600">Hồ sơ liên quan: <strong>{related.ho_ten}</strong></p>}
-                  {request.note?.trim() && <p className="text-stone-600">Ghi chú: {request.note}</p>}
+                  {request.note?.trim() && <p className="text-stone-600">Ghi chú: {request.note}</p>
                   {onOpenMember && related && <button type="button" onClick={() => onOpenMember(related)} className="text-sky-800 font-bold underline">Mở hồ sơ</button>}
                   {entry.timestamp > 0 && <p className="text-stone-500">{new Date(entry.timestamp).toLocaleString('vi-VN')}</p>}
                 </article>;
@@ -939,12 +964,13 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
               return <article key={request.req_id} className="rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="inline-flex rounded bg-rose-200 px-1.5 py-0.5 font-bold text-rose-950">#{pendingRequestNumbers.get(request.req_id)}</span>
-                  <strong className="text-stone-900">{request.type === 'THEM_NGUOI' ? 'Đề xuất thêm người' : 'Đề xuất cập nhật hồ sơ'}</strong>
+                  <strong className="text-stone-900">{request.type === 'THEM_NGUOI' ? 'Đề xuất thêm ' + (request.changes?.vai_tro?.new === 'vo_dau' ? 'vợ' : 'con') + (request.changes?.ho_ten?.new ? ': ' + String(request.changes.ho_ten.new) : '') : 'Đề xuất cập nhật hồ sơ'}</strong>
                   <span className="rounded bg-amber-100 px-1.5 py-0.5 font-bold text-amber-900">ĐANG CHỜ DUYỆT</span>
                 </div>
                 <p className="text-stone-600">Người đề xuất: <strong>{request.by || 'Chưa rõ'}</strong></p>
                 {request.changes?._changed_by?.new && <p className="text-stone-600">Người sửa: <strong>{String(request.changes._changed_by.new)}</strong></p>}
                 <p className="text-stone-600">Hồ sơ liên quan: <strong>{member?.ho_ten || related?.ho_ten || request.target_id}</strong></p>
+                <RequestFieldSummary request={request} members={members} />
                 {request.note?.trim() && <p className="text-stone-600">Ghi chú: {request.note}</p>}
                 {onOpenMember && (member || related) && <button type="button" onClick={() => onOpenMember(member || related!)} className="text-sky-800 font-bold underline">Mở hồ sơ</button>}
                 {entry.timestamp > 0 && <p className="text-stone-500">{new Date(entry.timestamp).toLocaleString('vi-VN')}</p>}
