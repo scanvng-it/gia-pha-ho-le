@@ -159,6 +159,10 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
   const unreadItems = useMemo(() => items.filter((item) => !item.read_at), [items]);
   const unreadCount = unreadItems.length;
 
+  useEffect(() => {
+    if (unreadCount === 0) setOpen(false);
+  }, [unreadCount]);
+
   const markRead = useCallback(async (item: DeviceNotification) => {
     const readAt = new Date().toISOString();
     if (item.kind === 'announcement') {
