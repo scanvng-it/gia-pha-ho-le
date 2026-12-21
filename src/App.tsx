@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { AdminBranchEditorTab } from './components/AdminBranchEditorTab';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { EditorNameRequiredModal } from './components/EditorNameRequiredModal';
 import { AdminDirectEditModal } from './components/AdminDirectEditModal';
 import { anhChoXoa } from './utils/moPhan';
 import { ApprovalQueueModal } from './components/ApprovalQueueModal';
@@ -550,6 +551,9 @@ export function App() {
               : undefined
           }
         />
+        {(store.role === 'member' || store.role === 'admin') && !store.editorName.trim() && (
+          <EditorNameRequiredModal onSave={store.setEditorName} />
+        )}
         {store.toast && (
           <div
             className={`fixed bottom-4 left-1/2 -translate-x-1/2 z-[120] px-4 py-2.5 rounded-xl shadow-xl border text-xs sm:text-sm font-bold max-w-[92vw] ${
@@ -1675,6 +1679,9 @@ export function App() {
         onLogout={store.logout}
         onClose={() => setLoginModalOpen(false)}
       />
+      {(store.role === 'member' || store.role === 'admin') && !store.editorName.trim() && (
+        <EditorNameRequiredModal onSave={store.setEditorName} />
+      )}
 
       {guideOpen ? <GuideModal onClose={() => setGuideOpen(false)} showProcess={store.role === 'admin'} /> : null}
       <PwaInstallModal
