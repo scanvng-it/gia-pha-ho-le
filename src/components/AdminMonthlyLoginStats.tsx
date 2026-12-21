@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { RefreshCw, Smartphone, Users, X } from 'lucide-react';
+import { Laptop, RefreshCw, Smartphone, Tablet, Users, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
 type LoginEvent = { member_name: string; device_model: string; created_at: string }; // tên người sửa lấy từ ô nhập khi đăng nhập hoặc mở app.
@@ -77,7 +77,7 @@ export function AdminMonthlyLoginStats() {
       if (event.created_at > row.latest) row.latest = event.created_at;
       grouped.set(key, row);
     }
-    return [...grouped.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'vi'));
+    return [...grouped.values()].sort((a, b) => b.latest.localeCompare(a.latest) || b.opens - a.opens || a.name.localeCompare(b.name, 'vi'));
   }, [events, openEvents]);
 
   const monthLabel = new Intl.DateTimeFormat('vi-VN', { month: 'long', year: 'numeric' }).format(new Date());
@@ -110,19 +110,22 @@ export function AdminMonthlyLoginStats() {
             </div>
             <div className="mt-2 flex items-center justify-between gap-2 text-xs text-stone-700"><strong>Lượt mở ứng dụng</strong><strong>{row.opens} lượt</strong></div>
             <div className="mt-2 space-y-1.5 text-xs text-stone-600">
-              {[...row.devices.entries()].sort((a, b) => b[1].localeCompare(a[1])).map(([model, lastSeen]) => (
+              {[...row.devices.entries()].sort((a, b) => b[1].localeCompare(a[1])).map(([model, lastSeen]) => {
+                const label = model.includes('·') ? model : /Windows|Máy tính|Máy Mac/i.test(model) ? 'Máy tính · ' + (/Windows/i.test(model) ? 'Windows' : 'macOS') + ' · Trình duyệt cũ' : 'Điện thoại · ' + (/Android/i.test(model) ? 'Android' : /iPad/i.test(model) ? 'iOS' : 'iOS') + ' · Trình duyệt cũ';
+                const Icon = label.startsWith('Máy tính bảng') ? Tablet : label.startsWith('Máy tính') ? Laptop : Smartphone;
+                return (
                 <div key={model} className="flex min-w-0 items-start gap-2 rounded-lg bg-stone-50 px-2.5 py-2">
-                  <Smartphone className="mt-0.5 h-3.5 w-3.5 shrink-0 text-stone-500" />
+                  <Icon className="mt-0.5 h-4 w-4 shrink-0 text-stone-500" />
                   <div className="min-w-0 flex-1">
-                    <div className="break-words font-semibold text-stone-700">{model}</div>
+                    <div className="break-words font-semibold text-stone-700">{label}</div>
                     <div className="mt-0.5 text-[11px] text-stone-500">Phát hiện lần cuối: {new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(lastSeen))}</div>
                   </div>
                 </div>
-              ))}
+              );})}
             </div>
           </div>
         ))}
-        <p className="mt-2 text-[10px] leading-relaxed text-stone-500">Tên người sửa được lấy từ ô “Bạn là ai” đã nhập khi đăng nhập; mỗi lần đăng nhập thành công và mỗi lần mở hoặc quay lại ứng dụng được tính riêng trong tháng. Model máy phụ thuộc thông tin trình duyệt cung cấp; một số máy chỉ hiện loại thiết bị.</p>
+        <p className="mt-2 text-[10px] leading-relaxed text-stone-500">Danh sách xếp theo thời điểm hoạt động mới nhất trước. Biểu tượng phân biệt điện thoại, máy tính bảng và máy tính; thông tin chỉ gồm hệ điều hành và trình duyệt, không thu thập tên model thiết bị.</p>
       </div>
       </section>}
     </>

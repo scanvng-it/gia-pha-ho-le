@@ -73,26 +73,24 @@ const LS_ROLE_KEY = 'gia_pha_mau_role_v1';
 
 
 /** Ghi nhận một lần đăng nhập thành công của tài khoản Thành viên. */
+/** Chỉ lưu loại thiết bị, hệ điều hành và trình duyệt; không thu thập model máy. */
+function getMemberDeviceSummary(): string {
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
+  const isTablet = /iPad|Tablet/i.test(ua) || (/Macintosh/i.test(ua) && typeof navigator !== 'undefined' && navigator.maxTouchPoints > 1);
+  const isPhone = !isTablet && /iPhone|iPod|Android.*Mobile|Windows Phone|Mobile/i.test(ua);
+  const device = isTablet ? 'Máy tính bảng' : isPhone ? 'Điện thoại' : 'Máy tính';
+  const os = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && typeof navigator !== 'undefined' && navigator.maxTouchPoints > 1) ? 'iOS' :
+    /Android/i.test(ua) ? 'Android' : /Windows/i.test(ua) ? 'Windows' :
+    /Macintosh|Mac OS/i.test(ua) ? 'macOS' : /Linux/i.test(ua) ? 'Linux' : 'không rõ HĐH';
+  const browser = /Edg\//i.test(ua) ? 'Edge' : /SamsungBrowser/i.test(ua) ? 'Samsung Internet' :
+    /CriOS/i.test(ua) ? 'Chrome' : /FxiOS/i.test(ua) ? 'Firefox' :
+    /Chrome\//i.test(ua) ? 'Chrome' : /Firefox\//i.test(ua) ? 'Firefox' :
+    /Safari\//i.test(ua) ? 'Safari' : /OPR\//i.test(ua) ? 'Opera' : 'Trình duyệt khác';
+  return `${device} · ${os} · ${browser}`;
+}
 async function recordSuccessfulMemberLogin(userId: string, memberName: string): Promise<void> {
   if (!supabase || !userId) return;
-  const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
-  let deviceModel = 'Thiết bị không xác định';
-  if (/Android/i.test(ua)) {
-    const model = ua.match(/Android[^;)]*;\s*([^;)]+?)(?:\s+Build\/|[)])/i)?.[1]?.trim();
-    if (model && !/wv|mobile|browser/i.test(model)) {
-      deviceModel = /SM-|SAMSUNG/i.test(model) ? `Samsung ${model.replace(/^SAMSUNG\s*/i, '')}` : model;
-    } else {
-      deviceModel = 'Điện thoại Android (không rõ model)';
-    }
-  } else if (/iPhone/i.test(ua)) {
-    deviceModel = 'iPhone (trình duyệt không cung cấp model cụ thể)';
-  } else if (/iPad/i.test(ua)) {
-    deviceModel = 'iPad';
-  } else if (/Windows/i.test(ua)) {
-    deviceModel = 'Máy tính Windows';
-  } else if (/Macintosh|Mac OS/i.test(ua)) {
-    deviceModel = 'Máy Mac';
-  }
+  const deviceModel = getMemberDeviceSummary();
   try {
     const { error } = await supabase.from('member_login_events').insert({
       user_id: userId,
@@ -113,24 +111,7 @@ async function recordMemberAppOpen(memberName: string): Promise<void> {
     const { data } = await supabase.auth.getUser();
     const user = data.user;
     if (!user) return;
-    const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
-    let deviceModel = 'Thiết bị không xác định';
-    if (/Android/i.test(ua)) {
-      const model = ua.match(/Android[^;)]*;\s*([^;)]+?)(?:\s+Build\/|[)])/i)?.[1]?.trim();
-      if (model && !/wv|mobile|browser/i.test(model)) {
-        deviceModel = /SM-|SAMSUNG/i.test(model) ? `Samsung ${model.replace(/^SAMSUNG\s*/i, '')}` : model;
-      } else {
-        deviceModel = 'Điện thoại Android (không rõ model)';
-      }
-    } else if (/iPhone/i.test(ua)) {
-      deviceModel = 'iPhone (trình duyệt không cung cấp model cụ thể)';
-    } else if (/iPad/i.test(ua)) {
-      deviceModel = 'iPad';
-    } else if (/Windows/i.test(ua)) {
-      deviceModel = 'Máy tính Windows';
-    } else if (/Macintosh|Mac OS/i.test(ua)) {
-      deviceModel = 'Máy Mac';
-    }
+    const deviceModel = getMemberDeviceSummary();
     const { error } = await supabase.from('member_app_open_events').insert({
       user_id: user.id,
       member_name: memberName.trim().slice(0, 100) || 'Thành viên chưa khai báo tên',
