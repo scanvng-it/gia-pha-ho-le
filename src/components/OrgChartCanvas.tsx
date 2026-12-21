@@ -351,7 +351,7 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
     const vh = el.clientHeight || 700;
     const scaleX = (vw - 48) / Math.max(layout.bounds.width, 400);
     const scaleY = (vh - 48) / Math.max(layout.bounds.height, 300);
-    const nextScale = Math.min(1.1, Math.max(0.18, Math.min(scaleX, scaleY)));
+    const nextScale = 0.28; // Nút cuối luôn đưa sơ đồ về mức 28%.
     const nextX = (vw - layout.bounds.width * nextScale) / 2;
     const nextY = Math.max(20, (vh - layout.bounds.height * nextScale) / 2);
     setTransform({ x: nextX, y: nextY, scale: nextScale });
@@ -905,9 +905,9 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
         </button>
         <button
           type="button"
-          onClick={() => centerOnRoot()}
+          onClick={fitEntireTree}
           className="zoom-btn rounded-lg hover:bg-stone-100 text-stone-700 cursor-pointer flex items-center justify-center"
-          title="Thu vừa toàn khung hình"
+          title="Thu vừa toàn khung hình (28%)"
         >
           <Maximize2 className="w-6 h-6" />
         </button>
