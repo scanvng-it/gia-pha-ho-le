@@ -15,6 +15,9 @@ import {
 import type { Member, MemberMedia, MemberStory, MemberStoryProposal, UserRole } from '../types/genealogy';
 import { CHO_XOA_THONG_BAO, isChoXoa } from '../utils/moPhan';
 
+// Tắt giao diện ghi/phát tệp âm thanh; nút đọc lời kể bằng giọng máy vẫn hoạt động.
+const STORY_RECORDING_ENABLED = false;
+
 interface Props {
   member: Member;
   role: UserRole;
