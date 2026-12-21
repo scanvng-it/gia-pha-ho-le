@@ -541,7 +541,7 @@ export function useGenealogyStore() {
       setLoading(true);
       try {
         // Cache snapshot tại máy: lần mở sau chỉ lấy hồ sơ đổi mới và nhật ký xóa,
-        // không tải lại toàn bộ 51 hồ sơ cũ. Nếu cache/lệnh delta lỗi thì tự quay về full snapshot.
+        // không tải lại toàn bộ hồ sơ cũ. Nếu cache/lệnh delta lỗi thì tự quay về full snapshot.
         let membersRes: { data: any[] | null; error: any } = { data: null, error: null };
         const syncStartedAt = new Date().toISOString();
         let cached: { cursor?: string; rows?: any[] } | null = null;
@@ -593,11 +593,7 @@ export function useGenealogyStore() {
           setMembers(normalizedRows);
           setSupabaseNeedsSeed(false);
           try {
-            const rawCache = localStorage.getItem(LS_REMOTE_MEMBERS_CACHE_KEY);
-            const oldCache = rawCache ? JSON.parse(rawCache) : null;
-            if (!oldCache?.cursor || !Array.isArray(oldCache?.rows) || membersRes.data !== normalizedRows) {
-              localStorage.setItem(LS_REMOTE_MEMBERS_CACHE_KEY, JSON.stringify({ cursor: syncStartedAt, rows: normalizedRows }));
-            }
+            localStorage.setItem(LS_REMOTE_MEMBERS_CACHE_KEY, JSON.stringify({ cursor: syncStartedAt, rows: normalizedRows }));
           } catch { /* cache optional */ }
         } else {
           // Table exists on Supabase but hasn't been seeded yet
