@@ -563,7 +563,7 @@ function normalizePhotoAuditPath(value: unknown): string {
   return path;
 }
 
-/** Modal tổng "Lịch sử thay đổi" (Admin, mở từ header), lọc + tối đa 200 dòng mới nhất. */
+/** Modal tổng "Lịch sử thay đổi" (Admin, mở từ header), lọc + tối đa 50 dòng mới nhất. */
 export const ChangeHistoryModal: React.FC<ModalProps> = ({
   open,
   members,
@@ -589,7 +589,7 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
         toDate: toDate || undefined,
         changedBy: changedBy || undefined,
         source: source || undefined,
-        limit: 1000,
+        limit: 50,
       });
       setRows(res.rows);
       setState(res.available ? 'ready' : 'unavailable');
@@ -721,7 +721,7 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
               <History className="w-5 h-5 text-amber-300" /> Lịch sử thay đổi
             </h2>
             <p className="text-xs text-amber-200/90">
-              Nhật ký sửa kể cả Admin — tối đa 1.000 dòng mới nhất theo bộ lọc
+              Nhật ký sửa kể cả Admin — tối đa 50 dòng mới nhất theo bộ lọc
             </p>
           </div>
           <button
@@ -813,7 +813,7 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
                 timestamp: new Date(item.xoa_de_xuat_luc || item.created_at).getTime() || 0,
                 item,
               })),
-            ].sort((a, b) => b.timestamp - a.timestamp).slice(0, 1000);
+            ].sort((a, b) => b.timestamp - a.timestamp).slice(0, 50);
             return timeline.map((entry) => {
               if (entry.kind === 'change') {
                 const c = entry.change;
