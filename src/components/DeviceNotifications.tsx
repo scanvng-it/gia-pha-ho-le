@@ -144,16 +144,25 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
     };
     void loadContact();
     void load();
-    // Đồng bộ dự phòng nhanh để thông báo không bị trễ lâu nếu Realtime/mạng di động chập chờn.
+    // Realtime là đường chính: nhận thông báo duyệt, thông báo chung và thay đổi
+    // liên hệ Admin ngay khi ghi vào Supabase; polling bên dưới chỉ làm dự phòng.
+    const channel = supabase!
+      .channel('gia-pha-device-notifications')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'device_notifications', filter: `device_id=eq.${deviceIdentity.id}` }, () => { void load(); })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'family_chat_messages', filter: 'message_type=eq.announcement' }, () => { void load(); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'admin_contact_settings', filter: 'id=eq.default' }, () => { void loadContact(); })
+      .subscribe();
+    // Đồng bộ dự phòng nhanh nếu Realtime/mạng di động chập chờn.
     const timer = window.setInterval(() => { if (document.visibilityState === 'visible') void load(); }, 10000);
-    const onFocus = () => void load();
-    const onVisible = () => { if (document.visibilityState === 'visible') void load(); };
+    const onFocus = () => { void load(); void loadContact(); };
+    const onVisible = () => { if (document.visibilityState === 'visible') { void load(); void loadContact(); } };
     window.addEventListener('focus', onFocus);
     document.addEventListener('visibilitychange', onVisible);
     return () => {
       window.clearInterval(timer);
       window.removeEventListener('focus', onFocus);
       document.removeEventListener('visibilitychange', onVisible);
+      void supabase!.removeChannel(channel);
     };
   }, [load]);
 
