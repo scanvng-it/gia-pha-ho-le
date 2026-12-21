@@ -53,3 +53,19 @@
 }
 .zoom-btn { width: 44px; height: 44px; }
 @media (hover: hover) and (pointer: fine) { .zoom-btn { width: 40px; height: 40px; } }
+
+
+/* Compact, polished lunar anniversary calendar — visual-only styles. */
+.lunar-calendar-modal { isolation: isolate; }
+.lunar-calendar-body { scrollbar-gutter: stable; }
+.lunar-month-card { transition: box-shadow 160ms ease, border-color 160ms ease; }
+.lunar-month-card:focus-within { border-color: rgba(153, 27, 27, .24); }
+.lunar-day-row { min-height: 60px; }
+.lunar-day-row + .lunar-day-row { border-top: 1px solid #f3eee6; }
+.lunar-day-badge { letter-spacing: .01em; }
+.lunar-reminder-panel button, .lunar-reminder-panel a { -webkit-tap-highlight-color: transparent; }
+@media (max-width: 640px) {
+  .lunar-calendar-modal { border-radius: 1.15rem; }
+  .lunar-calendar-body { padding: .7rem; }
+  .lunar-day-row { min-height: 58px; }
+}
