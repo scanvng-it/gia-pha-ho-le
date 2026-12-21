@@ -37,7 +37,7 @@ function fieldLabel(field: string): string {
     ky_uc_de_xuat_add: 'Đề xuất thêm ký ức', ky_uc_de_xuat_update: 'Đề xuất sửa ký ức',
     ky_uc_de_xuat_delete: 'Đề xuất xóa ký ức', ky_uc_de_xuat_huy: 'Thành viên hủy đề xuất ký ức',
     ky_uc_add: 'Thêm ký ức (đã duyệt)', ky_uc_update: 'Sửa ký ức (đã duyệt)',
-    ky_uc_delete: 'Xóa ký ức (đã duyệt)', ky_uc_de_xuat_tu_choi: 'Đề xuất ký ức bị từ chối',
+    ky_uc_delete: 'Xóa ký ức (đã duyệt)', ky_uc_restore: 'Khôi phục ký ức (Admin)', ky_uc_de_xuat_tu_choi: 'Đề xuất ký ức bị từ chối',
   };
   if (storyLabels[field]) return storyLabels[field];
   const deleteRequestLabels: Record<string, string> = {
