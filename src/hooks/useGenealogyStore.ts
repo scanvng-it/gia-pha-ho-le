@@ -568,12 +568,25 @@ export function useGenealogyStore() {
   // Đếm lượt mở ứng dụng riêng với lượt đăng nhập: ghi lúc mở app và mỗi lần quay lại foreground.
   useEffect(() => {
     if (role !== 'member' || !supabase || typeof document === 'undefined') return;
+    let lastRecordedAt = 0;
     const recordIfVisible = () => {
-      if (document.visibilityState === 'visible') void recordMemberAppOpen(editorName);
+      if (document.visibilityState !== 'visible') return;
+      // Android/PWA có thể phát pageshow, focus và visibilitychange sát nhau.
+      // Gộp các tín hiệu cùng một lần mở để không đếm trùng.
+      const now = Date.now();
+      if (now - lastRecordedAt < 5000) return;
+      lastRecordedAt = now;
+      void recordMemberAppOpen(loadEditorName() || editorName);
     };
     recordIfVisible();
     document.addEventListener('visibilitychange', recordIfVisible);
-    return () => document.removeEventListener('visibilitychange', recordIfVisible);
+    window.addEventListener('pageshow', recordIfVisible);
+    window.addEventListener('focus', recordIfVisible);
+    return () => {
+      document.removeEventListener('visibilitychange', recordIfVisible);
+      window.removeEventListener('pageshow', recordIfVisible);
+      window.removeEventListener('focus', recordIfVisible);
+    };
   }, [role, editorName]);
 
   // Local persistence + cross-tab sync when running without Supabase .env
