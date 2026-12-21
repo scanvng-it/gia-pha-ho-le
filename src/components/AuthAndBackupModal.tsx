@@ -530,7 +530,10 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center overflow-y-auto overscroll-contain bg-black/50 px-3 py-[calc(env(safe-area-inset-top)+12px)] pb-[calc(env(safe-area-inset-bottom)+12px)] backdrop-blur-[1px]">
-      <div className="bg-[#fdfaf3] w-full max-w-lg max-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-24px)] rounded-2xl shadow-2xl border border-amber-900/20 overflow-hidden flex flex-col">
+      <div
+        className="bg-[#fdfaf3] w-full max-w-lg rounded-2xl shadow-2xl border border-amber-900/20 overflow-hidden flex flex-col"
+        style={{ maxHeight: 'calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px)' }}
+      >
         <div className="px-5 py-4 bg-gradient-to-r from-stone-900 to-red-900 text-white flex items-center justify-between">
           <div>
             <h2 className="font-bold text-base">Độc Quyền Admin: Xuất / Nhập CSV & Sao Lưu JSON</h2>
