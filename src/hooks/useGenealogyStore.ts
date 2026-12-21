@@ -78,7 +78,7 @@ async function recordSuccessfulMemberLogin(userId: string, memberName: string): 
   const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
   let deviceModel = 'Thiết bị không xác định';
   if (/Android/i.test(ua)) {
-    const model = ua.match(/Android[^;)]*;\s*([^;)]+?)(?:\s+Build\/|\))/i)?.[1]?.trim();
+    const model = ua.match(/Android[^;)]*;\s*([^;)]+?)(?:\s+Build\/|[)])/i)?.[1]?.trim();
     if (model && !/wv|mobile|browser/i.test(model)) {
       deviceModel = /SM-|SAMSUNG/i.test(model) ? `Samsung ${model.replace(/^SAMSUNG\s*/i, '')}` : model;
     } else {
@@ -116,7 +116,7 @@ async function recordMemberAppOpen(memberName: string): Promise<void> {
     const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
     let deviceModel = 'Thiết bị không xác định';
     if (/Android/i.test(ua)) {
-      const model = ua.match(/Android[^;)]*;\s*([^;)]+?)(?:\s+Build\/|\))/i)?.[1]?.trim();
+      const model = ua.match(/Android[^;)]*;\s*([^;)]+?)(?:\s+Build\/|[)])/i)?.[1]?.trim();
       if (model && !/wv|mobile|browser/i.test(model)) {
         deviceModel = /SM-|SAMSUNG/i.test(model) ? `Samsung ${model.replace(/^SAMSUNG\s*/i, '')}` : model;
       } else {
