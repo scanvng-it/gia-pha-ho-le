@@ -40,8 +40,7 @@ type Props = { members: Member[]; onOpenMember: (member: Member) => void };
 
 export function DeviceNotifications({ members, onOpenMember }: Props) {
   const [items, setItems] = useState<DeviceNotification[]>(() => readJson<DeviceNotification[]>(storageKey, []));
-  const [adminFacebookUrl, setAdminFacebookUrl] = useState('');
-  const [adminZaloPhone, setAdminZaloPhone] = useState('');
+  const [adminContacts, setAdminContacts] = useState<Record<string, { facebook_url: string; zalo_phone: string }>>({});
   const [open, setOpen] = useState(false);
   const hasLoaded = useRef(false);
   const itemsRef = useRef<DeviceNotification[]>(items);
@@ -142,9 +141,14 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
   useEffect(() => {
     if (!supabase) return;
     const loadContact = async () => {
-      const { data } = await supabase!.from('admin_contact_settings').select('facebook_url,zalo_phone').eq('id', 'default').maybeSingle();
-      if (typeof data?.facebook_url === 'string') setAdminFacebookUrl(data.facebook_url);
-      if (typeof data?.zalo_phone === 'string') setAdminZaloPhone(data.zalo_phone);
+      const { data } = await supabase!.from('admin_contact_settings').select('id,facebook_url,zalo_phone').like('id', 'admin-contact:%');
+      if (!data) return;
+      const next: Record<string, { facebook_url: string; zalo_phone: string }> = {};
+      for (const row of data) {
+        const key = String(row.id).replace(/^admin-contact:/, '');
+        next[key] = { facebook_url: String(row.facebook_url ?? ''), zalo_phone: String(row.zalo_phone ?? '') };
+      }
+      setAdminContacts(next);
     };
     void loadContact();
     void load();
@@ -154,7 +158,7 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
       .channel('gia-pha-device-notifications')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'device_notifications', filter: `device_id=eq.${deviceIdentity.id}` }, () => { void load(); })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'family_chat_messages', filter: 'message_type=eq.announcement' }, () => { void load(); })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'admin_contact_settings', filter: 'id=eq.default' }, () => { void loadContact(); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'admin_contact_settings' }, () => { void loadContact(); })
       .subscribe();
     // Đồng bộ dự phòng nhanh nếu Realtime/mạng di động chập chờn.
     const timer = window.setInterval(() => { if (document.visibilityState === 'visible') void load(); }, 10000);
@@ -170,6 +174,12 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
     };
   }, [load]);
 
+  const adminContactFor = (item: DeviceNotification) => {
+    const reviewer = item.note?.match(/Admin xử lý:\s*([^\n.]+)/)?.[1]?.trim();
+    const adminName = item.kind === 'announcement' ? item.sender_name : reviewer;
+    const key = String(adminName ?? '').trim().replace(/^admin\s+/i, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    return key ? adminContacts[key] : undefined;
+  };
   const unreadItems = useMemo(() => items.filter((item) => !item.read_at), [items]);
   const unreadCount = unreadItems.length;
 
@@ -271,12 +281,12 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
                     <div className="mt-2 rounded-xl border border-stone-200 bg-white p-2.5">
                       <p className="mb-2 text-[11px] font-bold text-stone-700">Liên hệ Admin{item.notification_type === 'PHOTO_DELETE' ? (item.note?.match(/Admin xử lý:\s*([^\n.]+)/)?.[1]?.trim() ? ` (${item.note.match(/Admin xử lý:\s*([^\n.]+)/)?.[1]?.trim()})` : '') : ''}</p>
                       <div className="flex flex-wrap gap-2">
-                        {safeAdminContactLink(adminFacebookUrl, ['facebook.com','www.facebook.com','m.me','messenger.com','fb.com','fb.me'])
+                        {safeAdminContactLink(adminContactFor(item)?.facebook_url, ['facebook.com','www.facebook.com','m.me','messenger.com','fb.com','fb.me'])
                           ? <a href={safeAdminContactLink(adminFacebookUrl, ['facebook.com','www.facebook.com','m.me','messenger.com','fb.com','fb.me'])} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-[11px] font-bold text-blue-800"><Facebook size={14}/> Mở Facebook / Messenger</a>
-                          : <p className="w-full text-[11px] text-stone-500">Admin chưa cập nhật Facebook / Messenger.</p>}
-                        {/^[+]?[0-9]{9,15}$/.test(adminZaloPhone.replace(/[\s().-]/g, ''))
-                          ? <a href={`https://zalo.me/${adminZaloPhone.replace(/[^0-9]/g, '')}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-[11px] font-bold text-sky-800">Zalo · {adminZaloPhone}</a>
-                          : <p className="w-full text-[11px] text-stone-500">Admin chưa cập nhật số điện thoại Zalo.</p>}
+                          : <p className="w-full text-[11px] text-stone-500">Admin này chưa cập nhật Facebook / Messenger.</p>}
+                        {/^[+]?[0-9]{9,15}$/.test((adminContactFor(item)?.zalo_phone ?? '').replace(/[\s().-]/g, ''))
+                          ? <a href={`https://zalo.me/${(adminContactFor(item)?.zalo_phone ?? '').replace(/[^0-9]/g, '')}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-[11px] font-bold text-sky-800">Zalo · {adminContactFor(item)?.zalo_phone}</a>
+                          : <p className="w-full text-[11px] text-stone-500">Admin này chưa cập nhật số điện thoại Zalo.</p>}
                       </div>
                     </div>
                   </>}
