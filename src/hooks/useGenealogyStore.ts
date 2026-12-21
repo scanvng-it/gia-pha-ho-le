@@ -531,11 +531,20 @@ export function useGenealogyStore() {
     null
   );
 
-  // Nhật ký sửa: "Bạn là ai" (changed_by), lưu localStorage, sửa được trong form Admin.
+  // Nhật ký sửa: "Tên người sửa" (changed_by), lưu localStorage theo thiết bị.
+  const pendingMemberLoginRef = useRef(false);
   const [editorName, setEditorNameState] = useState<string>(() => loadEditorName());
   const setEditorName = useCallback((name: string) => {
     setEditorNameState(name);
     saveEditorName(name);
+    // Nếu vừa đăng nhập nhưng chưa khai báo tên, chỉ ghi nhật ký login sau khi
+    // người dùng xác nhận họ tên thật để không tạo bản ghi "chưa khai báo tên".
+    if (pendingMemberLoginRef.current && name.trim() && supabase) {
+      pendingMemberLoginRef.current = false;
+      void supabase.auth.getUser().then(({ data }) => {
+        if (data.user) void recordSuccessfulMemberLogin(data.user.id, name);
+      });
+    }
   }, []);
   // Toast nhắc chạy migration nhật ký chỉ hiện một lần mỗi phiên.
   const changeLogToastShownRef = useRef(false);
@@ -597,7 +606,7 @@ export function useGenealogyStore() {
 
   // Đếm lượt mở ứng dụng riêng với lượt đăng nhập: ghi lúc mở app và mỗi lần quay lại foreground.
   useEffect(() => {
-    if (role !== 'member' || !supabase || typeof document === 'undefined') return;
+    if (role !== 'member' || !editorName.trim() || !supabase || typeof document === 'undefined') return;
     let lastRecordedAt = 0;
     const recordIfVisible = () => {
       if (document.visibilityState !== 'visible') return;
@@ -606,7 +615,7 @@ export function useGenealogyStore() {
       const now = Date.now();
       if (now - lastRecordedAt < 5000) return;
       lastRecordedAt = now;
-      void recordMemberAppOpen(loadEditorName() || editorName);
+      void recordMemberAppOpen(editorName);
     };
     recordIfVisible();
     document.addEventListener('visibilitychange', recordIfVisible);
@@ -1820,7 +1829,7 @@ export function useGenealogyStore() {
           await supabase.auth.signOut();
           return null;
         }
-        if (role === 'member') void recordSuccessfulMemberLogin(data.user.id, editorName);
+        if (role === 'member') {\n          if (editorName.trim()) void recordSuccessfulMemberLogin(data.user.id, editorName);\n          else pendingMemberLoginRef.current = true;\n        }
         setRole(role);
         showToast(
           role === 'admin'
@@ -1866,7 +1875,7 @@ export function useGenealogyStore() {
       showToast('Tài khoản Passkey chưa được gán quyền hợp lệ. Đã hủy đăng nhập.', 'error');
       return null;
     }
-    if (r === 'member') void recordSuccessfulMemberLogin(data.user.id, editorName);
+    if (r === 'member') {\n      if (editorName.trim()) void recordSuccessfulMemberLogin(data.user.id, editorName);\n      else pendingMemberLoginRef.current = true;\n    }
     setRole(r);
     showToast(r === 'admin' ? 'Đã đăng nhập Passkey với quyền Admin.' : 'Đã đăng nhập Passkey với quyền Thành viên.', 'success');
     return r;
