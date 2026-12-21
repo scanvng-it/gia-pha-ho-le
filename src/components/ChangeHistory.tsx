@@ -37,7 +37,7 @@ function fieldLabel(field: string): string {
     ky_uc_de_xuat_add: 'Đề xuất thêm ký ức', ky_uc_de_xuat_update: 'Đề xuất sửa ký ức',
     ky_uc_de_xuat_delete: 'Đề xuất xóa ký ức', ky_uc_de_xuat_huy: 'Thành viên hủy đề xuất ký ức',
     ky_uc_add: 'Thêm ký ức (đã duyệt)', ky_uc_update: 'Sửa ký ức (đã duyệt)',
-    ky_uc_delete: 'Xóa ký ức (đã duyệt)', ky_uc_de_xuat_tu_choi: 'Đề xuất ký ức bị từ chối',
+    ky_uc_delete: 'Xóa ký ức (đã duyệt)', ky_uc_restore: 'Khôi phục ký ức (Admin)', ky_uc_de_xuat_tu_choi: 'Đề xuất ký ức bị từ chối',
   };
   if (storyLabels[field]) return storyLabels[field];
   const deleteRequestLabels: Record<string, string> = {
@@ -63,7 +63,48 @@ function fieldLabel(field: string): string {
 }
 
 
-type StorySnapshot = { title?: string; content?: string; audio_url?: string };
+function RequestFieldSummary({ request, members }: { request: PendingRequest; members: Member[] }) {
+  const changes = request.changes ?? {};
+  const isAdd = request.type === 'THEM_NGUOI' || changes._action?.new === 'CREATE_MEMBER';
+  const role = String(changes.vai_tro?.new ?? '');
+  const relationLabel = role === 'vo_dau' ? 'vợ' : 'con';
+  const relatedId = String(changes._related_member_id?.new ?? changes.id_bo?.new ?? changes.id_me?.new ?? '');
+  const related = members.find((m) => m.id === relatedId);
+  const addedName = String(changes.ho_ten?.new ?? '').trim();
+  const excluded = new Set(['_action', '_changed_by', '_related_member_id']);
+  const details = Object.entries(changes)
+    .filter(([key, delta]) => !excluded.has(key) && key !== 'id' && delta?.new !== undefined && delta?.new !== null && String(delta.new).trim() !== '')
+    .map(([key, delta]) => {
+      const label = key === 'vai_tro' && isAdd ? 'Quan hệ' : FIELD_LABELS[key as CsvColumnKey] ?? key;
+      const value = key === 'id_bo' || key === 'id_me' || key === 'id_chong'
+        ? (members.find((m) => m.id === String(delta.new))?.ho_ten ?? String(delta.new))
+        : String(delta.new);
+      return label + ': ' + value;
+    });
+  return <div className="text-stone-700 space-y-0.5">
+    {isAdd && <p><strong>Thêm người:</strong> {addedName || 'Chưa có tên'} ({relationLabel}){related ? <> • <strong>Quan hệ với:</strong> {related.ho_ten}</> : relatedId ? <> • <strong>Mã hồ sơ liên quan:</strong> {relatedId}</> : null}</p>}
+    {details.length > 0 && <p><strong>Trường thay đổi:</strong> {details.join(' • ')}</p>}
+  </div>;
+}
+
+type StorySnapshot = { id?: string; member_id?: string; title?: string; content?: string; audio_url?: string };
+// Chỉ khôi phục các trường chữ thuộc hồ sơ thành viên. Nhật ký ký ức,
+// đề xuất, ảnh/ghi âm và sự kiện hệ thống phải đi qua luồng chuyên biệt.
+const RESTORABLE_TEXT_FIELDS = new Set([
+  'ho_ten', 'vai_tro', 'gioi_tinh', 'trang_thai', 'nam_sinh', 'ngay_mat',
+  'ngay_gio_am', 'thong_tin_chong', 'nghe_nghiep', 'noi_cong_tac', 'hoc_vi',
+  'hoc_ham', 'giai_thuong', 'so_dien_thoai', 'dia_chi', 'ghi_chu',
+  'biet_danh', 'noi_an_tang', 'link_ban_do', 'lien_he_facebook',
+]);
+function canRestoreTextChange(change: MemberChange): boolean {
+  return RESTORABLE_TEXT_FIELDS.has(change.field) && change.old_value !== null;
+}
+function canRestoreDeletedStory(change: MemberChange): boolean {
+  if (change.field !== 'ky_uc_delete' || change.source !== 'story-admin-direct-delete') return false;
+  const story = parseStorySnapshot(change.old_value);
+  return Boolean(story?.id && story.title !== undefined && story.content !== undefined);
+}
+
 function parseStorySnapshot(value: unknown): StorySnapshot | null {
   if (typeof value !== 'string') return null;
   try {
@@ -138,14 +179,15 @@ const ChangeRow: React.FC<{
   pendingNumber?: number;
   isPendingProposal?: boolean;
   proposalBy?: string;
-}> = ({ change, memberName, onMemberClick, memberLabel = 'Người có thay đổi:', canRestore, restoring, onRestore, pendingNumber, isPendingProposal = false, proposalBy }) => {
+  proposalTitle?: string;
+}> = ({ change, memberName, onMemberClick, memberLabel = 'Người có thay đổi:', canRestore, restoring, onRestore, pendingNumber, isPendingProposal = false, proposalBy, proposalTitle }) => {
   return (
   <div className={isPendingProposal
     ? 'rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs space-y-1'
     : 'rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs space-y-1'}>
     <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
       {pendingNumber ? <span className="inline-flex items-center rounded bg-sky-200 px-1.5 py-0.5 text-sky-900 font-bold">#{pendingNumber}</span> : null}
-      <span className="font-bold text-stone-900">{mediaActionLabel(change) ?? (change.field === '*' && change.source === 'approve_request' ? 'Cập nhật thông tin (nhiều trường)' : fieldLabel(change.field))}</span>
+      <span className="font-bold text-stone-900">{proposalTitle ?? mediaActionLabel(change) ?? (change.field === '*' && change.source === 'approve_request' ? 'Cập nhật thông tin (nhiều trường)' : fieldLabel(change.field))}</span>
       <span className="text-stone-500">{formatChangeTime(change.created_at)}</span>
       <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-semibold">
         {changeSourceLabel(change.source)}
@@ -162,7 +204,7 @@ const ChangeRow: React.FC<{
       </div>
     )}
     <div className="break-words">
-      {(change.field === 'ky_uc_update' || change.field === 'ky_uc_de_xuat_update' || change.field === 'ky_uc_de_xuat_add') && (parseStorySnapshot(change.old_value) || parseStorySnapshot(change.new_value))
+      {(change.field === 'ky_uc_add' || change.field === 'ky_uc_update' || change.field === 'ky_uc_de_xuat_update' || change.field === 'ky_uc_de_xuat_add') && (parseStorySnapshot(change.old_value) || parseStorySnapshot(change.new_value))
         ? <StoryChangeSummary change={change} />
         : <>
           <span className="text-stone-500 line-through decoration-stone-400">{formatChangeValue(change.field, change.old_value)}</span>
@@ -205,7 +247,7 @@ const ChangeRow: React.FC<{
       )}
       
     </div>
-    {canRestore && change.field !== '*' && change.field !== 'id' && !/(anh|avatar|media|photo|image|audio|mo_phan)/i.test(change.field) && onRestore && (
+    {canRestore && (canRestoreTextChange(change) || canRestoreDeletedStory(change)) && onRestore && (
       <button
         type="button"
         disabled={restoring}
@@ -213,7 +255,7 @@ const ChangeRow: React.FC<{
         className="px-2 py-1 rounded-lg border border-amber-400 bg-amber-50 hover:bg-amber-100 disabled:opacity-50 text-amber-950 font-bold inline-flex items-center gap-1 cursor-pointer"
       >
         <RotateCcw className="w-3 h-3" />
-        {restoring ? 'Đang khôi phục...' : 'Khôi phục giá trị này'}
+        {restoring ? 'Đang khôi phục...' : canRestoreDeletedStory(change) ? 'Khôi phục ký ức' : 'Khôi phục giá trị này'}
       </button>
     )}
   </div>
@@ -589,7 +631,7 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
         toDate: toDate || undefined,
         changedBy: changedBy || undefined,
         source: source || undefined,
-        limit: 1000,
+        limit: 50,
       });
       setRows(res.rows);
       setState(res.available ? 'ready' : 'unavailable');
@@ -721,7 +763,7 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
               <History className="w-5 h-5 text-amber-300" /> Lịch sử thay đổi
             </h2>
             <p className="text-xs text-amber-200/90">
-              Nhật ký sửa kể cả Admin — tối đa 1.000 dòng mới nhất theo bộ lọc
+              Nhật ký sửa kể cả Admin — tối đa 50 dòng mới nhất theo bộ lọc
             </p>
           </div>
           <button
@@ -808,12 +850,26 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
                 timestamp: Number(request.ts || 0) < 1_000_000_000_000 ? Number(request.ts || 0) * 1000 : Number(request.ts || 0),
                 request,
               })),
+              // Đề xuất thêm con/vợ đã bị từ chối vẫn phải còn trong lịch sử,
+              // dù không phát sinh member_changes vì dữ liệu thành viên không đổi.
+              ...pendingRequests.filter((request) =>
+                request.type === 'THEM_NGUOI' && request.status === 'REJECTED' &&
+                (request.changes?._action?.new === 'CREATE_MEMBER' ||
+                  ['xuat_dinh', 'con_gai', 'vo_dau'].includes(String(request.changes?.vai_tro?.new ?? '')))
+              ).map((request) => ({
+                kind: 'rejected-add-request' as const,
+                id: request.req_id,
+                timestamp: request.reviewed_at
+                  ? new Date(request.reviewed_at).getTime()
+                  : (Number(request.ts || 0) < 1_000_000_000_000 ? Number(request.ts || 0) * 1000 : Number(request.ts || 0)),
+                request,
+              })),
               ...pendingPhotoRequests.map((item) => ({
                 kind: 'photo' as const, id: item.id,
                 timestamp: new Date(item.xoa_de_xuat_luc || item.created_at).getTime() || 0,
                 item,
               })),
-            ].sort((a, b) => b.timestamp - a.timestamp).slice(0, 1000);
+            ].sort((a, b) => b.timestamp - a.timestamp).slice(0, 50);
             return timeline.map((entry) => {
               if (entry.kind === 'change') {
                 const c = entry.change;
@@ -829,16 +885,59 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
                   normalizePhotoAuditPath(item.url) === normalizePhotoAuditPath(c.old_value) &&
                   Boolean(item.xoa_de_xuat_boi?.trim())
                 ) : undefined;
+                const approvedRequest = c.source === 'approve_request' && c.request_id
+                  ? pendingRequests.find((request) => request.req_id === c.request_id)
+                  : undefined;
+                const proposedRole = String(approvedRequest?.changes?.vai_tro?.new ?? '');
+                const isAddingPerson = approvedRequest?.type === 'THEM_NGUOI' ||
+                  approvedRequest?.changes?._action?.new === 'CREATE_MEMBER';
+                const addedName = String(approvedRequest?.changes?.ho_ten?.new ?? directMember?.ho_ten ?? '').trim();
+                const relatedPersonId = String(
+                  approvedRequest?.changes?._related_member_id?.new ??
+                  approvedRequest?.changes?.id_bo?.new ??
+                  approvedRequest?.changes?.id_me?.new ?? ''
+                );
+                const relatedPerson = members.find((m) => m.id === relatedPersonId) ?? relatedMember;
+                const proposerName = String(
+                  approvedRequest?.changes?._changed_by?.new ?? approvedRequest?.by ?? c.changed_by ?? ''
+                ).trim();
+                const approvedBy = approvedRequest?.reviewed_by ||
+                  c.confirmed_by?.match(/^Admin \((.*?)\) đã duyệt/)?.[1] || '';
+                const proposalTitle = isAddingPerson && addedName && relatedPerson
+                  ? 'Người sửa ' + (proposerName || 'chưa rõ') + ' đề xuất thêm ' + (proposedRole === 'vo_dau' ? 'vợ' : 'con') + ' là ' + addedName + ' cho ' + relatedPerson.ho_ten + (approvedBy ? ' — Admin (' + approvedBy + ') đã duyệt' : '') + '.'
+                  : undefined;
                 return <ChangeRow
                   key={'change-' + c.id}
                   change={c}
                   pendingNumber={pendingLogNumbers.get(c.id)}
                   isPendingProposal={pendingLogNumbers.has(c.id)}
                   proposalBy={matchingPhotoProposal?.xoa_de_xuat_boi}
+                  proposalTitle={proposalTitle}
                   memberName={directMember ? `${directMember.ho_ten} (${directMember.id})` : relatedMember ? `${relatedMember.ho_ten} (${relatedMember.id}) — hồ sơ cha/mẹ liên quan` : c.member_id}
                   memberLabel={directMember ? 'Người có thay đổi:' : 'Hồ sơ liên quan:'}
                   onMemberClick={directMember && onOpenMember ? () => onOpenMember(directMember) : relatedMember && onOpenMember ? () => onOpenMember(relatedMember) : undefined}
                 />;
+              }
+              if (entry.kind === 'rejected-add-request') {
+                const request = entry.request;
+                const addedName = String(request.changes?.ho_ten?.new ?? 'Chưa rõ tên');
+                const role = String(request.changes?.vai_tro?.new ?? '');
+                const relationLabel = role === 'vo_dau' ? 'vợ' : 'con';
+                const relatedId = String(request.changes?._related_member_id?.new ?? request.changes?.id_bo?.new ?? request.changes?.id_me?.new ?? '');
+                const related = members.find((m) => m.id === relatedId);
+                const proposer = String(request.changes?._changed_by?.new ?? request.by ?? 'Chưa rõ');
+                const reviewer = request.reviewed_by || 'Chưa rõ';
+                return <article key={'rejected-add-' + request.req_id} className="rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <strong className="text-stone-900">Người sửa {proposer} đề xuất thêm {relationLabel} là {addedName}{related ? ' cho ' + related.ho_ten : ''} — Admin ({reviewer}) đã từ chối.</strong>
+                    <span className="rounded bg-rose-100 px-1.5 py-0.5 font-bold text-rose-900">ĐÃ TỪ CHỐI</span>
+                  </div>
+                  <p className="text-stone-600">Người đề xuất: <strong>{request.by || proposer}</strong> • Admin xử lý: <strong>{reviewer}</strong></p>
+                  <RequestFieldSummary request={request} members={members} />
+                  <p className="text-stone-600">Hồ sơ liên quan: {related && onOpenMember ? <button type="button" onClick={() => onOpenMember(related)} className="font-bold text-sky-800 underline">{related.ho_ten}</button> : <strong>{related?.ho_ten || relatedId || "Chưa rõ"}</strong>}</p>
+                  {request.note?.trim() && <p className="text-stone-600">Ghi chú: {request.note}</p>}
+                  {entry.timestamp > 0 && <p className="text-stone-500">{new Date(entry.timestamp).toLocaleString('vi-VN')}</p>}
+                </article>;
               }
               if (entry.kind === 'photo') {
                 const item = entry.item;
@@ -864,14 +963,14 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
               return <article key={request.req_id} className="rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="inline-flex rounded bg-rose-200 px-1.5 py-0.5 font-bold text-rose-950">#{pendingRequestNumbers.get(request.req_id)}</span>
-                  <strong className="text-stone-900">{request.type === 'THEM_NGUOI' ? 'Đề xuất thêm người' : 'Đề xuất cập nhật hồ sơ'}</strong>
+                  <strong className="text-stone-900">{request.type === 'THEM_NGUOI' ? 'Đề xuất thêm ' + (request.changes?.vai_tro?.new === 'vo_dau' ? 'vợ' : 'con') + (request.changes?.ho_ten?.new ? ': ' + String(request.changes.ho_ten.new) : '') : 'Đề xuất cập nhật hồ sơ'}</strong>
                   <span className="rounded bg-amber-100 px-1.5 py-0.5 font-bold text-amber-900">ĐANG CHỜ DUYỆT</span>
                 </div>
                 <p className="text-stone-600">Người đề xuất: <strong>{request.by || 'Chưa rõ'}</strong></p>
                 {request.changes?._changed_by?.new && <p className="text-stone-600">Người sửa: <strong>{String(request.changes._changed_by.new)}</strong></p>}
-                <p className="text-stone-600">Hồ sơ liên quan: <strong>{member?.ho_ten || related?.ho_ten || request.target_id}</strong></p>
+                <p className="text-stone-600">Hồ sơ liên quan: {(related || member) && onOpenMember ? <button type="button" onClick={() => onOpenMember(related || member!)} className="font-bold text-sky-800 underline">{(related || member)!.ho_ten}</button> : <strong>{member?.ho_ten || related?.ho_ten || request.target_id}</strong>}</p>
+                <RequestFieldSummary request={request} members={members} />
                 {request.note?.trim() && <p className="text-stone-600">Ghi chú: {request.note}</p>}
-                {onOpenMember && (member || related) && <button type="button" onClick={() => onOpenMember(member || related!)} className="text-sky-800 font-bold underline">Mở hồ sơ</button>}
                 {entry.timestamp > 0 && <p className="text-stone-500">{new Date(entry.timestamp).toLocaleString('vi-VN')}</p>}
               </article>;
             });

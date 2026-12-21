@@ -136,6 +136,9 @@ export function changeSourceLabel(source: string): string {
     'story-proposal-cancelled': 'THÀNH VIÊN HỦY ĐỀ XUẤT KÝ ỨC',
     'story-proposal-approved': 'ADMIN DUYỆT ĐỀ XUẤT KÝ ỨC',
     'story-proposal-rejected': 'ADMIN TỪ CHỐI ĐỀ XUẤT KÝ ỨC',
+    'story-admin-direct-add': 'ADMIN THÊM KÝ ỨC TRỰC TIẾP',
+    'story-admin-direct-edit': 'ADMIN SỬA KÝ ỨC TRỰC TIẾP',
+    'story-admin-direct-delete': 'ADMIN XÓA KÝ ỨC TRỰC TIẾP',
   };
   return mediaDeleteLabels[source] ?? CHANGE_SOURCE_LABELS[source as ChangeSource] ?? source;
 }

@@ -16,11 +16,12 @@ interface Props {
   editorName?: string;
   onRemindDaysChange: (days: GioRemindDays) => void;
   onClearSelected: () => void;
+  onToggleSelected: (memberId: string, selected: boolean) => void;
   showToast?: (message: string, tone?: 'success' | 'error' | 'info') => void;
 }
 
 /**
- * Nhắc giỗ cá nhân: danh sách giỗ đã chọn trên máy này + 2 nút nối lịch
+ * Nhắc giỗ cá nhân: thiết lập nhắc trước và nối lịch cho các giỗ đã chọn
  * (Google Calendar từng giỗ / tải file .ics 5 năm). Chưa chọn ai thì
  * banner "Giỗ sắp tới" hiện tất cả như cũ.
  */
@@ -31,6 +32,7 @@ export function GioReminderPanel({
   editorName,
   onRemindDaysChange,
   onClearSelected,
+  onToggleSelected,
   showToast,
 }: Props) {
   const [msg, setMsg] = useState('');

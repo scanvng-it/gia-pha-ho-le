@@ -3656,7 +3656,7 @@ export function useGenealogyStore() {
       }
       const sb = supabase;
       const existing = params.id ? stories.find((s) => s.id === params.id) : undefined;
-      let audioUrl = existing?.audio_url ?? '';
+      let audioUrl = existing?.audio_url ? (storagePathFromUrl(existing.audio_url) ?? existing.audio_url) : '';
       if (params.audioBlob) {
         audioUrl = await uploadMediaFile(params.memberId, 'audio', params.audioBlob);
       } else if (params.removeAudio) {
@@ -3668,13 +3668,22 @@ export function useGenealogyStore() {
         content: params.content.trim(),
         audio_url: audioUrl,
       };
-      const query = existing
-        ? sb.from('member_stories').update(row).eq('id', existing.id).select('*').single()
-        : sb.from('member_stories').insert(row).select('*').single();
-      const { data, error } = await query;
-      if (error) {
-        if (params.audioBlob) await deleteMediaFile(audioUrl);
-        throw new Error(`Không lưu được bài kể: ${error.message}`);
+      const tenAdmin = editorName.trim();
+      if (role !== 'admin' || !tenAdmin) {
+        if (params.audioBlob && audioUrl) await deleteMediaFile(audioUrl);
+        throw new Error('Cần quyền Admin và tên người sửa để lưu ký ức có nhật ký.');
+      }
+      const { data, error } = await sb.rpc('save_member_story_admin', {
+        p_story_id: existing?.id ?? null,
+        p_member_id: params.memberId,
+        p_title: row.title,
+        p_content: row.content,
+        p_audio_url: row.audio_url,
+        p_ten_admin: tenAdmin,
+      });
+      if (error || !data) {
+        if (params.audioBlob && audioUrl) await deleteMediaFile(audioUrl);
+        throw new Error(`Không lưu được bài kể hoặc nhật ký Admin: ${error?.message ?? 'Không nhận được dữ liệu đã lưu'}`);
       }
       const savedRaw = normalizeStoryRow(data);
       const saved = { ...savedRaw, audio_url: savedRaw.audio_url ? await signedMediaUrl(savedRaw.audio_url) : savedRaw.audio_url };
@@ -3687,7 +3696,7 @@ export function useGenealogyStore() {
       }
       showToast(existing ? 'Đã cập nhật bài kể.' : 'Đã thêm bài ký ức & lời kể.', 'success');
     },
-    [showToast, stories, storiesAvailable],
+    [editorName, role, showToast, stories, storiesAvailable],
   );
 
   /** Admin: xóa bài kể (+ file ghi âm kèm theo), ghi nhật ký nguyên tử trên máy chủ. */
@@ -3708,10 +3717,38 @@ export function useGenealogyStore() {
       });
       if (error) throw new Error(`Không xóa được bài kể hoặc không ghi được nhật ký: ${error.message}`);
       setStories((prev) => prev.filter((s) => s.id !== story.id));
-      if (story.audio_url) await deleteMediaFile(story.audio_url);
+      // Giữ tệp ghi âm trong Storage để có thể khôi phục nguyên vẹn từ nhật ký.
+      // Tệp mồ côi có thể được dọn sau bằng quy trình quản lý Storage riêng.
       showToast('Đã xóa bài kể và ghi nhật ký Admin thực hiện.', 'info');
     },
     [editorName, setEditorName, showToast],
+  );
+
+  /** Admin khôi phục nguyên bài ký ức từ snapshot nhật ký xóa. */
+  const restoreStoryFromHistory = useCallback(
+    async (snapshot: { id: string; member_id: string; title: string; content: string; audio_url?: string }, tenAdmin: string) => {
+      if (!isSupabaseConfigured || !supabase) throw new Error('Chưa nối Supabase nên chưa thể khôi phục ký ức.');
+      if (!snapshot.id || !snapshot.member_id || !tenAdmin.trim()) throw new Error('Thiếu mã ký ức, mã thành viên hoặc tên Admin.');
+      const { data, error } = await supabase.rpc('restore_member_story_admin', {
+        p_story_id: snapshot.id,
+        p_member_id: snapshot.member_id,
+        p_title: snapshot.title ?? '',
+        p_content: snapshot.content ?? '',
+        p_audio_url: snapshot.audio_url ?? '',
+        p_ten_admin: tenAdmin.trim(),
+      });
+      if (error) throw new Error(`Không khôi phục được ký ức: ${error.message}`);
+      const restoredRaw = normalizeStoryRow(data);
+      const restored = {
+        ...restoredRaw,
+        audio_url: restoredRaw.audio_url ? await signedMediaUrl(restoredRaw.audio_url) : '',
+      };
+      setStories((prev) => prev.some((item) => item.id === restored.id)
+        ? prev.map((item) => item.id === restored.id ? restored : item)
+        : [...prev, restored]);
+      showToast('Đã khôi phục ký ức và ghi nhật ký Admin.', 'success');
+    },
+    [showToast],
   );
 
   const pendingOnly = useMemo(
@@ -3763,6 +3800,7 @@ export function useGenealogyStore() {
     deleteMedia,
     saveStory,
     deleteStory,
+    restoreStoryFromHistory,
     editorName,
     setEditorName,
     // Mục 4: xác nhận cả họ + nhắc giỗ cá nhân

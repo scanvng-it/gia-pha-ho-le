@@ -1397,6 +1397,39 @@ export function App() {
         onToggleGioSelected={store.toggleGioSelected}
         fetchMemberChanges={store.fetchMemberChanges}
         onRestoreChange={async (member, change: MemberChange) => {
+          // Ký ức là bản ghi riêng, khôi phục bằng RPC riêng; không ghi vào members.
+          if (change.field === 'ky_uc_delete' && change.source === 'story-admin-direct-delete') {
+            if (!store.editorName.trim()) {
+              store.showToast('Chưa khôi phục được: cần điền tên người sửa trong form Sửa trực tiếp (Admin).', 'error');
+              throw new Error('Thiếu tên Admin khôi phục');
+            }
+            let snapshot: any;
+            try { snapshot = JSON.parse(change.old_value || ''); } catch { snapshot = null; }
+            if (!snapshot?.id || !snapshot?.title && snapshot?.title !== '' || !snapshot?.content && snapshot?.content !== '') {
+              store.showToast('Nhật ký không có đủ dữ liệu để khôi phục ký ức.', 'error');
+              throw new Error('Snapshot ký ức không hợp lệ');
+            }
+            await store.restoreStoryFromHistory({
+              id: String(snapshot.id),
+              member_id: member.id,
+              title: String(snapshot.title ?? ''),
+              content: String(snapshot.content ?? ''),
+              audio_url: String(snapshot.audio_url ?? ''),
+            }, store.editorName.trim());
+            return;
+          }
+          // Chặn an toàn ở tầng xử lý: chỉ nhận trường chữ hồ sơ thành viên.
+          // Không được ghi nhầm sự kiện ký ức/đề xuất vào một thuộc tính Member.
+          const restorableTextFields = new Set([
+            'ho_ten', 'vai_tro', 'gioi_tinh', 'trang_thai', 'nam_sinh', 'ngay_mat',
+            'ngay_gio_am', 'thong_tin_chong', 'nghe_nghiep', 'noi_cong_tac', 'hoc_vi',
+            'hoc_ham', 'giai_thuong', 'so_dien_thoai', 'dia_chi', 'ghi_chu',
+            'biet_danh', 'noi_an_tang', 'link_ban_do', 'lien_he_facebook',
+          ]);
+          if (!restorableTextFields.has(change.field) || change.old_value === null) {
+            store.showToast('Không thể khôi phục loại thay đổi này bằng chức năng khôi phục chữ hồ sơ.', 'error');
+            throw new Error('Loại nhật ký không hỗ trợ khôi phục chữ hồ sơ');
+          }
           // Khôi phục old_value qua đường sửa trực tiếp (ghi dòng nhật ký
           // mới, không xóa dòng cũ). Chưa điền "Bạn là ai" thì nhắc điền
           // trong form sửa Admin trước.

@@ -2,6 +2,9 @@ import { useMemo, useState } from 'react';
 import { BookOpen, Check, Eye, X } from 'lucide-react';
 import type { Member, MemberStory, MemberStoryProposal } from '../types/genealogy';
 
+// Tắt giao diện ghi/phát tệp âm thanh; nút đọc lời kể bằng giọng máy vẫn hoạt động.
+const STORY_RECORDING_ENABLED = false;
+
 type ProposalTab = 'add' | 'update' | 'delete';
 
 type DiffPart = { text: string; kind: 'same' | 'added' | 'removed' };
@@ -224,7 +227,7 @@ export function StoryProposalAdminQueue({
                           <>
                             {previousStory.title && <p className="mt-1 text-sm font-bold text-stone-800">{previousStory.title}</p>}
                             <p className="mt-1 whitespace-pre-wrap break-words text-sm text-stone-700">{previousStory.content || '(Không có phần văn bản)'}</p>
-                            {previousStory.audio_url && <audio controls preload="none" src={previousStory.audio_url} className="mt-2 w-full"/>}
+                            {STORY_RECORDING_ENABLED && previousStory.audio_url && <audio controls preload="none" src={previousStory.audio_url} className="mt-2 w-full"/>}
                           </>
                         ) : (
                           <p className="mt-1 text-xs text-rose-700">Không tải được bài ký ức gốc (mã: {p.story_id || 'không có'}). Vui lòng kiểm tra dữ liệu bài gốc trước khi duyệt.</p>
@@ -237,7 +240,7 @@ export function StoryProposalAdminQueue({
                         <p className="text-[11px] font-extrabold uppercase text-emerald-800">{p.action === 'add' ? 'Nội dung thành viên đề xuất thêm' : 'BẢN SO SÁNH (SAU KHI SỬA)'}</p>
                         {p.title && <p className="mt-1 text-sm font-bold text-stone-900">{p.action === 'update' && previousStory ? <ComparisonText oldText={previousStory.title || ''} newText={p.title} /> : p.title}</p>}
                         <p className="mt-1 whitespace-pre-wrap break-words text-sm text-stone-800">{p.action === 'update' && previousStory ? <ComparisonText oldText={previousStory.content || ''} newText={p.content || ''} /> : (p.content || '(Không có phần văn bản)')}</p>
-                        {p.audio_url && <audio controls preload="none" src={p.audio_url} className="mt-2 w-full"/>}
+                        {STORY_RECORDING_ENABLED && p.audio_url && <audio controls preload="none" src={p.audio_url} className="mt-2 w-full"/>}
                       </div>
                     )}
 
