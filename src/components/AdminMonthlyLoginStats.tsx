@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { RefreshCw, Smartphone, Users, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
-type LoginEvent = { member_name: string; device_model: string; created_at: string };
+type LoginEvent = { member_name: string; device_model: string; created_at: string }; // member_name lưu chính tên người sửa đã nhập khi đăng nhập.
 
 export function AdminMonthlyLoginStats() {
   const [events, setEvents] = useState<LoginEvent[]>([]);
@@ -46,7 +46,7 @@ export function AdminMonthlyLoginStats() {
   const rows = useMemo(() => {
     const grouped = new Map<string, { name: string; count: number; devices: string[]; latest: string }>();
     for (const event of events) {
-      const name = event.member_name?.trim() || 'Thành viên chưa khai báo tên';
+      const name = event.member_name?.trim() || 'Chưa nhập tên người sửa';
       const key = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
       const row = grouped.get(key) ?? { name, count: 0, devices: [], latest: event.created_at };
       row.count += 1;
@@ -82,7 +82,7 @@ export function AdminMonthlyLoginStats() {
         {!loading && !error && rows.map((row) => (
           <div key={row.name} className="mb-2 rounded-xl border border-stone-200 bg-white p-3">
             <div className="flex items-center justify-between gap-3">
-              <span className="min-w-0 truncate text-sm font-bold text-stone-900">{row.name}</span>
+              <span className="min-w-0 truncate text-sm font-bold text-stone-900">Tên người sửa: {row.name}</span>
               <span className="shrink-0 rounded-lg bg-emerald-100 px-2 py-1 text-xs font-extrabold text-emerald-800">{row.count} lượt</span>
             </div>
             <div className="mt-2 flex items-start gap-2 text-xs text-stone-600">
@@ -91,7 +91,7 @@ export function AdminMonthlyLoginStats() {
             </div>
           </div>
         ))}
-        <p className="mt-2 text-[10px] leading-relaxed text-stone-500">Chỉ tính lần đăng nhập thành công bằng tài khoản Thành viên. Model máy phụ thuộc thông tin trình duyệt cung cấp; một số máy chỉ hiện loại thiết bị.</p>
+        <p className="mt-2 text-[10px] leading-relaxed text-stone-500">Tên người sửa được lấy từ ô “Bạn là ai” đã nhập khi đăng nhập; mỗi lần đăng nhập thành công được tính một lượt trong tháng. Model máy phụ thuộc thông tin trình duyệt cung cấp; một số máy chỉ hiện loại thiết bị.</p>
       </div>
       </section>}
     </>
