@@ -41,6 +41,7 @@ type Props = { members: Member[]; onOpenMember: (member: Member) => void };
 export function DeviceNotifications({ members, onOpenMember }: Props) {
   const [items, setItems] = useState<DeviceNotification[]>(() => readJson<DeviceNotification[]>(storageKey, []));
   const [adminFacebookUrl, setAdminFacebookUrl] = useState('');
+  const [adminZaloPhone, setAdminZaloPhone] = useState('');
   const [open, setOpen] = useState(false);
   const hasLoaded = useRef(false);
   const itemsRef = useRef<DeviceNotification[]>(items);
@@ -100,7 +101,17 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
       }
 
       const fresh = incoming.filter((item) => !seenIds.current.has(item.id));
-      if (hasLoaded.current && fresh.length) playNotificationChime();
+      if (hasLoaded.current && fresh.length) {
+        playNotificationChime();
+        const newestAnnouncement = fresh.filter((item) => item.kind === 'announcement').sort((a, b) => a.created_at.localeCompare(b.created_at)).at(-1);
+        if (newestAnnouncement && 'speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+          const utterance = new SpeechSynthesisUtterance(`Thông báo chung. Admin ${newestAnnouncement.sender_name || ''}. ${newestAnnouncement.target_name}. ${newestAnnouncement.note}`);
+          utterance.lang = 'vi-VN';
+          utterance.rate = 0.95;
+          window.speechSynthesis.speak(utterance);
+        }
+      }
       for (const item of incoming) seenIds.current.add(item.id);
       const byId = new Map(next.map((item) => [item.id, item]));
       for (const item of incoming) byId.set(item.id, item);
@@ -126,8 +137,9 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
   useEffect(() => {
     if (!supabase) return;
     const loadContact = async () => {
-      const { data } = await supabase!.from('admin_contact_settings').select('facebook_url').eq('id', 'default').maybeSingle();
+      const { data } = await supabase!.from('admin_contact_settings').select('facebook_url,zalo_phone').eq('id', 'default').maybeSingle();
       if (typeof data?.facebook_url === 'string') setAdminFacebookUrl(data.facebook_url);
+      if (typeof data?.zalo_phone === 'string') setAdminZaloPhone(data.zalo_phone);
     };
     void loadContact();
     void load();
@@ -225,7 +237,7 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
                   {titleFor(item)}
                 </p>
                 {item.kind !== 'announcement' && <p className="mt-1 text-xs text-stone-700">Hồ sơ: <button type="button" onClick={() => void openMemberFromNotice(item)} className="font-bold text-red-900 underline">{item.target_name || 'Thành viên'}</button></p>}
-                <p className="mt-1 text-xs text-stone-600">{item.kind === 'announcement' ? 'Người gửi: ' : 'Người sửa: '}{item.sender_name || 'Admin'}</p>
+                <p className="mt-1 text-xs text-stone-600">{item.kind === 'announcement' ? 'Người gửi: Admin (' + (item.sender_name || 'Admin') + ')' : 'Người sửa: ' + (item.sender_name || 'Admin')}</p>
                 {item.kind === 'announcement'
                   ? <div className="mt-2 rounded-xl border border-amber-300 bg-white px-3 py-2 text-sm leading-relaxed text-stone-800 whitespace-pre-wrap">{decisionTextFor(item)}</div>
                   : <>
@@ -233,9 +245,14 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
                     <div className={`mt-2 rounded-xl border px-3 py-2 text-xs leading-relaxed ${item.status === 'APPROVED' ? 'border-emerald-100 bg-emerald-50 text-emerald-800' : 'border-rose-100 bg-rose-50 text-rose-800'}`}>{decisionTextFor(item)}</div>
                     <div className="mt-2 rounded-xl border border-stone-200 bg-white p-2.5">
                       <p className="mb-2 text-[11px] font-bold text-stone-700">Liên hệ Admin{item.sender_name ? ` (${item.sender_name})` : ''}</p>
-                      {safeAdminContactLink(adminFacebookUrl, ['facebook.com','www.facebook.com','m.me','messenger.com','fb.com','fb.me'])
-                        ? <a href={safeAdminContactLink(adminFacebookUrl, ['facebook.com','www.facebook.com','m.me','messenger.com','fb.com','fb.me'])} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-[11px] font-bold text-blue-800"><Facebook size={14}/> Facebook / Messenger</a>
-                        : <p className="text-[11px] text-stone-500">Admin chưa cập nhật liên kết Facebook / Messenger trong phần Cài đặt liên hệ Admin.</p>}
+                      <div className="flex flex-wrap gap-2">
+                        {safeAdminContactLink(adminFacebookUrl, ['facebook.com','www.facebook.com','m.me','messenger.com','fb.com','fb.me'])
+                          ? <a href={safeAdminContactLink(adminFacebookUrl, ['facebook.com','www.facebook.com','m.me','messenger.com','fb.com','fb.me'])} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-[11px] font-bold text-blue-800"><Facebook size={14}/> Mở Facebook / Messenger</a>
+                          : <p className="w-full text-[11px] text-stone-500">Admin chưa cập nhật Facebook / Messenger.</p>}
+                        {/^[+]?[0-9]{9,15}$/.test(adminZaloPhone.replace(/[\\s().-]/g, ''))
+                          ? <a href={`https://zalo.me/${adminZaloPhone.replace(/[^0-9]/g, '')}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-[11px] font-bold text-sky-800">Zalo · {adminZaloPhone}</a>
+                          : <p className="w-full text-[11px] text-stone-500">Admin chưa cập nhật số điện thoại Zalo.</p>}
+                      </div>
                     </div>
                   </>}
                 <p className="mt-1 text-[10px] text-stone-400">{new Date(item.created_at).toLocaleString('vi-VN')}</p>
