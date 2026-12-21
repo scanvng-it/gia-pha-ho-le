@@ -104,13 +104,17 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
       if (hasLoaded.current && fresh.length) {
         playNotificationChime();
         const announcements = fresh.filter((item) => item.kind === 'announcement').sort((a, b) => a.created_at.localeCompare(b.created_at));
-        const newestAnnouncement = announcements[announcements.length - 1];
-        if (newestAnnouncement && 'speechSynthesis' in window) {
+        if (announcements.length && 'speechSynthesis' in window) {
+          // Chỉ đọc người gửi và tiêu đề; tuyệt đối không đưa nội dung chi tiết vào giọng đọc.
           window.speechSynthesis.cancel();
-          const utterance = new SpeechSynthesisUtterance(`Thông báo chung. Admin ${newestAnnouncement.sender_name || ''}. ${newestAnnouncement.target_name}. ${newestAnnouncement.note}`);
-          utterance.lang = 'vi-VN';
-          utterance.rate = 0.95;
-          window.speechSynthesis.speak(utterance);
+          announcements.forEach((item) => {
+            const sender = item.sender_name || 'Hoa';
+            const adminName = /^admin\\s/i.test(sender) ? sender : `Admin ${sender}`;
+            const utterance = new SpeechSynthesisUtterance(`Bạn có thông báo mới từ ${adminName}. ${item.target_name}.`);
+            utterance.lang = 'vi-VN';
+            utterance.rate = 0.95;
+            window.speechSynthesis.speak(utterance);
+          });
         }
       }
       for (const item of incoming) seenIds.current.add(item.id);
