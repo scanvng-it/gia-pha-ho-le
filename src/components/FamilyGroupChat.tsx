@@ -15,6 +15,7 @@ export function FamilyGroupChat({ role, editorName }: Props) {
   const [open, setOpen] = useState(false);
   const [announcementStats, setAnnouncementStats] = useState<AnnouncementStat[]>([]);
   const [statsLoading, setStatsLoading] = useState(false);
+  const [statsError, setStatsError] = useState('');
   const [draft, setDraft] = useState('');
   const [title, setTitle] = useState('');
   const [confirm, setConfirm] = useState(false);
@@ -30,14 +31,17 @@ export function FamilyGroupChat({ role, editorName }: Props) {
   const loadAnnouncementStats = useCallback(async () => {
     if (role !== 'admin' || !supabase || !editorName.trim()) return;
     setStatsLoading(true);
+    setStatsError('');
     const { data: messages, error } = await supabase.from('family_chat_messages')
       .select('id,sender_name,message,created_at').eq('message_type','announcement')
       .eq('sender_role','admin').eq('sender_name',editorName.trim())
       .order('created_at',{ascending:false}).limit(30);
-    if (error || !messages?.length) { setAnnouncementStats([]); setStatsLoading(false); return; }
+    if (error) { setAnnouncementStats([]); setStatsError(`Không tải được thông báo của Admin: ${error.message}`); setStatsLoading(false); return; }
+    if (!messages?.length) { setAnnouncementStats([]); setStatsLoading(false); return; }
     const ids = messages.map((m) => m.id);
-    const { data: receipts } = await supabase.from('announcement_read_receipts')
+    const { data: receipts, error: receiptError } = await supabase.from('announcement_read_receipts')
       .select('announcement_id,reader_name,read_at,device_id').in('announcement_id',ids).order('read_at',{ascending:true});
+    if (receiptError) setStatsError(`Không đọc được danh sách người đã xem: ${receiptError.message}`);
     const grouped = new Map<string, AnnouncementStat['readers']>();
     for (const row of receipts ?? []) {
       const list = grouped.get(row.announcement_id) ?? [];
@@ -99,6 +103,7 @@ export function FamilyGroupChat({ role, editorName }: Props) {
       <div className="min-h-0 overflow-y-auto border-t border-amber-200 bg-white p-4">
         <h3 className="text-sm font-extrabold text-stone-900">Lượt đọc thông báo của tôi</h3>
         <p className="mt-1 text-[11px] text-stone-500">Ghi nhận khi thành viên bấm “Đánh dấu đã xem” hoặc “Đã xem tất cả”.</p>
+        {statsError && <p role="alert" className="mt-2 rounded-lg border border-rose-200 bg-rose-50 p-2 text-xs font-semibold text-rose-800">{statsError}</p>}
         {statsLoading ? <p className="mt-3 text-xs text-stone-500">Đang tải lượt đọc…</p> : announcementStats.length === 0
           ? <p className="mt-3 text-xs text-stone-500">Chưa có thông báo nào do {editorName || 'Admin này'} gửi.</p>
           : <div className="mt-3 space-y-3">{announcementStats.map((item) => <article key={item.id} className="rounded-xl border border-stone-200 p-3">
