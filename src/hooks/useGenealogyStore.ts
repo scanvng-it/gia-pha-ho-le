@@ -1887,11 +1887,13 @@ export function useGenealogyStore() {
         id: 'default',
         reminder_email: cleanEmail,
         reminder_days_before: days,
-        ...(printText ? { ten_ho: printText.ten_ho.trim(), cau_doi_trai: printText.cau_doi_trai.trim(), cau_doi_phai: printText.cau_doi_phai.trim(), ...(printText.admin_facebook_url !== undefined ? { admin_facebook_url: printText.admin_facebook_url.trim() } : {}) } : {}),
+        ...(printText ? { ten_ho: printText.ten_ho.trim(), cau_doi_trai: printText.cau_doi_trai.trim(), cau_doi_phai: printText.cau_doi_phai.trim() } : {}),
         updated_at: new Date().toISOString(),
       });
       if (isSupabaseConfigured && supabase && (printText?.admin_facebook_url !== undefined || printText?.zalo_phone !== undefined)) {
-        const { error } = await supabase.from('admin_contact_settings').upsert({ id: 'default', facebook_url: adminFacebookUrl, zalo_phone: adminZaloPhone, updated_at: new Date().toISOString() }, { onConflict: 'id' });
+        const adminKey = editorName.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+        if (!adminKey) throw new Error('Vui lòng nhập tên trong mục Người sửa trước khi lưu liên hệ Admin.');
+        const { error } = await supabase.from('admin_contact_settings').upsert({ id: 'admin-contact:' + adminKey, facebook_url: adminFacebookUrl, zalo_phone: adminZaloPhone, updated_at: new Date().toISOString() }, { onConflict: 'id' });
         if (error) throw new Error(`Không lưu được liên hệ Admin: ${error.message}`);
       }
       showToast(
@@ -1901,7 +1903,7 @@ export function useGenealogyStore() {
         'success',
       );
     },
-    [saveSettings, settings, showToast],
+    [saveSettings, settings, showToast, editorName],
   );
 
   // Member / Admin: Submit pending request to FIFO queue
