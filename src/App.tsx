@@ -465,7 +465,7 @@ export function App() {
   // client-side by the store (serverless auth is a later step).
   if (store.role === 'guest') {
     return (
-      <div className="h-dvh w-screen flex flex-col items-center justify-center overflow-hidden bg-[#f7ead0] text-stone-900 px-4">
+      <div className="min-h-[100dvh] w-screen box-border flex flex-col items-center justify-center overflow-x-hidden overflow-y-auto bg-[#f7ead0] text-stone-900 px-4 pt-[calc(env(safe-area-inset-top)+16px)] pb-[calc(env(safe-area-inset-bottom)+16px)]">
         <div className="relative w-full max-w-xl">
           <img
             src="/images/ui-title-banner.png"
@@ -508,7 +508,7 @@ export function App() {
   // Trang xác nhận theo chi (đã qua cổng mật khẩu ở trên).
   if (confirmationRootId) {
     return (
-      <div className="min-h-dvh bg-[#fdf8ef]">
+      <div className="min-h-[100dvh] box-border bg-[#fdf8ef] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
         <ConfirmationPage
           rootId={confirmationRootId}
           members={store.members}
@@ -568,7 +568,7 @@ export function App() {
   }
 
   return (
-    <div className="h-dvh w-screen box-border flex flex-col overflow-hidden bg-[#fdf8ef] pt-[env(safe-area-inset-top)] text-stone-900">
+    <div className="h-[100dvh] w-screen box-border flex flex-col overflow-hidden bg-[#fdf8ef] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-stone-900">
       {/* Top Heritage Header */}
       <header
         className={`sticky top-0 bg-gradient-to-r from-red-950 via-red-900 to-red-950 text-amber-50 border-b-2 border-amber-500/60 px-3 sm:px-5 shadow-md shrink-0 z-30 ${
