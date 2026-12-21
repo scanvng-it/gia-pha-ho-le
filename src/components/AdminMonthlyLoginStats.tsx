@@ -65,7 +65,7 @@ export function AdminMonthlyLoginStats() {
     }
     for (const event of openEvents) {
       const name = event.member_name?.trim() || 'Chưa nhập tên người sửa';
-      const key = name.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase();
+      const key = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
       const row = grouped.get(key) ?? { name, count: 0, opens: 0, devices: [], latest: event.created_at };
       row.opens += 1;
       if (event.device_model && !row.devices.includes(event.device_model)) row.devices.push(event.device_model);
@@ -85,7 +85,7 @@ export function AdminMonthlyLoginStats() {
       <header className="flex items-center justify-between gap-2 bg-red-950 px-4 py-3 text-amber-50">
         <div className="flex items-center gap-2">
           <Users className="h-5 w-5" />
-          <div><h2 className="text-sm font-extrabold">Lượt đăng nhập tháng này</h2><p className="text-[11px] text-amber-200 capitalize">{monthLabel}</p></div>
+          <div><h2 className="text-sm font-extrabold">Thống kê hoạt động tháng này</h2><p className="text-[11px] text-amber-200 capitalize">{monthLabel}</p></div>
         </div>
         <div className="flex items-center gap-1">
           <button type="button" onClick={() => void load()} disabled={loading} aria-label="Làm mới" title="Làm mới" className="rounded-lg p-2 hover:bg-white/10 disabled:opacity-50"><RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /></button>
@@ -96,14 +96,14 @@ export function AdminMonthlyLoginStats() {
         <div className="mb-3 rounded-xl bg-amber-100 px-3 py-2 text-sm font-bold text-amber-950">Tổng đăng nhập thành công: {events.length} · Tổng lượt mở ứng dụng: {openEvents.length}</div>
         {loading && <p className="py-4 text-center text-xs text-stone-500">Đang tải…</p>}
         {!loading && error && <p className="rounded-lg bg-rose-50 p-3 text-xs text-rose-700">{error}</p>}
-        {!loading && !error && rows.length === 0 && <p className="py-5 text-center text-xs text-stone-500">Chưa ghi nhận lượt đăng nhập Thành viên nào trong tháng này.</p>}
+        {!loading && !error && rows.length === 0 && <p className="py-5 text-center text-xs text-stone-500">Chưa ghi nhận hoạt động nào trong tháng này.</p>}
         {!loading && !error && rows.map((row) => (
           <div key={row.name} className="mb-2 rounded-xl border border-stone-200 bg-white p-3">
             <div className="flex items-center justify-between gap-3">
               <span className="min-w-0 truncate text-sm font-bold text-stone-900">Tên người sửa: {row.name}</span>
               <span className="shrink-0 rounded-lg bg-emerald-100 px-2 py-1 text-xs font-extrabold text-emerald-800">{row.count} lượt đăng nhập</span>
             </div>
-            <div className="mt-2 flex items-center justify-between gap-2 text-xs text-stone-700"><span>**Lượt mở ứng dụng**</span><strong>{row.opens} lượt</strong></div>
+            <div className="mt-2 flex items-center justify-between gap-2 text-xs text-stone-700"><strong>Lượt mở ứng dụng</strong><strong>{row.opens} lượt</strong></div>
             <div className="mt-2 flex items-start gap-2 text-xs text-stone-600">
               <Smartphone className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span>{row.devices.length ? row.devices.join(' · ') : 'Chưa nhận diện được model điện thoại'}</span>
