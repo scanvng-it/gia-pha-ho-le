@@ -66,6 +66,7 @@ import {
 
 // Khóa localStorage của bản mẫu.
 const LS_MEMBERS_KEY = 'gia_pha_mau_members_v3';
+const LS_REMOTE_MEMBERS_CACHE_KEY = 'gia_pha_remote_members_cache_v1';
 const LS_REQUESTS_KEY = 'gia_pha_mau_requests_v3';
 const LS_SETTINGS_KEY = 'gia_pha_mau_settings_v2';
 const LS_ROLE_KEY = 'gia_pha_mau_role_v1';
@@ -539,8 +540,42 @@ export function useGenealogyStore() {
       if (!supabase) return;
       setLoading(true);
       try {
-        const [membersRes, reqsRes, settingsRes] = await Promise.all([
-          supabase.from('members').select('*').order('doi', { ascending: true }).limit(5000),
+        // Cache snapshot tại máy: lần mở sau chỉ lấy hồ sơ đổi mới và nhật ký xóa,
+        // không tải lại toàn bộ 51 hồ sơ cũ. Nếu cache/lệnh delta lỗi thì tự quay về full snapshot.
+        let membersRes: { data: any[] | null; error: any } = { data: null, error: null };
+        const syncStartedAt = new Date().toISOString();
+        let cached: { cursor?: string; rows?: any[] } | null = null;
+        try {
+          const raw = localStorage.getItem(LS_REMOTE_MEMBERS_CACHE_KEY);
+          if (raw) cached = JSON.parse(raw);
+        } catch { cached = null; }
+
+        if (cached?.cursor && Array.isArray(cached.rows) && cached.rows.length > 0) {
+          const cachedRows = cached.rows.map(normalizeMemberRow);
+          setMembers(cachedRows);
+          const [changedRes, deletedRes] = await Promise.all([
+            supabase.from('members').select('*').gt('updated_at', cached.cursor).lte('updated_at', syncStartedAt).order('updated_at', { ascending: true }).limit(5000),
+            supabase.from('member_changes').select('member_id,created_at').eq('field', '*').eq('source', 'delete').gt('created_at', cached.cursor).lte('created_at', syncStartedAt).limit(5000),
+          ]);
+          if (!changedRes.error && changedRes.data && !deletedRes.error && deletedRes.data) {
+            const byId = new Map<string, Member>(cachedRows.map((row) => [row.id, row]));
+            for (const deleted of deletedRes.data) byId.delete(String(deleted.member_id));
+            for (const changed of changedRes.data) {
+              const row = normalizeMemberRow(changed);
+              byId.set(row.id, row);
+            }
+            const mergedRows = [...byId.values()].sort((a, b) => a.doi - b.doi || a.thu_tu - b.thu_tu || a.ho_ten.localeCompare(b.ho_ten, 'vi'));
+            membersRes = { data: mergedRows, error: null };
+            setMembers(mergedRows);
+            try { localStorage.setItem(LS_REMOTE_MEMBERS_CACHE_KEY, JSON.stringify({ cursor: syncStartedAt, rows: mergedRows })); } catch { /* cache optional */ }
+          } else {
+            membersRes = await supabase.from('members').select('*').order('doi', { ascending: true }).limit(5000);
+          }
+        } else {
+          membersRes = await supabase.from('members').select('*').order('doi', { ascending: true }).limit(5000);
+        }
+
+        const [reqsRes, settingsRes] = await Promise.all([
           supabase.from('pending_requests').select('*').order('ts', { ascending: true }).limit(2000),
           supabase.from('app_settings').select('*').eq('id', 'default').maybeSingle(),
         ]);
@@ -554,8 +589,16 @@ export function useGenealogyStore() {
             'error'
           );
         } else if (membersRes.data && membersRes.data.length > 0) {
-          setMembers(membersRes.data.map(normalizeMemberRow));
+          const normalizedRows = membersRes.data.map(normalizeMemberRow);
+          setMembers(normalizedRows);
           setSupabaseNeedsSeed(false);
+          try {
+            const rawCache = localStorage.getItem(LS_REMOTE_MEMBERS_CACHE_KEY);
+            const oldCache = rawCache ? JSON.parse(rawCache) : null;
+            if (!oldCache?.cursor || !Array.isArray(oldCache?.rows) || membersRes.data !== normalizedRows) {
+              localStorage.setItem(LS_REMOTE_MEMBERS_CACHE_KEY, JSON.stringify({ cursor: syncStartedAt, rows: normalizedRows }));
+            }
+          } catch { /* cache optional */ }
         } else {
           // Table exists on Supabase but hasn't been seeded yet
           setMembers(bundledMembers);
