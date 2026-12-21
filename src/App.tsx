@@ -1397,6 +1397,18 @@ export function App() {
         onToggleGioSelected={store.toggleGioSelected}
         fetchMemberChanges={store.fetchMemberChanges}
         onRestoreChange={async (member, change: MemberChange) => {
+          // Chặn an toàn ở tầng xử lý: chỉ nhận trường chữ hồ sơ thành viên.
+          // Không được ghi nhầm sự kiện ký ức/đề xuất vào một thuộc tính Member.
+          const restorableTextFields = new Set([
+            'ho_ten', 'vai_tro', 'gioi_tinh', 'trang_thai', 'nam_sinh', 'ngay_mat',
+            'ngay_gio_am', 'thong_tin_chong', 'nghe_nghiep', 'noi_cong_tac', 'hoc_vi',
+            'hoc_ham', 'giai_thuong', 'so_dien_thoai', 'dia_chi', 'ghi_chu',
+            'biet_danh', 'noi_an_tang', 'link_ban_do', 'lien_he_facebook',
+          ]);
+          if (!restorableTextFields.has(change.field) || change.old_value === null) {
+            store.showToast('Không thể khôi phục loại thay đổi này bằng chức năng khôi phục chữ hồ sơ.', 'error');
+            throw new Error('Loại nhật ký không hỗ trợ khôi phục chữ hồ sơ');
+          }
           // Khôi phục old_value qua đường sửa trực tiếp (ghi dòng nhật ký
           // mới, không xóa dòng cũ). Chưa điền "Bạn là ai" thì nhắc điền
           // trong form sửa Admin trước.
