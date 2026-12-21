@@ -74,7 +74,7 @@ const LS_ROLE_KEY = 'gia_pha_mau_role_v1';
 
 /** Ghi nhận một lần đăng nhập thành công của tài khoản Thành viên. */
 /** Chỉ lưu loại thiết bị, hệ điều hành và trình duyệt; không thu thập model máy. */
-function getMemberDeviceSummary(): string {
+async function getMemberDeviceSummary(): Promise<string> {
   const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
   const isTablet = /iPad|Tablet/i.test(ua) || (/Macintosh/i.test(ua) && typeof navigator !== 'undefined' && navigator.maxTouchPoints > 1);
   const isPhone = !isTablet && /iPhone|iPod|Android.*Mobile|Windows Phone|Mobile/i.test(ua);
@@ -82,15 +82,24 @@ function getMemberDeviceSummary(): string {
   const os = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && typeof navigator !== 'undefined' && navigator.maxTouchPoints > 1) ? 'iOS' :
     /Android/i.test(ua) ? 'Android' : /Windows/i.test(ua) ? 'Windows' :
     /Macintosh|Mac OS/i.test(ua) ? 'macOS' : /Linux/i.test(ua) ? 'Linux' : 'không rõ HĐH';
-  const browser = /Edg\//i.test(ua) ? 'Edge' : /SamsungBrowser/i.test(ua) ? 'Samsung Internet' :
+  let browser = /Edg\//i.test(ua) ? 'Edge' : /SamsungBrowser/i.test(ua) ? 'Samsung Internet' :
     /CriOS/i.test(ua) ? 'Chrome' : /FxiOS/i.test(ua) ? 'Firefox' :
     /Chrome\//i.test(ua) ? 'Chrome' : /Firefox\//i.test(ua) ? 'Firefox' :
     /Safari\//i.test(ua) ? 'Safari' : /OPR\//i.test(ua) ? 'Opera' : 'Trình duyệt khác';
+  // Brave intentionally shares Chrome's User-Agent; use its supported runtime API to distinguish it.
+  if (typeof navigator !== 'undefined') {
+    try {
+      const braveNavigator = navigator as Navigator & { brave?: { isBrave?: () => Promise<boolean> } };
+      if (await braveNavigator.brave?.isBrave?.()) browser = 'Brave';
+    } catch {
+      // Keep the User-Agent fallback if Brave's detection API is unavailable.
+    }
+  }
   return `${device} · ${os} · ${browser}`;
 }
 async function recordSuccessfulMemberLogin(userId: string, memberName: string): Promise<void> {
   if (!supabase || !userId) return;
-  const deviceModel = getMemberDeviceSummary();
+  const deviceModel = await getMemberDeviceSummary();
   try {
     const { error } = await supabase.from('member_login_events').insert({
       user_id: userId,
@@ -111,7 +120,7 @@ async function recordMemberAppOpen(memberName: string): Promise<void> {
     const { data } = await supabase.auth.getUser();
     const user = data.user;
     if (!user) return;
-    const deviceModel = getMemberDeviceSummary();
+    const deviceModel = await getMemberDeviceSummary();
     const { error } = await supabase.from('member_app_open_events').insert({
       user_id: user.id,
       member_name: memberName.trim().slice(0, 100) || 'Thành viên chưa khai báo tên',
