@@ -33,14 +33,14 @@ export function AdminMonthlyLoginStats() {
   }, []);
 
   useEffect(() => {
+    if (!open || !supabase) return;
     void load();
-    if (!supabase) return;
     const channel = supabase
       .channel('admin-monthly-member-logins')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'member_login_events' }, () => { void load(); })
       .subscribe();
     return () => { void supabase.removeChannel(channel); };
-  }, [load]);
+  }, [load, open]);
 
   const rows = useMemo(() => {
     const grouped = new Map<string, { name: string; count: number; devices: string[]; latest: string }>();
@@ -59,7 +59,7 @@ export function AdminMonthlyLoginStats() {
   const monthLabel = new Intl.DateTimeFormat('vi-VN', { month: 'long', year: 'numeric' }).format(new Date());
   return (
     <>
-      <button type="button" onClick={() => { setOpen((value) => !value); if (!open) void load(); }} className="fixed bottom-4 right-4 z-[75] inline-flex items-center gap-2 rounded-full border border-amber-300 bg-red-950 px-4 py-3 text-xs font-extrabold text-amber-50 shadow-xl">
+      <button type="button" onClick={() => setOpen((value) => !value)} className="fixed bottom-4 right-4 z-[75] inline-flex items-center gap-2 rounded-full border border-amber-300 bg-red-950 px-4 py-3 text-xs font-extrabold text-amber-50 shadow-xl">
         <Users className="h-4 w-4" /> Lượt đăng nhập tháng này
       </button>
       {open && <section className="fixed bottom-16 right-4 z-[76] w-[min(27rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-amber-300 bg-[#fffaf0] shadow-2xl">
