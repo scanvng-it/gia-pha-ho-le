@@ -799,67 +799,11 @@ export function useGenealogyStore() {
     };
   }, [bundledMembers, showToast]);
 
-  // Admin queue safety refresh: realtime can occasionally miss an event or subscribe late.
-  // Reconcile both queue sources from Supabase while the Admin app is visible.
-  useEffect(() => {
-    if ((role !== 'admin' && role !== 'member') || !isSupabaseConfigured || !supabase) return;
-    const sb = supabase;
-
-    let active = true;
-    let inFlight = false;
-    const refreshSharedMediaAndQueue = async () => {
-      if (!active || inFlight || document.visibilityState !== 'visible') return;
-      inFlight = true;
-      try {
-        // Cả Admin và thành viên đều phải đối soát hàng chờ định kỳ.
-        // Realtime có thể bỏ lỡ INSERT khi máy ngủ/mạng chập chờn; nếu chỉ
-        // Admin tải lại, thanh đề xuất của thành viên sẽ đếm thiếu.
-        const requestsPromise = sb.from('pending_requests')
-          .select('*')
-          .order('ts', { ascending: true })
-          .limit(2000);
-        // Đề xuất ký ức có bộ đồng bộ riêng bên dưới; không truy vấn trùng ở đây.
-        const [requestsRes, mediaRes] = await Promise.all([
-          requestsPromise,
-          sb.from('member_media').select('*').order('created_at', { ascending: true }).limit(5000),
-        ]);
-        if (!active) return;
-        if (requestsRes && !requestsRes.error && requestsRes.data) {
-          const refreshedRequests = (requestsRes.data as PendingRequest[]).map(normalizePendingRequest);
-          setRequests((current) => mergePendingRequestSnapshots(current, refreshedRequests));
-        }
-        // Member devices also reconcile photo rows after returning from sleep,
-        // so an approved/deferred delete cannot remain visually stuck as pending.
-        if (!mediaRes.error && mediaRes.data) {
-          const refreshedMedia = await resolveMediaUrls(mediaRes.data.map(normalizeMediaRow));
-          if (active) setMedia(refreshedMedia);
-        }
-      } catch (error) {
-        console.warn('Shared media/queue refresh failed:', error);
-      } finally {
-        inFlight = false;
-      }
-    };
-
-    void refreshSharedMediaAndQueue();
-    const timer = window.setInterval(
-      () => void refreshSharedMediaAndQueue(),
-      role === 'admin' ? 60000 : 90000,
-    );
-    const onFocus = () => void refreshSharedMediaAndQueue();
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') void refreshSharedMediaAndQueue();
-    };
-    window.addEventListener('focus', onFocus);
-    document.addEventListener('visibilitychange', onVisible);
-    return () => {
-      active = false;
-      window.clearInterval(timer);
-      window.removeEventListener('focus', onFocus);
-      document.removeEventListener('visibilitychange', onVisible);
-    };
-  }, [role, isSupabaseConfigured]);
-
+  // Không quét lại toàn bộ hàng chờ và ảnh theo chu kỳ.
+  // Các bảng này đã có Realtime INSERT/UPDATE/DELETE ở kênh Supabase phía trên.
+  // Việc tải snapshot đầy đủ định kỳ tạo egress lớn và ghi đè trạng thái cục bộ
+  // không cần thiết; lần tải đầy đủ kế tiếp chỉ diễn ra khi mở lại ứng dụng.
+ 
   const pushUndo = useCallback((label: string, snapshot: Member[]) => {
     setUndoStack((prev) => [
       { label, timestamp: Date.now(), previousMembers: snapshot.map((m) => ({ ...m })) },
