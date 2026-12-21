@@ -60,20 +60,13 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
     if (!supabase || loading.current || document.visibilityState !== 'visible') return;
     loading.current = true;
     try {
-      const approvalQuery = supabase.from('device_notifications')
-        .select('id,device_id,request_id,target_id,status,notification_type,target_name,sender_name,note,created_at,read_at')
-        .eq('device_id', deviceIdentity.id)
-        .order('created_at', { ascending: true })
-        .limit(50);
-      const announcementQuery = supabase.from('family_chat_messages')
-        .select('id,sender_name,message,message_type,created_at')
-        .eq('message_type', 'announcement')
-        .order('created_at', { ascending: true })
-        .limit(50);
-
       const [approvalResult, announcementResult] = await Promise.all([
-        approvalCursor.current ? approvalQuery.gt('created_at', approvalCursor.current) : approvalQuery.order('created_at', { ascending: false }).limit(40),
-        announcementCursor.current ? announcementQuery.gt('created_at', announcementCursor.current) : announcementQuery.order('created_at', { ascending: false }).limit(20),
+        approvalCursor.current
+          ? supabase.from('device_notifications').select('id,device_id,request_id,target_id,status,notification_type,target_name,sender_name,note,created_at,read_at').eq('device_id', deviceIdentity.id).gt('created_at', approvalCursor.current).order('created_at', { ascending: true }).limit(50)
+          : supabase.from('device_notifications').select('id,device_id,request_id,target_id,status,notification_type,target_name,sender_name,note,created_at,read_at').eq('device_id', deviceIdentity.id).order('created_at', { ascending: false }).limit(40),
+        announcementCursor.current
+          ? supabase.from('family_chat_messages').select('id,sender_name,message,message_type,created_at').eq('message_type', 'announcement').gt('created_at', announcementCursor.current).order('created_at', { ascending: true }).limit(50)
+          : supabase.from('family_chat_messages').select('id,sender_name,message,message_type,created_at').eq('message_type', 'announcement').order('created_at', { ascending: false }).limit(20),
       ]);
 
       let next = [...itemsRef.current];
