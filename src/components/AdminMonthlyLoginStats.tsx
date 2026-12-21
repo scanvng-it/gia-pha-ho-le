@@ -34,12 +34,13 @@ export function AdminMonthlyLoginStats() {
 
   useEffect(() => {
     if (!open || !supabase) return;
+    const sb = supabase;
     void load();
-    const channel = supabase
+    const channel = sb
       .channel('admin-monthly-member-logins')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'member_login_events' }, () => { void load(); })
       .subscribe();
-    return () => { void supabase.removeChannel(channel); };
+    return () => { void sb.removeChannel(channel); };
   }, [load, open]);
 
   const rows = useMemo(() => {
