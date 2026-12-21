@@ -191,14 +191,14 @@ export function DeviceNotifications({ members, editorName, onOpenMember }: Props
     const readAt = new Date().toISOString();
     if (item.kind === 'announcement') {
       const id = item.request_id;
+      if (!supabase || !editorName.trim()) return;
+      const { error } = await supabase.from('announcement_read_receipts').upsert({
+        announcement_id: id, reader_name: editorName.trim().slice(0, 80), device_id: deviceIdentity.id,
+      }, { onConflict: 'announcement_id,device_id', ignoreDuplicates: true });
+      // Chỉ lưu trạng thái đã đọc trên thiết bị sau khi máy chủ xác nhận.
+      if (error) { console.error('Không ghi được lượt đọc thông báo:', error); return; }
       readAnnouncementIds.current.add(id);
       try { localStorage.setItem(readKey, JSON.stringify([...readAnnouncementIds.current].slice(-500))); } catch { /* ignore */ }
-      if (supabase && editorName.trim()) {
-        const { error } = await supabase.from('announcement_read_receipts').upsert({
-          announcement_id: id, reader_name: editorName.trim().slice(0, 80), device_id: deviceIdentity.id,
-        }, { onConflict: 'announcement_id,device_id', ignoreDuplicates: true });
-        if (error) return;
-      }
       persist(items.map((row) => row.id === item.id ? { ...row, read_at: readAt } : row));
       return;
     }
@@ -209,15 +209,18 @@ export function DeviceNotifications({ members, editorName, onOpenMember }: Props
 
   const markAllRead = useCallback(async () => {
     const readAt = new Date().toISOString();
-    const announcements = items.filter((item) => item.kind === 'announcement' && !item.read_at);
-    for (const item of announcements) readAnnouncementIds.current.add(item.request_id);
-    try { localStorage.setItem(readKey, JSON.stringify([...readAnnouncementIds.current].slice(-500))); } catch { /* ignore */ }
-    if (supabase && announcements.length && editorName.trim()) {
+    // Đồng bộ tất cả thông báo chung đã tải, kể cả mục từng được đánh dấu
+    // đọc ở phiên bản cũ nhưng chưa có biên nhận trên máy chủ.
+    const announcements = items.filter((item) => item.kind === 'announcement');
+    if (announcements.length && (!supabase || !editorName.trim())) return;
+    if (supabase && announcements.length) {
       const { error } = await supabase.from('announcement_read_receipts').upsert(
         announcements.map((item) => ({ announcement_id: item.request_id, reader_name: editorName.trim().slice(0, 80), device_id: deviceIdentity.id })),
         { onConflict: 'announcement_id,device_id', ignoreDuplicates: true },
       );
-      if (error) return;
+      if (error) { console.error('Không ghi được lượt đọc tất cả thông báo:', error); return; }
+      for (const item of announcements) readAnnouncementIds.current.add(item.request_id);
+      try { localStorage.setItem(readKey, JSON.stringify([...readAnnouncementIds.current].slice(-500))); } catch { /* ignore */ }
     }
     if (supabase) {
       const { error } = await supabase.from('device_notifications').update({ read_at: readAt })
