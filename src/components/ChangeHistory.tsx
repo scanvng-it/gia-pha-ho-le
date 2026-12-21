@@ -934,9 +934,8 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
                   </div>
                   <p className="text-stone-600">Người đề xuất: <strong>{request.by || proposer}</strong> • Admin xử lý: <strong>{reviewer}</strong></p>
                   <RequestFieldSummary request={request} members={members} />
-                  {related && <p className="text-stone-600">Hồ sơ liên quan: <strong>{related.ho_ten}</strong></p>}
-                  {request.note?.trim() && <p className="text-stone-600">Ghi chú: {request.note}</p>}
-                  {onOpenMember && related && <button type="button" onClick={() => onOpenMember(related)} className="text-sky-800 font-bold underline">Mở hồ sơ</button>}
+                  <p className="text-stone-600">Hồ sơ liên quan: {related && onOpenMember ? <button type="button" onClick={() => onOpenMember(related)} className="font-bold text-sky-800 underline">{related.ho_ten}</button> : <strong>{related?.ho_ten || relatedId || "Chưa rõ"}</strong>}</p>
+                  {request.note?.trim() && <p className="text-stone-600">Ghi chú: {request.note}</p>
                   {entry.timestamp > 0 && <p className="text-stone-500">{new Date(entry.timestamp).toLocaleString('vi-VN')}</p>}
                 </article>;
               }
@@ -969,10 +968,9 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
                 </div>
                 <p className="text-stone-600">Người đề xuất: <strong>{request.by || 'Chưa rõ'}</strong></p>
                 {request.changes?._changed_by?.new && <p className="text-stone-600">Người sửa: <strong>{String(request.changes._changed_by.new)}</strong></p>}
-                <p className="text-stone-600">Hồ sơ liên quan: <strong>{member?.ho_ten || related?.ho_ten || request.target_id}</strong></p>
+                <p className="text-stone-600">Hồ sơ liên quan: {(related || member) && onOpenMember ? <button type="button" onClick={() => onOpenMember(related || member!)} className="font-bold text-sky-800 underline">{(related || member)!.ho_ten}</button> : <strong>{member?.ho_ten || related?.ho_ten || request.target_id}</strong>}</p>
                 <RequestFieldSummary request={request} members={members} />
-                {request.note?.trim() && <p className="text-stone-600">Ghi chú: {request.note}</p>}
-                {onOpenMember && (member || related) && <button type="button" onClick={() => onOpenMember(member || related!)} className="text-sky-800 font-bold underline">Mở hồ sơ</button>}
+                {request.note?.trim() && <p className="text-stone-600">Ghi chú: {request.note}</p>
                 {entry.timestamp > 0 && <p className="text-stone-500">{new Date(entry.timestamp).toLocaleString('vi-VN')}</p>}
               </article>;
             });
