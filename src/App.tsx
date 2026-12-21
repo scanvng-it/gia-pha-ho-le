@@ -1551,6 +1551,7 @@ export function App() {
             members={store.members}
             requests={store.requests}
             settings={store.settings}
+            editorName={store.editorName}
             anhChoXoa={anhChoXoa(store.media)}
             onDuyetXoaAnh={store.duyetXoaAnh}
             onGiuAnh={store.giuAnh}
