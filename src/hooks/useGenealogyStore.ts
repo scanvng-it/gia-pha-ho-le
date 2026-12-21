@@ -71,6 +71,41 @@ const LS_REQUESTS_KEY = 'gia_pha_mau_requests_v3';
 const LS_SETTINGS_KEY = 'gia_pha_mau_settings_v2';
 const LS_ROLE_KEY = 'gia_pha_mau_role_v1';
 
+
+/** Ghi nhận một lần đăng nhập thành công của tài khoản Thành viên. */
+async function recordSuccessfulMemberLogin(userId: string, memberName: string): Promise<void> {
+  if (!supabase || !userId) return;
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
+  let deviceModel = 'Thiết bị không xác định';
+  if (/Android/i.test(ua)) {
+    const model = ua.match(/Android[^;)]*;\\s*([^;)]+?)(?:\\s+Build\\/|\\))/i)?.[1]?.trim();
+    if (model && !/wv|mobile|browser/i.test(model)) {
+      deviceModel = /SM-|SAMSUNG/i.test(model) ? `Samsung ${model.replace(/^SAMSUNG\\s*/i, '')}` : model;
+    } else {
+      deviceModel = 'Điện thoại Android (không rõ model)';
+    }
+  } else if (/iPhone/i.test(ua)) {
+    deviceModel = 'iPhone (trình duyệt không cung cấp model cụ thể)';
+  } else if (/iPad/i.test(ua)) {
+    deviceModel = 'iPad';
+  } else if (/Windows/i.test(ua)) {
+    deviceModel = 'Máy tính Windows';
+  } else if (/Macintosh|Mac OS/i.test(ua)) {
+    deviceModel = 'Máy Mac';
+  }
+  try {
+    const { error } = await supabase.from('member_login_events').insert({
+      user_id: userId,
+      member_name: memberName.trim().slice(0, 100) || 'Thành viên chưa khai báo tên',
+      role: 'member',
+      device_model: deviceModel.slice(0, 120),
+    });
+    if (error) console.warn('Không ghi được lượt đăng nhập:', error.message);
+  } catch (error) {
+    console.warn('Không ghi được lượt đăng nhập:', error);
+  }
+}
+
 const DEFAULT_SETTINGS: AppSettings = {
   id: 'default',
   reminder_email: '',
@@ -1694,6 +1729,7 @@ export function useGenealogyStore() {
           await supabase.auth.signOut();
           return null;
         }
+        if (role === 'member') void recordSuccessfulMemberLogin(data.user.id, editorName);
         setRole(role);
         showToast(
           role === 'admin'
@@ -1739,6 +1775,7 @@ export function useGenealogyStore() {
       showToast('Tài khoản Passkey chưa được gán quyền hợp lệ. Đã hủy đăng nhập.', 'error');
       return null;
     }
+    if (r === 'member') void recordSuccessfulMemberLogin(data.user.id, editorName);
     setRole(r);
     showToast(r === 'admin' ? 'Đã đăng nhập Passkey với quyền Admin.' : 'Đã đăng nhập Passkey với quyền Thành viên.', 'success');
     return r;
