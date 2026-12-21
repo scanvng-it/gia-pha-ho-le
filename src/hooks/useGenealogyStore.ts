@@ -106,6 +106,36 @@ async function recordSuccessfulMemberLogin(userId: string, memberName: string): 
   }
 }
 
+/** Ghi nhận mỗi lần ứng dụng được mở hoặc quay lại foreground khi thành viên đã đăng nhập. */
+async function recordMemberAppOpen(memberName: string): Promise<void> {
+  if (!supabase) return;
+  try {
+    const { data } = await supabase.auth.getUser();
+    const user = data.user;
+    if (!user) return;
+    const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
+    let deviceModel = 'Thiết bị không xác định';
+    if (/Android/i.test(ua)) {
+      const model = ua.match(/Android[^;)]*;\\s*([^;)]+?)(?:\\s+Build\\/|\\))/i)?.[1]?.trim();
+      deviceModel = model && !/wv|mobile|browser/i.test(model)
+        ? (/SM-|SAMSUNG/i.test(model) ? `Samsung ${model.replace(/^SAMSUNG\\s*/i, '')}` : model)
+        : 'Điện thoại Android (không rõ model)';
+    } else if (/iPhone/i.test(ua)) deviceModel = 'iPhone (không rõ model)';
+    else if (/iPad/i.test(ua)) deviceModel = 'iPad';
+    else if (/Windows/i.test(ua)) deviceModel = 'Máy tính Windows';
+    else if (/Macintosh|Mac OS/i.test(ua)) deviceModel = 'Máy Mac';
+    const { error } = await supabase.from('member_app_open_events').insert({
+      user_id: user.id,
+      member_name: memberName.trim().slice(0, 100) || 'Thành viên chưa khai báo tên',
+      role: 'member',
+      device_model: deviceModel.slice(0, 120),
+    });
+    if (error) console.warn('Không ghi được lượt mở ứng dụng:', error.message);
+  } catch (error) {
+    console.warn('Không ghi được lượt mở ứng dụng:', error);
+  }
+}
+
 const DEFAULT_SETTINGS: AppSettings = {
   id: 'default',
   reminder_email: '',
@@ -527,6 +557,17 @@ export function useGenealogyStore() {
     const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => applySession(session));
     return () => sub.subscription.unsubscribe();
   }, []);
+
+  // Đếm lượt mở ứng dụng riêng với lượt đăng nhập: ghi lúc mở app và mỗi lần quay lại foreground.
+  useEffect(() => {
+    if (role !== 'member' || !supabase || typeof document === 'undefined') return;
+    const recordIfVisible = () => {
+      if (document.visibilityState === 'visible') void recordMemberAppOpen(editorName);
+    };
+    recordIfVisible();
+    document.addEventListener('visibilitychange', recordIfVisible);
+    return () => document.removeEventListener('visibilitychange', recordIfVisible);
+  }, [role, editorName]);
 
   // Local persistence + cross-tab sync when running without Supabase .env
   const persistLocal = useCallback(
