@@ -717,27 +717,30 @@ export function MemberDetailDrawer({
                 {branchLinkCopied ? 'Đã copy link chi!' : 'Copy link xác nhận chi này'}
               </button>
             </div>
-            {canRemindGio(member) && onToggleGioSelected && (
-              <label className="mt-3 flex items-start gap-2 rounded-lg bg-white border border-amber-200 px-3 py-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={gioSelected}
-                  onChange={(e) => onToggleGioSelected(member.id, e.target.checked)}
-                  className="mt-0.5 w-4 h-4 accent-red-800 cursor-pointer"
-                />
-                <span className="text-base">
-                  <strong className="text-stone-900">Nhắc giỗ người này cho riêng tôi</strong>
-                  <span className="block text-stone-600">
-                    Giỗ {member.ngay_gio_am} ÂL. Chọn ít nhất một người thì mục “Giỗ sắp tới”
-                    chỉ hiển thị những người đã chọn. Bỏ chọn tất cả để xem giỗ của cả dòng họ.
-                    Lựa chọn chỉ lưu trên máy này; có thể nối Google Calendar hoặc tải file .ics
-                    trong mục Lịch giỗ.
-                  </span>
-                </span>
-              </label>
-            )}
           </div>
 
+
+          {member.trang_thai === 'da_mat' && (
+            <section className="rounded-xl border border-amber-300 bg-amber-50/70 p-3">
+              <h3 className="font-bold text-stone-900 text-base">Nhắc giỗ người này cho riêng tôi</h3>
+              {canRemindGio(member) && onToggleGioSelected ? (
+                <label className="mt-2 flex items-start gap-2 rounded-lg bg-white border border-amber-200 px-3 py-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={gioSelected}
+                    onChange={(e) => onToggleGioSelected(member.id, e.target.checked)}
+                    className="mt-0.5 w-4 h-4 accent-red-800 shrink-0 cursor-pointer"
+                  />
+                  <span className="text-sm text-stone-700">
+                    <strong className="text-stone-900">Nhắc giỗ {member.ho_ten}</strong>
+                    <span className="block">Giỗ {member.ngay_gio_am} ÂL. Chọn người này để mục “Giỗ sắp tới” chỉ hiện các giỗ đã chọn. Lựa chọn lưu trên máy này.</span>
+                  </span>
+                </label>
+              ) : (
+                <p className="mt-1 text-sm text-stone-600">Chưa có ngày giỗ Âm lịch hợp lệ. Admin có thể bổ sung tại mục Sửa trực tiếp.</p>
+              )}
+            </section>
+          )}
 
           {fetchMemberChanges && (
             <MemberHistorySection
