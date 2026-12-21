@@ -426,7 +426,7 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [fetchMemberChanges, member.id, reloadNonce, role]);
+  }, [fetchMemberChanges, member.id, member.updated_at, reloadNonce, role]);
 
   const handleRestore = useCallback(
     async (change: MemberChange) => {
