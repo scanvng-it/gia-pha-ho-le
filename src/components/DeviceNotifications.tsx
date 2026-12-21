@@ -41,7 +41,6 @@ type Props = { members: Member[]; editorName: string; onOpenMember: (member: Mem
 export function DeviceNotifications({ members, editorName, onOpenMember }: Props) {
   const [items, setItems] = useState<DeviceNotification[]>(() => readJson<DeviceNotification[]>(storageKey, []));
   const [adminContacts, setAdminContacts] = useState<Record<string, { facebook_url: string; zalo_phone: string }>>({});
-  const [readSyncError, setReadSyncError] = useState('');
   const [open, setOpen] = useState(false);
   const hasLoaded = useRef(false);
   const itemsRef = useRef<DeviceNotification[]>(items);
@@ -119,7 +118,11 @@ export function DeviceNotifications({ members, editorName, onOpenMember }: Props
       }
       for (const item of incoming) seenIds.current.add(item.id);
       const byId = new Map(next.map((item) => [item.id, item]));
-      for (const item of incoming) byId.set(item.id, item);
+      for (const item of incoming) {
+        const previous = byId.get(item.id);
+        // Giữ trạng thái đã xem cục bộ khi tải lại dữ liệu từ máy chủ.
+        byId.set(item.id, previous?.read_at ? { ...item, read_at: previous.read_at } : item);
+      }
       next = [...byId.values()].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 100);
       if (incoming.length || !hasLoaded.current) persist(next);
       hasLoaded.current = true;
@@ -195,76 +198,24 @@ export function DeviceNotifications({ members, editorName, onOpenMember }: Props
     if (unreadCount === 0) setOpen(false);
   }, [unreadCount]);
 
-  const markRead = useCallback(async (item: DeviceNotification) => {
+  // Trạng thái đã xem chỉ lưu trên thiết bị này; không gửi biên nhận lên máy chủ.
+  const markRead = useCallback((item: DeviceNotification) => {
     const readAt = new Date().toISOString();
-    setReadSyncError('');
     if (item.kind === 'announcement') {
-      const id = item.request_id;
-      if (!supabase) {
-        setReadSyncError('Chưa kết nối được máy chủ nên chưa ghi nhận lượt đọc. Vui lòng thử lại khi có mạng.');
-        return;
-      }
-      if (!editorName.trim()) {
-        setReadSyncError('Thiếu tên thành viên. Vui lòng nhập tên ở mục Người sửa rồi thử đánh dấu đã xem lại.');
-        return;
-      }
-      const { error } = await supabase.from('announcement_read_receipts').upsert({
-        announcement_id: id, reader_name: editorName.trim().slice(0, 80), device_id: deviceIdentity.id,
-      }, { onConflict: 'announcement_id,device_id', ignoreDuplicates: true });
-      if (error) {
-        console.error('Không đồng bộ được lượt đọc thông báo lên máy chủ:', error);
-        setReadSyncError(`Máy chủ chưa ghi nhận lượt đọc: ${error.message}. Vui lòng thử lại hoặc báo Admin.`);
-        return;
-      }
-      readAnnouncementIds.current.add(id);
+      readAnnouncementIds.current.add(item.request_id);
       try { localStorage.setItem(readKey, JSON.stringify([...readAnnouncementIds.current].slice(-500))); } catch { /* ignore */ }
-      persist(items.map((row) => row.id === item.id ? { ...row, read_at: readAt } : row));
-      return;
     }
-    if (!supabase || item.read_at) return;
-    const { error } = await supabase.from('device_notifications').update({ read_at: readAt }).eq('id', item.id);
-    if (error) {
-      setReadSyncError(`Chưa cập nhật được trạng thái thông báo: ${error.message}`);
-      return;
-    }
-    persist(items.map((row) => row.id === item.id ? { ...row, read_at: readAt } : row));
-  }, [items, persist, editorName]);
+    persist(itemsRef.current.map((row) => row.id === item.id ? { ...row, read_at: readAt } : row));
+  }, [persist]);
 
-  const markAllRead = useCallback(async () => {
+  const markAllRead = useCallback(() => {
     const readAt = new Date().toISOString();
-    setReadSyncError('');
-    const announcements = items.filter((item) => item.kind === 'announcement');
-    if (announcements.length) {
-      if (!supabase) {
-        setReadSyncError('Chưa kết nối được máy chủ nên chưa ghi nhận lượt đọc. Vui lòng thử lại khi có mạng.');
-        return;
-      }
-      if (!editorName.trim()) {
-        setReadSyncError('Thiếu tên thành viên. Vui lòng nhập tên ở mục Người sửa rồi thử lại.');
-        return;
-      }
-      const { error } = await supabase.from('announcement_read_receipts').upsert(
-        announcements.map((item) => ({ announcement_id: item.request_id, reader_name: editorName.trim().slice(0, 80), device_id: deviceIdentity.id })),
-        { onConflict: 'announcement_id,device_id', ignoreDuplicates: true },
-      );
-      if (error) {
-        console.error('Không đồng bộ được lượt đọc tất cả thông báo:', error);
-        setReadSyncError(`Máy chủ chưa ghi nhận lượt đọc: ${error.message}. Vui lòng thử lại hoặc báo Admin.`);
-        return;
-      }
-      for (const item of announcements) readAnnouncementIds.current.add(item.request_id);
-      try { localStorage.setItem(readKey, JSON.stringify([...readAnnouncementIds.current].slice(-500))); } catch { /* ignore */ }
+    for (const item of itemsRef.current) {
+      if (item.kind === 'announcement') readAnnouncementIds.current.add(item.request_id);
     }
-    if (supabase) {
-      const { error } = await supabase.from('device_notifications').update({ read_at: readAt })
-        .eq('device_id', deviceIdentity.id).is('read_at', null);
-      if (error) {
-        setReadSyncError(`Chưa cập nhật được trạng thái thông báo: ${error.message}`);
-        return;
-      }
-    }
-    persist(items.map((item) => item.read_at ? item : { ...item, read_at: readAt }));
-  }, [items, persist, editorName]);
+    try { localStorage.setItem(readKey, JSON.stringify([...readAnnouncementIds.current].slice(-500))); } catch { /* ignore */ }
+    persist(itemsRef.current.map((item) => item.read_at ? item : { ...item, read_at: readAt }));
+  }, [persist]);
 
   const openMemberFromNotice = async (item: DeviceNotification) => {
     const member = item.target_id ? members.find((candidate) => candidate.id === item.target_id) : undefined;
@@ -314,7 +265,6 @@ export function DeviceNotifications({ members, editorName, onOpenMember }: Props
         </div>
       </header>
       <div className="overflow-y-auto">
-        {readSyncError && <p role="alert" className="border-b border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-800">{readSyncError}</p>}
         {!unreadCount ? <p className="p-5 text-center text-sm text-stone-500">Không còn thông báo chưa xem.</p> : unreadItems.map((item) =>
           <article key={item.id} className={item.kind === 'announcement' ? 'border-b border-amber-200 bg-amber-50 p-3' : 'border-b border-stone-100 bg-white p-3'}>
             <div className="flex items-start gap-2">
