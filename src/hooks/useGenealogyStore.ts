@@ -1872,6 +1872,10 @@ export function useGenealogyStore() {
       }
       const adminFacebookUrl = printText?.admin_facebook_url?.trim() ?? '';
       const adminZaloPhone = printText?.zalo_phone?.replace(/[^0-9+]/g, '') ?? '';
+      const adminKey = editorName.trim().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      if (isSupabaseConfigured && supabase && (printText?.admin_facebook_url !== undefined || printText?.zalo_phone !== undefined) && !adminKey) {
+        throw new Error('Vui lòng nhập tên trong mục Người sửa trước khi lưu liên hệ Admin.');
+      }
       if (adminZaloPhone && !/^\+?\d{9,15}$/.test(adminZaloPhone)) throw new Error('Số điện thoại Zalo chưa đúng định dạng (9–15 chữ số).');
       if (adminFacebookUrl) {
         let parsed: URL;
@@ -1891,8 +1895,6 @@ export function useGenealogyStore() {
         updated_at: new Date().toISOString(),
       });
       if (isSupabaseConfigured && supabase && (printText?.admin_facebook_url !== undefined || printText?.zalo_phone !== undefined)) {
-        const adminKey = editorName.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-        if (!adminKey) throw new Error('Vui lòng nhập tên trong mục Người sửa trước khi lưu liên hệ Admin.');
         const { error } = await supabase.from('admin_contact_settings').upsert({ id: 'admin-contact:' + adminKey, facebook_url: adminFacebookUrl, zalo_phone: adminZaloPhone, updated_at: new Date().toISOString() }, { onConflict: 'id' });
         if (error) throw new Error(`Không lưu được liên hệ Admin: ${error.message}`);
       }
