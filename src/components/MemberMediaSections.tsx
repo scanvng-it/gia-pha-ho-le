@@ -444,7 +444,7 @@ function StorySection({
               {STORY_RECORDING_ENABLED && story.audio_url && <audio controls preload="none" src={story.audio_url} className="mt-2 w-full" />}
             </div>
             <div className="mt-2 flex flex-wrap gap-2">
-              {STORY_RECORDING_ENABLED && story.content && <button type="button" onClick={() => toggleStorySpeech(story)} className={`px-2.5 py-1 rounded-lg border text-xs font-bold flex items-center gap-1 cursor-pointer ${speakingStoryId === story.id ? 'border-amber-400 bg-amber-50 text-amber-900' : 'border-stone-300 bg-white text-stone-700'}`}>
+              {story.content && <button type="button" onClick={() => toggleStorySpeech(story)} className={`px-2.5 py-1 rounded-lg border text-xs font-bold flex items-center gap-1 cursor-pointer ${speakingStoryId === story.id ? 'border-amber-400 bg-amber-50 text-amber-900' : 'border-stone-300 bg-white text-stone-700'}`}>
                 {speakingStoryId === story.id ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
                 {speakingStoryId === story.id ? 'Tắt đọc' : 'Nghe lời kể'}
               </button>}
