@@ -111,7 +111,13 @@ export function AdminMonthlyLoginStats() {
             <div className="mt-2 flex items-center justify-between gap-2 text-xs text-stone-700"><strong>Lượt mở ứng dụng</strong><strong>{row.opens} lượt</strong></div>
             <div className="mt-2 space-y-1.5 text-xs text-stone-600">
               {[...row.devices.entries()].sort((a, b) => b[1].localeCompare(a[1])).map(([model, lastSeen]) => {
-                const label = model.includes('·') ? model : /Windows|Máy tính|Máy Mac/i.test(model) ? 'Máy tính · ' + (/Windows/i.test(model) ? 'Windows' : 'macOS') + ' · Trình duyệt cũ' : 'Điện thoại · ' + (/Android/i.test(model) ? 'Android' : /iPad/i.test(model) ? 'iOS' : 'iOS') + ' · Trình duyệt cũ';
+                const legacyLabel = /Windows/i.test(model) ? 'Máy tính · Windows · Trình duyệt cũ' :
+                  /Macintosh|Mac OS|Máy Mac/i.test(model) ? 'Máy tính · macOS · Trình duyệt cũ' :
+                  /Android/i.test(model) ? 'Điện thoại · Android · Trình duyệt cũ' :
+                  /iPad/i.test(model) ? 'Máy tính bảng · iOS · Trình duyệt cũ' :
+                  /iPhone|iPod/i.test(model) ? 'Điện thoại · iOS · Trình duyệt cũ' :
+                  'Thiết bị cũ · Chưa xác định hệ điều hành · Trình duyệt cũ';
+                const label = model.includes('·') ? model : legacyLabel;
                 const Icon = label.startsWith('Máy tính bảng') ? Tablet : label.startsWith('Máy tính') ? Laptop : Smartphone;
                 return (
                 <div key={model} className="flex min-w-0 items-start gap-2 rounded-lg bg-stone-50 px-2.5 py-2">
