@@ -2364,8 +2364,7 @@ export function useGenealogyStore() {
               ? (membersRef.current.find((m) => m.id === String(req.changes._related_member_id.new))?.ho_ten ?? String(req.changes._related_member_id.new))
               : updatedMember.ho_ten,
             sender_name: req.by,
-            note: [req.note?.trim(), `Admin xử lý: ${editorName.trim() || 'Admin'}`].filter(Boolean).join('
-'),
+            note: [req.note?.trim(), `Admin xử lý: ${editorName.trim() || 'Admin'}`].filter(Boolean).join('\n'),
           });
           if (notice.error) console.error('Không tạo được thông báo duyệt đề xuất:', notice.error);
         }
@@ -2500,8 +2499,7 @@ export function useGenealogyStore() {
               ? (membersRef.current.find((m) => m.id === String(req.changes._related_member_id.new))?.ho_ten ?? String(req.changes._related_member_id.new))
               : (members.find((m) => m.id === req.target_id)?.ho_ten ?? req.target_id),
             sender_name: req.by,
-            note: [req.note?.trim(), `Admin xử lý: ${editorName.trim() || 'Admin'}`].filter(Boolean).join('
-'),
+            note: [req.note?.trim(), `Admin xử lý: ${editorName.trim() || 'Admin'}`].filter(Boolean).join('\n'),
           });
           if (notice.error) console.error('Không tạo được thông báo từ chối đề xuất:', notice.error);
         }
@@ -3486,8 +3484,7 @@ export function useGenealogyStore() {
           request_id: `PHOTO_DELETE_${item.id}_APPROVED`, target_id: item.member_id,
           status: 'APPROVED', notification_type: 'PHOTO_DELETE',
           target_name: membersRef.current.find((m) => m.id === item.member_id)?.ho_ten ?? item.member_id,
-          sender_name: item.xoa_de_xuat_boi || 'Thành viên', note: `Admin đã duyệt xóa ảnh.
-Admin xử lý: ${editorName.trim() || 'Admin'}`,
+          sender_name: item.xoa_de_xuat_boi || 'Thành viên', note: `Admin đã duyệt xóa ảnh.\nAdmin xử lý: ${editorName.trim() || 'Admin'}`,
         });
         if (notice.error) console.error('Không tạo được thông báo duyệt xóa ảnh:', notice.error);
       }
@@ -3514,8 +3511,7 @@ Admin xử lý: ${editorName.trim() || 'Admin'}`,
           request_id: `PHOTO_DELETE_${item.id}_KEPT`, target_id: item.member_id,
           status: 'REJECTED', notification_type: 'PHOTO_DELETE',
           target_name: membersRef.current.find((m) => m.id === item.member_id)?.ho_ten ?? item.member_id,
-          sender_name: item.xoa_de_xuat_boi || 'Thành viên', note: `Admin quyết định giữ lại ảnh, không duyệt xóa.
-Admin xử lý: ${editorName.trim() || 'Admin'}`,
+          sender_name: item.xoa_de_xuat_boi || 'Thành viên', note: `Admin quyết định giữ lại ảnh, không duyệt xóa.\nAdmin xử lý: ${editorName.trim() || 'Admin'}`,
         });
         if (notice.error) console.error('Không tạo được thông báo giữ ảnh:', notice.error);
       }
