@@ -2437,3 +2437,44 @@ grant execute on function public.set_member_avatar(text,text,text) to authentica
 --    and column_name in ('xoa_de_xuat_boi','xoa_de_xuat_luc');
 -- select proname from pg_proc
 --  where proname in ('de_xuat_xoa_anh','thay_anh_mo','set_member_avatar');
+
+
+
+-- Thống kê số lần đăng nhập thành công của tài khoản Thành viên.
+create table if not exists public.member_login_events (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  member_name text not null default '',
+  role text not null default 'member' check (role = 'member'),
+  device_model text not null default 'Thiết bị không xác định',
+  created_at timestamptz not null default now()
+);
+
+create index if not exists member_login_events_created_at_idx
+  on public.member_login_events (created_at desc);
+create index if not exists member_login_events_member_created_at_idx
+  on public.member_login_events (member_name, created_at desc);
+
+alter table public.member_login_events enable row level security;
+revoke all on public.member_login_events from anon;
+grant select, insert on public.member_login_events to authenticated;
+grant usage, select on sequence public.member_login_events_id_seq to authenticated;
+
+drop policy if exists member_login_events_insert_self on public.member_login_events;
+create policy member_login_events_insert_self
+  on public.member_login_events
+  for insert to authenticated
+  with check (
+    user_id = (select auth.uid())
+    and current_role_name() = 'member'
+    and role = 'member'
+  );
+
+drop policy if exists member_login_events_read_admin on public.member_login_events;
+create policy member_login_events_read_admin
+  on public.member_login_events
+  for select to authenticated
+  using (current_role_name() = 'admin');
+
+comment on table public.member_login_events is
+  'Lưu thời điểm đăng nhập thành công, tên hiển thị do thành viên khai báo và model thiết bị trình duyệt cung cấp. Chỉ Admin được xem.';

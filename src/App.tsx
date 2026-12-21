@@ -44,6 +44,7 @@ import { PrintModal } from './components/PrintModal';
 import { ProposalModal } from './components/ProposalModal';
 import { DeviceNotifications } from './components/DeviceNotifications';
 import { FamilyGroupChat } from './components/FamilyGroupChat';
+import { AdminMonthlyLoginStats } from './components/AdminMonthlyLoginStats';
 import { MemberPendingProposals } from './components/MemberPendingProposals';
 import { AdminProposalNotifications } from './components/AdminProposalNotifications';
 import { StoryProposalAdminQueue } from './components/StoryProposalAdminQueue';
@@ -1658,6 +1659,7 @@ export function App() {
 
       {store.role === 'member' && <DeviceNotifications members={store.members} editorName={store.editorName} onOpenMember={(member) => jumpAndFocusMember(member, true)} />}
       {(store.role === 'admin' || store.role === 'member') && <FamilyGroupChat role={store.role} editorName={store.editorName} onEditorNameChange={store.setEditorName} />}
+      {store.role === 'admin' && <AdminMonthlyLoginStats />}
 
 
       {/* Toast Notification */}
