@@ -3312,7 +3312,7 @@ export function useGenealogyStore() {
           request_id: `PHOTO_DELETE_${item.id}_APPROVED`, target_id: item.member_id,
           status: 'APPROVED', notification_type: 'PHOTO_DELETE',
           target_name: membersRef.current.find((m) => m.id === item.member_id)?.ho_ten ?? item.member_id,
-          sender_name: item.xoa_de_xuat_boi || 'Thành viên', note: 'Admin đã duyệt xóa ảnh.',
+          sender_name: item.xoa_de_xuat_boi || 'Thành viên', note: `Admin đã duyệt xóa ảnh.\nAdmin xử lý: ${editorName.trim() || 'Admin'}`,
         });
         if (notice.error) console.error('Không tạo được thông báo duyệt xóa ảnh:', notice.error);
       }
@@ -3339,7 +3339,7 @@ export function useGenealogyStore() {
           request_id: `PHOTO_DELETE_${item.id}_KEPT`, target_id: item.member_id,
           status: 'REJECTED', notification_type: 'PHOTO_DELETE',
           target_name: membersRef.current.find((m) => m.id === item.member_id)?.ho_ten ?? item.member_id,
-          sender_name: item.xoa_de_xuat_boi || 'Thành viên', note: 'Admin quyết định giữ lại ảnh, không duyệt xóa.',
+          sender_name: item.xoa_de_xuat_boi || 'Thành viên', note: `Admin quyết định giữ lại ảnh, không duyệt xóa.\nAdmin xử lý: ${editorName.trim() || 'Admin'}`,
         });
         if (notice.error) console.error('Không tạo được thông báo giữ ảnh:', notice.error);
       }
