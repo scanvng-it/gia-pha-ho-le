@@ -68,7 +68,7 @@ export function FamilyGroupChat({ role, editorName, members }: Props) {
           </div>
           <input value={memberSearch} onChange={(event) => setMemberSearch(event.target.value)} placeholder="Tìm tên thành viên..." className="mt-2 w-full rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-sm"/>
           <div className="mt-2 max-h-44 overflow-y-auto rounded-lg border border-stone-100">
-            {visibleMembers.length ? visibleMembers.map((member, index) => (
+            {visibleMembers.length ? visibleMembers.map((member) => (
               <div key={member.id} className="flex items-center justify-between gap-2 border-b border-stone-100 px-3 py-2 text-sm last:border-b-0">
                 <span className="min-w-0 truncate text-stone-800">{member.ho_ten}</span>
                 <span className="shrink-0 text-xs text-stone-400">Đời {member.doi}</span>
