@@ -2,6 +2,9 @@ import { useMemo, useState } from 'react';
 import { BookOpen, Check, Eye, X } from 'lucide-react';
 import type { Member, MemberStory, MemberStoryProposal } from '../types/genealogy';
 
+// Tắt giao diện ghi/phát tệp âm thanh; nút đọc lời kể bằng giọng máy vẫn hoạt động.
+const STORY_RECORDING_ENABLED = false;
+
 type ProposalTab = 'add' | 'update' | 'delete';
 
 type DiffPart = { text: string; kind: 'same' | 'added' | 'removed' };
