@@ -250,7 +250,7 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
                         {safeAdminContactLink(adminFacebookUrl, ['facebook.com','www.facebook.com','m.me','messenger.com','fb.com','fb.me'])
                           ? <a href={safeAdminContactLink(adminFacebookUrl, ['facebook.com','www.facebook.com','m.me','messenger.com','fb.com','fb.me'])} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-[11px] font-bold text-blue-800"><Facebook size={14}/> Mở Facebook / Messenger</a>
                           : <p className="w-full text-[11px] text-stone-500">Admin chưa cập nhật Facebook / Messenger.</p>}
-                        {/^[+]?[0-9]{9,15}$/.test(adminZaloPhone.replace(/[\\s().-]/g, ''))
+                        {/^[+]?[0-9]{9,15}$/.test(adminZaloPhone.replace(/[\s().-]/g, ''))
                           ? <a href={`https://zalo.me/${adminZaloPhone.replace(/[^0-9]/g, '')}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-[11px] font-bold text-sky-800">Zalo · {adminZaloPhone}</a>
                           : <p className="w-full text-[11px] text-stone-500">Admin chưa cập nhật số điện thoại Zalo.</p>}
                       </div>
