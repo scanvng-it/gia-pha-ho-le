@@ -151,7 +151,7 @@ export const LunarCalendarModal: React.FC<LunarCalendarModalProps> = ({
                       }}
                       className="px-4 py-2.5 hover:bg-amber-50/50 flex items-center justify-between gap-3 cursor-pointer transition"
                     >
-                      <div className="flex items-center gap-3 min-w-0">
+                      <div className="flex items-center gap-3 min-w-0 flex-1">
                         <div className="w-14 h-11 rounded-lg bg-red-800 text-amber-100 flex flex-col items-center justify-center shrink-0 shadow-2xs">
                           <span className="text-xs font-bold leading-none">
                             {String(item.day).padStart(2, '0')}/{String(item.month).padStart(2, '0')}
@@ -159,10 +159,10 @@ export const LunarCalendarModal: React.FC<LunarCalendarModalProps> = ({
                           <span className="text-[9px] opacity-80 mt-0.5">Âm lịch</span>
                         </div>
                         <div className="min-w-0">
-                          <div className="font-bold text-sm text-stone-900 truncate">
+                          <div className="font-bold text-sm text-stone-900 whitespace-normal break-words">
                             {item.member.ho_ten}
                           </div>
-                          <div className="text-xs text-stone-500 truncate">
+                          <div className="text-xs text-stone-500 whitespace-normal break-words">
                             Đời {item.member.doi}
                             {item.spouseOrFatherInfo ? `• ${item.spouseOrFatherInfo}` : ''}
                             {item.member.ngay_mat ? `• Mất: ${item.member.ngay_mat}` : ''}
