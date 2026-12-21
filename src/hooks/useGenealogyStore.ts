@@ -3493,20 +3493,11 @@ export function useGenealogyStore() {
 
   useEffect(() => {
     if (!supabase || !storiesAvailable || (role !== 'admin' && role !== 'member')) return;
-
-    // Fetch immediately when the story feature becomes ready for the signed-in
-    // user. Previously this effect waited for the first 6-second interval,
-    // adding avoidable delay before the Admin's pending-proposal reminder.
+    // Tải một lần khi đăng nhập; thay đổi tiếp theo được nhận qua Supabase Realtime
+    // đã đăng ký trong loadInitial. Không quét lại 1.000 đề xuất mỗi phút.
     if (document.visibilityState === 'visible') {
       void refreshStoryProposals().catch((e) => console.error(e));
     }
-
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === 'visible') {
-        void refreshStoryProposals().catch((e) => console.error(e));
-      }
-    }, 60000);
-    return () => window.clearInterval(timer);
   }, [role, storiesAvailable, refreshStoryProposals]);
 
   const saveStory = useCallback(
