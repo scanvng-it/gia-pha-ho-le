@@ -116,14 +116,21 @@ async function recordMemberAppOpen(memberName: string): Promise<void> {
     const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
     let deviceModel = 'Thiết bị không xác định';
     if (/Android/i.test(ua)) {
-      const model = ua.match(/Android[^;)]*;\\s*([^;)]+?)(?:\\s+Build\\/|\\))/i)?.[1]?.trim();
-      deviceModel = model && !/wv|mobile|browser/i.test(model)
-        ? (/SM-|SAMSUNG/i.test(model) ? `Samsung ${model.replace(/^SAMSUNG\\s*/i, '')}` : model)
-        : 'Điện thoại Android (không rõ model)';
-    } else if (/iPhone/i.test(ua)) deviceModel = 'iPhone (không rõ model)';
-    else if (/iPad/i.test(ua)) deviceModel = 'iPad';
-    else if (/Windows/i.test(ua)) deviceModel = 'Máy tính Windows';
-    else if (/Macintosh|Mac OS/i.test(ua)) deviceModel = 'Máy Mac';
+      const model = ua.match(/Android[^;)]*;\s*([^;)]+?)(?:\s+Build\/|\))/i)?.[1]?.trim();
+      if (model && !/wv|mobile|browser/i.test(model)) {
+        deviceModel = /SM-|SAMSUNG/i.test(model) ? `Samsung ${model.replace(/^SAMSUNG\s*/i, '')}` : model;
+      } else {
+        deviceModel = 'Điện thoại Android (không rõ model)';
+      }
+    } else if (/iPhone/i.test(ua)) {
+      deviceModel = 'iPhone (trình duyệt không cung cấp model cụ thể)';
+    } else if (/iPad/i.test(ua)) {
+      deviceModel = 'iPad';
+    } else if (/Windows/i.test(ua)) {
+      deviceModel = 'Máy tính Windows';
+    } else if (/Macintosh|Mac OS/i.test(ua)) {
+      deviceModel = 'Máy Mac';
+    }
     const { error } = await supabase.from('member_app_open_events').insert({
       user_id: user.id,
       member_name: memberName.trim().slice(0, 100) || 'Thành viên chưa khai báo tên',
