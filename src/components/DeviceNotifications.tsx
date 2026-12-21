@@ -357,34 +357,49 @@ export function DeviceNotifications({ members, editorName, onOpenMember }: Props
       type="button"
       aria-label="Kéo để di chuyển chuông thông báo, chạm để mở"
       onPointerDown={(event) => {
+        event.preventDefault();
         const rect = event.currentTarget.getBoundingClientRect();
-        dragRef.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, left: rect.left, top: rect.top - (modalVisible ? 76 : 0), moved: false };
+        dragRef.current = {
+          pointerId: event.pointerId,
+          startX: event.clientX,
+          startY: event.clientY,
+          left: rect.left,
+          top: rect.top,
+          moved: false,
+        };
         event.currentTarget.setPointerCapture(event.pointerId);
       }}
       onPointerMove={(event) => {
         const drag = dragRef.current;
         if (!drag || drag.pointerId !== event.pointerId) return;
+        event.preventDefault();
         const dx = event.clientX - drag.startX;
         const dy = event.clientY - drag.startY;
-        if (!drag.moved && Math.hypot(dx, dy) < 6) return;
+        if (!drag.moved && Math.hypot(dx, dy) < 3) return;
         drag.moved = true;
         suppressClickRef.current = true;
-        const left = Math.max(8, Math.min(window.innerWidth - 56, drag.left + dx));
-        const top = Math.max(8, Math.min(window.innerHeight - 56 - (modalVisible ? 76 : 0), drag.top + dy));
+        // Tính theo tọa độ thực đang hiển thị, cho phép kéo hết toàn màn hình.
+        const left = Math.max(0, Math.min(window.innerWidth - 48, drag.left + dx));
+        const visibleTop = Math.max(0, Math.min(window.innerHeight - 48, drag.top + dy));
+        const top = visibleTop - (modalVisible ? 76 : 0);
         setBellPosition({ left, top });
       }}
       onPointerUp={(event) => {
         const drag = dragRef.current;
         if (!drag || drag.pointerId !== event.pointerId) return;
         if (drag.moved) {
-          const rect = event.currentTarget.getBoundingClientRect();
-          const next = { left: rect.left, top: rect.top - (modalVisible ? 76 : 0) };
+          const dx = event.clientX - drag.startX;
+          const dy = event.clientY - drag.startY;
+          const left = Math.max(0, Math.min(window.innerWidth - 48, drag.left + dx));
+          const visibleTop = Math.max(0, Math.min(window.innerHeight - 48, drag.top + dy));
+          const next = { left, top: visibleTop - (modalVisible ? 76 : 0) };
           setBellPosition(next);
           try { localStorage.setItem(bellPositionKey, JSON.stringify(next)); } catch { /* ignore */ }
         }
         dragRef.current = null;
       }}
       onPointerCancel={() => { dragRef.current = null; }}
+      onLostPointerCapture={() => { dragRef.current = null; }}
       onClick={() => {
         if (suppressClickRef.current) { suppressClickRef.current = false; return; }
         setOpen((value) => !value);
