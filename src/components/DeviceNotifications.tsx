@@ -234,8 +234,8 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
               {item.kind === 'announcement' ? <Megaphone className="mt-0.5 h-5 w-5 shrink-0 text-amber-700"/> : item.status === 'APPROVED' ? <Check className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700"/> : <X className="mt-0.5 h-5 w-5 shrink-0 text-rose-700"/>}
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-bold text-stone-900">
-                  {item.kind === 'announcement' ? <span className="mr-1 rounded bg-amber-300 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-950">THÔNG BÁO CHUNG</span> : <Heart className="mr-1 inline h-4 w-4 fill-rose-400 text-rose-500 align-[-3px]"/>}
-                  {titleFor(item)}
+                  {item.kind === 'announcement' ? <span className="block w-fit rounded bg-amber-300 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-950">THÔNG BÁO CHUNG</span> : <Heart className="mr-1 inline h-4 w-4 fill-rose-400 text-rose-500 align-[-3px]"/>}
+                  {item.kind === 'announcement' ? <span className="mt-1 block">{titleFor(item)}</span> : titleFor(item)}
                 </p>
                 {item.kind !== 'announcement' && <p className="mt-1 text-xs text-stone-700">Hồ sơ: <button type="button" onClick={() => void openMemberFromNotice(item)} className="font-bold text-red-900 underline">{item.target_name || 'Thành viên'}</button></p>}
                 <p className="mt-1 text-xs text-stone-600">{item.kind === 'announcement' ? 'Người gửi: Admin (' + (item.sender_name || 'Admin') + ')' : 'Người sửa: ' + (item.sender_name || 'Admin')}</p>
