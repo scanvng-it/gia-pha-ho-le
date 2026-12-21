@@ -3518,11 +3518,23 @@ export function useGenealogyStore() {
 
   useEffect(() => {
     if (!supabase || !storiesAvailable || (role !== 'admin' && role !== 'member')) return;
-    // Tải một lần khi đăng nhập; thay đổi tiếp theo được nhận qua Supabase Realtime
-    // đã đăng ký trong loadInitial. Không quét lại 1.000 đề xuất mỗi phút.
-    if (document.visibilityState === 'visible') {
-      void refreshStoryProposals().catch((e) => console.error(e));
-    }
+    // Realtime cập nhật tức thì; chu kỳ ngắn chỉ là dự phòng khi kết nối realtime
+    // bị ngắt/ngủ nền. Hàm refresh chống báo âm thanh lặp bằng knownIds.
+    const refresh = () => {
+      if (document.visibilityState === 'visible') {
+        void refreshStoryProposals().catch((e) => console.error(e));
+      }
+    };
+    refresh();
+    const timer = window.setInterval(refresh, role === 'admin' ? 5000 : 10000);
+    const onVisible = () => refresh();
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', onVisible);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', onVisible);
+    };
   }, [role, storiesAvailable, refreshStoryProposals]);
 
   const saveStory = useCallback(
