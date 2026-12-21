@@ -2614,7 +2614,7 @@ export function useGenealogyStore() {
 
   /** Lịch sử của một người, mới nhất trước. */
   const fetchMemberChanges = useCallback(
-    async (memberId: string, limit = 200): Promise<MemberChangesResult> => {
+    async (memberId: string, limit = 1000): Promise<MemberChangesResult> => {
       if (!isSupabaseConfigured || !supabase) return { available: false, rows: [] };
       let query = supabase
         .from('member_changes')
