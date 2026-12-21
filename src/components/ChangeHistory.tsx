@@ -605,7 +605,7 @@ function normalizePhotoAuditPath(value: unknown): string {
   return path;
 }
 
-/** Modal tổng "Lịch sử thay đổi" (Admin, mở từ header), lọc + tối đa 200 dòng mới nhất. */
+/** Modal tổng "Lịch sử thay đổi" (Admin, mở từ header), lọc + tối đa 50 dòng mới nhất. */
 export const ChangeHistoryModal: React.FC<ModalProps> = ({
   open,
   members,
