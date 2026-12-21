@@ -144,7 +144,8 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
     };
     void loadContact();
     void load();
-    const timer = window.setInterval(() => { if (document.visibilityState === 'visible') void load(); }, 60000);
+    // Đồng bộ dự phòng nhanh để thông báo không bị trễ lâu nếu Realtime/mạng di động chập chờn.
+    const timer = window.setInterval(() => { if (document.visibilityState === 'visible') void load(); }, 10000);
     const onFocus = () => void load();
     const onVisible = () => { if (document.visibilityState === 'visible') void load(); };
     window.addEventListener('focus', onFocus);
