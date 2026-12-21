@@ -2219,7 +2219,7 @@ export function useGenealogyStore() {
               ? (membersRef.current.find((m) => m.id === String(req.changes._related_member_id.new))?.ho_ten ?? String(req.changes._related_member_id.new))
               : updatedMember.ho_ten,
             sender_name: req.by,
-            note: req.note,
+            note: [req.note?.trim(), `Admin xử lý: ${editorName.trim() || 'Admin'}`].filter(Boolean).join('\n'),
           });
           if (notice.error) console.error('Không tạo được thông báo duyệt đề xuất:', notice.error);
         }
@@ -2354,7 +2354,7 @@ export function useGenealogyStore() {
               ? (membersRef.current.find((m) => m.id === String(req.changes._related_member_id.new))?.ho_ten ?? String(req.changes._related_member_id.new))
               : (members.find((m) => m.id === req.target_id)?.ho_ten ?? req.target_id),
             sender_name: req.by,
-            note: req.note,
+            note: [req.note?.trim(), `Admin xử lý: ${editorName.trim() || 'Admin'}`].filter(Boolean).join('\n'),
           });
           if (notice.error) console.error('Không tạo được thông báo từ chối đề xuất:', notice.error);
         }
