@@ -42,7 +42,8 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
   const [items, setItems] = useState<DeviceNotification[]>(() => readJson<DeviceNotification[]>(storageKey, []));
   const [adminFacebookUrl, setAdminFacebookUrl] = useState('');
   const [open, setOpen] = useState(false);
-  const [initialLoaded, setInitialLoaded] = useState(false);
+  const hasLoaded = useRef(false);
+  const itemsRef = useRef<DeviceNotification[]>(items);
   const approvalCursor = useRef<string>(readJson<string>(storageKey + ':approval_cursor', ''));
   const announcementCursor = useRef<string>(readJson<string>(storageKey + ':announcement_cursor', ''));
   const seenIds = useRef<Set<string>>(new Set(items.map((item) => item.id)));
@@ -50,6 +51,7 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
   const loading = useRef(false);
 
   const persist = useCallback((next: DeviceNotification[]) => {
+    itemsRef.current = next;
     setItems(next);
     try { localStorage.setItem(storageKey, JSON.stringify(next.slice(-100))); } catch { /* storage may be unavailable */ }
   }, []);
@@ -74,7 +76,7 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
         announcementCursor.current ? announcementQuery.gt('created_at', announcementCursor.current) : announcementQuery.order('created_at', { ascending: false }).limit(20),
       ]);
 
-      let next = [...items];
+      let next = [...itemsRef.current];
       let incoming: DeviceNotification[] = [];
       if (!approvalResult.error && approvalResult.data?.length) {
         const rows = approvalResult.data as DeviceNotification[];
@@ -105,13 +107,13 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
       }
 
       const fresh = incoming.filter((item) => !seenIds.current.has(item.id));
-      if (initialLoaded && fresh.length) playNotificationChime();
+      if (hasLoaded.current && fresh.length) playNotificationChime();
       for (const item of incoming) seenIds.current.add(item.id);
       const byId = new Map(next.map((item) => [item.id, item]));
       for (const item of incoming) byId.set(item.id, item);
       next = [...byId.values()].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 100);
-      if (incoming.length || !initialLoaded) persist(next);
-      setInitialLoaded(true);
+      if (incoming.length || !hasLoaded.current) persist(next);
+      hasLoaded.current = true;
 
       if (!approvalResult.error && !approvalCursor.current && approvalResult.data?.length) {
         const latest = (approvalResult.data as DeviceNotification[]).reduce((max, row) => row.created_at > max ? row.created_at : max, '');
@@ -126,7 +128,7 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
     } finally {
       loading.current = false;
     }
-  }, [initialLoaded, items, persist]);
+  }, [persist]);
 
   useEffect(() => {
     if (!supabase) return;
