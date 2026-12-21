@@ -433,6 +433,11 @@ export const ProposalModal: React.FC<ProposalModalProps> = ({
       setErrorMsg('Vui lòng nhập Ghi chú (Note) mô tả nội dung/nguồn thông tin.');
       return;
     }
+    const facebookDraft = String(draft.lien_he_facebook ?? '').trim();
+    if (facebookDraft && !safeFacebookLink(facebookDraft)) {
+      setErrorMsg('Liên kết Facebook/Messenger chưa đúng. Hãy nhập đường dẫn HTTPS hợp lệ trước khi gửi.');
+      return;
+    }
     if ((mode === 'add_child' || mode === 'add_spouse') && !String(draft.ho_ten ?? '').trim()) {
       setErrorMsg('Vui lòng nhập Họ và tên thành viên mới.');
       return;
