@@ -568,7 +568,7 @@ export function App() {
   }
 
   return (
-    <div className="h-dvh w-screen flex flex-col overflow-hidden bg-[#fdf8ef] text-stone-900">
+    <div className="h-dvh w-screen box-border flex flex-col overflow-hidden bg-[#fdf8ef] pt-[env(safe-area-inset-top)] text-stone-900">
       {/* Top Heritage Header */}
       <header
         className={`sticky top-0 bg-gradient-to-r from-red-950 via-red-900 to-red-950 text-amber-50 border-b-2 border-amber-500/60 px-3 sm:px-5 shadow-md shrink-0 z-30 ${
