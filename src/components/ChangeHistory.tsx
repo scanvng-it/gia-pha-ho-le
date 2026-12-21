@@ -935,7 +935,7 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
                   <p className="text-stone-600">Người đề xuất: <strong>{request.by || proposer}</strong> • Admin xử lý: <strong>{reviewer}</strong></p>
                   <RequestFieldSummary request={request} members={members} />
                   {related && <p className="text-stone-600">Hồ sơ liên quan: <strong>{related.ho_ten}</strong></p>}
-                  {request.note?.trim() && <p className="text-stone-600">Ghi chú: {request.note}</p>
+                  {request.note?.trim() && <p className="text-stone-600">Ghi chú: {request.note}</p>}
                   {onOpenMember && related && <button type="button" onClick={() => onOpenMember(related)} className="text-sky-800 font-bold underline">Mở hồ sơ</button>}
                   {entry.timestamp > 0 && <p className="text-stone-500">{new Date(entry.timestamp).toLocaleString('vi-VN')}</p>}
                 </article>;
