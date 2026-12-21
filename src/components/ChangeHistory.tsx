@@ -826,6 +826,20 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
                 timestamp: Number(request.ts || 0) < 1_000_000_000_000 ? Number(request.ts || 0) * 1000 : Number(request.ts || 0),
                 request,
               })),
+              // Đề xuất thêm con/vợ đã bị từ chối vẫn phải còn trong lịch sử,
+              // dù không phát sinh member_changes vì dữ liệu thành viên không đổi.
+              ...pendingRequests.filter((request) =>
+                request.type === 'THEM_NGUOI' && request.status === 'REJECTED' &&
+                (request.changes?._action?.new === 'CREATE_MEMBER' ||
+                  ['con_trai', 'con_gai', 'vo_dau'].includes(String(request.changes?.vai_tro?.new ?? '')))
+              ).map((request) => ({
+                kind: 'rejected-add-request' as const,
+                id: request.req_id,
+                timestamp: request.reviewed_at
+                  ? new Date(request.reviewed_at).getTime()
+                  : (Number(request.ts || 0) < 1_000_000_000_000 ? Number(request.ts || 0) * 1000 : Number(request.ts || 0)),
+                request,
+              })),
               ...pendingPhotoRequests.map((item) => ({
                 kind: 'photo' as const, id: item.id,
                 timestamp: new Date(item.xoa_de_xuat_luc || item.created_at).getTime() || 0,
@@ -879,6 +893,27 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
                   memberLabel={directMember ? 'Người có thay đổi:' : 'Hồ sơ liên quan:'}
                   onMemberClick={directMember && onOpenMember ? () => onOpenMember(directMember) : relatedMember && onOpenMember ? () => onOpenMember(relatedMember) : undefined}
                 />;
+              }
+              if (entry.kind === 'rejected-add-request') {
+                const request = entry.request;
+                const addedName = String(request.changes?.ho_ten?.new ?? 'Chưa rõ tên');
+                const role = String(request.changes?.vai_tro?.new ?? '');
+                const relationLabel = role === 'vo_dau' ? 'vợ' : 'con';
+                const relatedId = String(request.changes?._related_member_id?.new ?? request.changes?.id_bo?.new ?? request.changes?.id_me?.new ?? '');
+                const related = members.find((m) => m.id === relatedId);
+                const proposer = String(request.changes?._changed_by?.new ?? request.by ?? 'Chưa rõ');
+                const reviewer = request.reviewed_by || 'Chưa rõ';
+                return <article key={'rejected-add-' + request.req_id} className="rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <strong className="text-stone-900">Người sửa {proposer} đề xuất thêm {relationLabel} là {addedName}{related ? ' cho ' + related.ho_ten : ''} — Admin ({reviewer}) đã từ chối.</strong>
+                    <span className="rounded bg-rose-100 px-1.5 py-0.5 font-bold text-rose-900">ĐÃ TỪ CHỐI</span>
+                  </div>
+                  <p className="text-stone-600">Người đề xuất: <strong>{request.by || proposer}</strong> • Admin xử lý: <strong>{reviewer}</strong></p>
+                  {related && <p className="text-stone-600">Hồ sơ liên quan: <strong>{related.ho_ten}</strong></p>}
+                  {request.note?.trim() && <p className="text-stone-600">Ghi chú: {request.note}</p>}
+                  {onOpenMember && related && <button type="button" onClick={() => onOpenMember(related)} className="text-sky-800 font-bold underline">Mở hồ sơ</button>}
+                  {entry.timestamp > 0 && <p className="text-stone-500">{new Date(entry.timestamp).toLocaleString('vi-VN')}</p>}
+                </article>;
               }
               if (entry.kind === 'photo') {
                 const item = entry.item;
