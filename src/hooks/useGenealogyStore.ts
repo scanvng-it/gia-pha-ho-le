@@ -602,7 +602,10 @@ export function useGenealogyStore() {
         }
 
         if (!reqsRes.error && reqsRes.data) {
-          setRequests((reqsRes.data as PendingRequest[]).map(normalizePendingRequest));
+          const incomingRequests = (reqsRes.data as PendingRequest[]).map(normalizePendingRequest);
+          // Kết quả tải ban đầu có thể cũ hơn sự kiện Realtime vừa nhận.
+          // Gộp với state hiện tại để APPROVED/REJECTED/CANCELLED luôn thắng PENDING cũ.
+          setRequests((current) => mergePendingRequestSnapshots(current, incomingRequests));
         }
 
         if (!settingsRes.error && settingsRes.data) {
