@@ -3656,7 +3656,7 @@ export function useGenealogyStore() {
       }
       const sb = supabase;
       const existing = params.id ? stories.find((s) => s.id === params.id) : undefined;
-      let audioUrl = existing?.audio_url ?? '';
+      let audioUrl = existing?.audio_url ? (storagePathFromUrl(existing.audio_url) ?? existing.audio_url) : '';
       if (params.audioBlob) {
         audioUrl = await uploadMediaFile(params.memberId, 'audio', params.audioBlob);
       } else if (params.removeAudio) {
