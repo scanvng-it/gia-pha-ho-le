@@ -71,7 +71,7 @@ export function AdminMonthlyLoginStats({ editorName }: { editorName: string }) {
     for (const event of openEvents) {
       const name = event.member_name?.trim() || 'Chưa nhập tên người sửa';
       const key = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-      const row = grouped.get(key) ?? { name, count: 0, opens: 0, devices: new Map<string, string>(), latest: event.created_at };
+      const row = grouped.get(key) ?? { userId: '', name, count: 0, opens: 0, devices: new Map<string, string>(), latest: event.created_at };
       row.opens += 1;
       addDevice(row, event);
       if (event.created_at > row.latest) row.latest = event.created_at;
@@ -123,7 +123,7 @@ export function AdminMonthlyLoginStats({ editorName }: { editorName: string }) {
         {!loading && !error && rows.map((row) => (
           <div key={row.userId} className="mb-2 rounded-xl border border-stone-200 bg-white p-3">
             <div className="flex min-w-0 flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex w-full min-w-0 items-center justify-between gap-2"><span className="min-w-0 break-words text-sm font-bold leading-relaxed text-stone-900">Tên người sửa: {row.name}</span><button type="button" onClick={() => void requestRename(row)} className="shrink-0 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-2 text-[11px] font-extrabold text-amber-900 hover:bg-amber-100">Yêu cầu khai báo lại</button></div>
+              <div className="flex w-full min-w-0 items-center justify-between gap-2"><span className="min-w-0 break-words text-sm font-bold leading-relaxed text-stone-900">Tên người sửa: {row.name}</span><button type="button" onClick={() => void requestRename(row)} disabled={!row.userId} title={!row.userId ? "Không xác định được tài khoản đăng nhập" : "Yêu cầu thành viên khai báo lại họ tên"} className="shrink-0 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-2 text-[11px] font-extrabold text-amber-900 hover:bg-amber-100">Yêu cầu khai báo lại</button></div>
               <span className="shrink-0 rounded-lg bg-emerald-100 px-2 py-1 text-xs font-extrabold text-emerald-800">{row.count} lượt đăng nhập</span>
             </div>
             <div className="mt-2 flex items-center justify-between gap-2 text-xs text-stone-700"><strong>Lượt mở ứng dụng</strong><strong>{row.opens} lượt</strong></div>
