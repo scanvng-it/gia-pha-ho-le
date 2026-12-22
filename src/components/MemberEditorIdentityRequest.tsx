@@ -28,18 +28,22 @@ export function MemberEditorIdentityRequest({ currentEditorId, editorName, showT
     if (!supabase || (!currentEditorId && !watchOnly)) return;
     const userId = authUserId.current;
     if (!userId) return;
+    // Chỉ xử lý các yêu cầu được gửi từ chính trình duyệt/thiết bị này.
+    // Không truy vấn "yêu cầu mới nhất theo auth_user_id": nhiều thành viên/thiết bị
+    // có thể dùng chung tài khoản đăng nhập, khiến thiết bị không gửi yêu cầu bị đổi tên.
     let pendingRequestIds: string[] = [];
-    if (watchOnly) {
-      try {
-        const raw = localStorage.getItem('gia_pha_member_identity_pending_requests_v1');
-        const parsed = raw ? JSON.parse(raw) : [];
-        if (Array.isArray(parsed)) pendingRequestIds = parsed.filter((id): id is string => typeof id === 'string');
-      } catch { /* ignore unavailable browser storage */ }
-    }
-    const requestQuery = supabase.from('member_editor_identity_change_requests')
+    try {
+      const raw = localStorage.getItem('gia_pha_member_identity_pending_requests_v1');
+      const parsed = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(parsed)) pendingRequestIds = parsed.filter((id): id is string => typeof id === 'string');
+    } catch { /* ignore unavailable browser storage */ }
+    if (!pendingRequestIds.length) return;
+
+    const { data: requestRows } = await supabase
+      .from('member_editor_identity_change_requests')
       .select('id,status,requested_editor_id')
-      .eq('auth_user_id', userId);
-    const { data: requestRows } = await requestQuery
+      .eq('auth_user_id', userId)
+      .in('id', pendingRequestIds)
       .order('requested_at', { ascending: false })
       .limit(1);
 
