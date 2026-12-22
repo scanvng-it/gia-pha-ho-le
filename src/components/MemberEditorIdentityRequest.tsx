@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import { saveEditorName } from '../utils/changeLog';
 
 type Identity = { id: string; editor_name: string };
 export function MemberEditorIdentityRequest({ currentEditorId, editorName }: { currentEditorId: string; editorName: string }) {
@@ -25,8 +26,16 @@ export function MemberEditorIdentityRequest({ currentEditorId, editorName }: { c
       if (latest?.status === 'PENDING') { setPending(true); setMessage('Yêu cầu đổi người sửa đang chờ Admin duyệt.'); }
       if (latest?.status === 'APPROVED' && latest.requested_editor_id) {
         let handled = false;
-        try { handled = localStorage.getItem('gia_pha_editor_switch_handled_v1') === latest.id; localStorage.setItem('gia_pha_editor_identity_id_v1', latest.requested_editor_id); localStorage.setItem('gia_pha_editor_switch_handled_v1', latest.id); } catch {}
-        if (!handled) { setMessage('Admin đã duyệt. Đang chuyển sang danh tính mới…'); window.location.reload(); }
+        try { handled = localStorage.getItem('gia_pha_editor_switch_handled_v1') === latest.id; } catch {}
+        if (!handled) {
+          const { data: targetIdentity } = await supabase!.from('member_editor_identities').select('editor_name').eq('id', latest.requested_editor_id).eq('auth_user_id', auth.user.id).single();
+          if (targetIdentity?.editor_name) {
+            try { localStorage.setItem('gia_pha_editor_identity_id_v1', latest.requested_editor_id); localStorage.setItem('gia_pha_editor_switch_handled_v1', latest.id); } catch {}
+            saveEditorName(targetIdentity.editor_name);
+            setMessage('Admin đã duyệt. Đang chuyển sang danh tính mới…');
+            window.location.reload();
+          }
+        }
       }
       if (latest?.status === 'REJECTED') setMessage('Admin đã từ chối yêu cầu đổi người sửa.');
     };
