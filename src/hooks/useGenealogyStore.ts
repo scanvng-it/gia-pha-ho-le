@@ -558,6 +558,8 @@ export function useGenealogyStore() {
     const loadPendingNameRequest = async () => {
       const { data: auth } = await sb.auth.getUser();
       if (!auth.user || !active) return;
+      const cloudName = typeof auth.user.user_metadata?.editor_name === 'string' ? auth.user.user_metadata.editor_name.trim() : '';
+      if (cloudName && active) { setEditorNameState(cloudName); saveEditorName(cloudName); }
       const { data, error } = await sb
         .from('member_real_name_change_requests')
         .select('id')
@@ -595,7 +597,13 @@ export function useGenealogyStore() {
 
   const completeEditorNameChangeRequest = useCallback(async (name: string) => {
     const fullName = name.trim().replace(/\\s+/g, ' ');
-    if (!pendingEditorNameRequestId || !supabase) {
+    if (!supabase) {
+      setEditorName(fullName);
+      return;
+    }
+    const { error: profileError } = await supabase.auth.updateUser({ data: { editor_name: fullName } });
+    if (profileError) throw new Error('Không đồng bộ được họ tên với tài khoản. Vui lòng thử lại.');
+    if (!pendingEditorNameRequestId) {
       setEditorName(fullName);
       return;
     }
