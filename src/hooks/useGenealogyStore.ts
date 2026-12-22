@@ -534,18 +534,56 @@ export function useGenealogyStore() {
   // Nhật ký sửa: "Tên người sửa" (changed_by), lưu localStorage theo thiết bị.
   const pendingMemberLoginRef = useRef(false);
   const [editorName, setEditorNameState] = useState<string>(() => loadEditorName());
+  const [editorIdentityId, setEditorIdentityId] = useState<string>(() => { try { return localStorage.getItem('gia_pha_editor_identity_id_v1') || ''; } catch { return ''; } });
   const [pendingEditorNameRequestId, setPendingEditorNameRequestId] = useState<string | null>(null);
-  const setEditorName = useCallback((name: string) => {
-    setEditorNameState(name);
-    saveEditorName(name);
-    // Nếu vừa đăng nhập nhưng chưa khai báo tên, chỉ ghi nhật ký login sau khi
-    // người dùng xác nhận họ tên thật để không tạo bản ghi "chưa khai báo tên".
-    if (pendingMemberLoginRef.current && name.trim() && supabase) {
-      pendingMemberLoginRef.current = false;
-      void supabase.auth.getUser().then(({ data }) => {
-        if (data.user) void recordSuccessfulMemberLogin(data.user.id, name);
-      });
+  const setEditorName = useCallback(async (name: string) => {
+    const fullName = name.trim().replace(/\\s+/g, ' ');
+    if (!fullName) throw new Error('Vui lòng nhập họ tên thật.');
+    let identityId = editorIdentityId;
+    if (supabase) {
+      const { data: auth } = await supabase.auth.getUser();
+      if (auth.user) {
+        if (identityId) {
+          const { data: existing } = await supabase.from('member_editor_identities').select('id').eq('id', identityId).eq('auth_user_id', auth.user.id).maybeSingle();
+          if (!existing) identityId = '';
+        }
+        if (!identityId) {
+          const normalized = fullName.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/\\s+/g, ' ').trim();
+          const { data: candidates } = await supabase.from('member_editor_identities').select('id,editor_name,normalized_editor_name').eq('auth_user_id', auth.user.id);
+          const match = (candidates ?? []).filter((item: any) => item.normalized_editor_name === normalized);
+          if (match.length === 1) identityId = match[0].id;
+          else {
+            const { data: created, error } = await supabase.from('member_editor_identities').insert({ auth_user_id: auth.user.id, editor_name: fullName, last_used_at: new Date().toISOString() }).select('id').single();
+            if (error || !created) throw new Error('Không tạo được ID Tên người sửa. Vui lòng thử lại.');
+            identityId = created.id;
+          }
+        }
+        const { error: updateError } = await supabase.from('member_editor_identities').update({ editor_name: fullName, last_used_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq('id', identityId);
+        if (updateError) throw new Error('Không lưu được danh tính người sửa.');
+      }
     }
+    setEditorIdentityId(identityId);
+    try { if (identityId) localStorage.setItem('gia_pha_editor_identity_id_v1', identityId); } catch { /* storage unavailable */ }
+    setEditorNameState(fullName);
+    saveEditorName(fullName);
+    if (pendingMemberLoginRef.current && fullName && supabase) {
+      pendingMemberLoginRef.current = false;
+      const { data } = await supabase.auth.getUser();
+      if (data.user) void recordSuccessfulMemberLogin(data.user.id, fullName);
+    }
+  }, [editorIdentityId]);
+  const selectEditorIdentity = useCallback(async (identityId: string, name: string) => {
+    if (!supabase) throw new Error('Chưa kết nối máy chủ.');
+    const { data: auth } = await supabase.auth.getUser();
+    if (!auth.user) throw new Error('Phiên đăng nhập đã hết hạn.');
+    const { data, error } = await supabase.from('member_editor_identities').select('id,editor_name').eq('id', identityId).eq('auth_user_id', auth.user.id).single();
+    if (error || !data) throw new Error('Không xác minh được danh tính đã chọn.');
+    const { error: touchError } = await supabase.from('member_editor_identities').update({ last_used_at: new Date().toISOString() }).eq('id', identityId);
+    if (touchError) throw new Error('Không lưu được lựa chọn danh tính.');
+    setEditorIdentityId(data.id);
+    try { localStorage.setItem('gia_pha_editor_identity_id_v1', data.id); } catch { /* storage unavailable */ }
+    setEditorNameState(data.editor_name || name);
+    saveEditorName(data.editor_name || name);
   }, []);
   // Thành viên nhận yêu cầu khai báo lại theo đúng tài khoản Supabase trên mọi thiết bị.
   useEffect(() => {
@@ -3923,6 +3961,8 @@ export function useGenealogyStore() {
     restoreStoryFromHistory,
     editorName,
     setEditorName,
+    selectEditorIdentity,
+    editorIdentityId,
     pendingEditorNameRequestId,
     completeEditorNameChangeRequest,
     // Mục 4: xác nhận cả họ + nhắc giỗ cá nhân
