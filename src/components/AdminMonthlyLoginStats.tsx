@@ -10,7 +10,7 @@ export function AdminMonthlyLoginStats({ editorName }: { editorName: string }) {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [confirmTarget, setConfirmTarget] = useState<{ userId: string; name: string } | null>(null);
+  const [confirmTarget, setConfirmTarget] = useState<{ userId: string; editorId: string; name: string } | null>(null);
   const [sending, setSending] = useState(false);
 
   const load = useCallback(async () => {
