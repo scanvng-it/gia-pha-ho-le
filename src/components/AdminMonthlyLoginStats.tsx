@@ -63,7 +63,7 @@ export function AdminMonthlyLoginStats({ editorName }: { editorName: string }) {
     };
     for (const event of events) {
       const name = event.member_name?.trim() || 'Chưa nhập tên người sửa';
-      const key = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      const key = event.user_id || `name:${name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()}`;
       const row = grouped.get(key) ?? { userId: event.user_id, name, count: 0, opens: 0, devices: new Map<string, string>(), latest: event.created_at };
       row.count += 1;
       addDevice(row, event);
@@ -72,7 +72,7 @@ export function AdminMonthlyLoginStats({ editorName }: { editorName: string }) {
     }
     for (const event of openEvents) {
       const name = event.member_name?.trim() || 'Chưa nhập tên người sửa';
-      const key = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      const key = event.user_id || `name:${name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()}`;
       const row = grouped.get(key) ?? { userId: event.user_id || '', name, count: 0, opens: 0, devices: new Map<string, string>(), latest: event.created_at };
       row.opens += 1;
       addDevice(row, event);
