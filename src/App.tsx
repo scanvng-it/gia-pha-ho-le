@@ -1679,8 +1679,11 @@ export function App() {
         onLogout={store.logout}
         onClose={() => setLoginModalOpen(false)}
       />
-      {(store.role === 'member' || store.role === 'admin') && !store.editorName.trim() && (
-        <EditorNameRequiredModal onSave={store.setEditorName} />
+      {(store.role === 'member' || store.role === 'admin') && (!store.editorName.trim() || (store.role === 'member' && Boolean(store.pendingEditorNameRequestId))) && (
+        <EditorNameRequiredModal
+          onSave={store.pendingEditorNameRequestId ? store.completeEditorNameChangeRequest : store.setEditorName}
+          isReentry={Boolean(store.pendingEditorNameRequestId)}
+        />
       )}
 
       {guideOpen ? <GuideModal onClose={() => setGuideOpen(false)} showProcess={store.role === 'admin'} /> : null}
