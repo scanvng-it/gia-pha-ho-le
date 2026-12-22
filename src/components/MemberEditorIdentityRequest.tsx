@@ -9,9 +9,11 @@ interface Props {
   currentEditorId: string;
   editorName: string;
   showToast?: (message: string, tone?: 'success' | 'error' | 'info') => void;
+  watchOnly?: boolean;
+  watchResults?: boolean;
 }
 
-export function MemberEditorIdentityRequest({ currentEditorId, editorName, showToast }: Props) {
+export function MemberEditorIdentityRequest({ currentEditorId, editorName, showToast, watchOnly = false, watchResults = true }: Props) {
   const [identities, setIdentities] = useState<Identity[]>([]);
   const [targetId, setTargetId] = useState('');
   const [reason, setReason] = useState('');
@@ -98,7 +100,7 @@ export function MemberEditorIdentityRequest({ currentEditorId, editorName, showT
       if (!active || !auth.user) return;
       authUserId.current = auth.user.id;
       await load(false);
-      if (!active) return;
+      if (!active || !watchResults) return;
       channel = supabase!
         .channel(`editor-identity-result-${auth.user.id}`)
         .on('postgres_changes', {
@@ -110,20 +112,22 @@ export function MemberEditorIdentityRequest({ currentEditorId, editorName, showT
         .subscribe();
     };
     void start();
-    const timer = window.setInterval(() => {
+    const timer = watchResults ? window.setInterval(() => {
       if (document.visibilityState === 'visible') void load(true);
-    }, 4000);
+    }, 4000) : null;
     const onVisible = () => { if (document.visibilityState === 'visible') void load(true); };
-    document.addEventListener('visibilitychange', onVisible);
-    window.addEventListener('focus', onVisible);
+    if (watchResults) {
+      document.addEventListener('visibilitychange', onVisible);
+      window.addEventListener('focus', onVisible);
+    }
     return () => {
       active = false;
-      window.clearInterval(timer);
+      if (timer) window.clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('focus', onVisible);
       if (channel) void supabase!.removeChannel(channel);
     };
-  }, [currentEditorId, load]);
+  }, [currentEditorId, load, watchResults]);
 
   const send = async () => {
     if (!supabase || !targetId || !authUserId.current || pending) return;
@@ -150,7 +154,7 @@ export function MemberEditorIdentityRequest({ currentEditorId, editorName, showT
     await load(false);
   };
 
-  if (!currentEditorId) return null;
+  if (!currentEditorId || watchOnly) return null;
   return (
     <div className="relative flex flex-col items-end">
       <button
