@@ -534,6 +534,7 @@ export function useGenealogyStore() {
   // Nhật ký sửa: "Tên người sửa" (changed_by), lưu localStorage theo thiết bị.
   const pendingMemberLoginRef = useRef(false);
   const [editorName, setEditorNameState] = useState<string>(() => loadEditorName());
+  const [pendingEditorNameRequestId, setPendingEditorNameRequestId] = useState<string | null>(null);
   const setEditorName = useCallback((name: string) => {
     setEditorNameState(name);
     saveEditorName(name);
@@ -546,6 +547,69 @@ export function useGenealogyStore() {
       });
     }
   }, []);
+  // Thành viên nhận yêu cầu khai báo lại theo đúng tài khoản Supabase trên mọi thiết bị.
+  useEffect(() => {
+    if (!supabase || role !== 'member') {
+      setPendingEditorNameRequestId(null);
+      return;
+    }
+    let active = true;
+    const sb = supabase;
+    const loadPendingNameRequest = async () => {
+      const { data: auth } = await sb.auth.getUser();
+      if (!auth.user || !active) return;
+      const { data, error } = await sb
+        .from('member_real_name_change_requests')
+        .select('id')
+        .eq('user_id', auth.user.id)
+        .eq('status', 'PENDING')
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (error) {
+        console.warn('Không kiểm tra được yêu cầu khai báo lại họ tên:', error.message);
+        return;
+      }
+      if (active && data?.id) setPendingEditorNameRequestId(data.id);
+      else if (active) setPendingEditorNameRequestId(null);
+    };
+    void loadPendingNameRequest();
+    const channel = sb
+      .channel('member-real-name-change-request')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'member_real_name_change_requests' }, () => {
+        void loadPendingNameRequest();
+      })
+      .subscribe();
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void loadPendingNameRequest();
+    }, 12000);
+    const onVisible = () => { if (document.visibilityState === 'visible') void loadPendingNameRequest(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+      void sb.removeChannel(channel);
+    };
+  }, [role]);
+
+  const completeEditorNameChangeRequest = useCallback(async (name: string) => {
+    const fullName = name.trim().replace(/\\s+/g, ' ');
+    if (!pendingEditorNameRequestId || !supabase) {
+      setEditorName(fullName);
+      return;
+    }
+    const { error } = await supabase
+      .from('member_real_name_change_requests')
+      .update({ status: 'COMPLETED', completed_at: new Date().toISOString() })
+      .eq('id', pendingEditorNameRequestId)
+      .eq('status', 'PENDING');
+    if (error) throw new Error('Chưa xác nhận được yêu cầu đổi họ tên. Vui lòng thử lại.');
+    setEditorName(fullName);
+    setPendingEditorNameRequestId(null);
+    showToast('Đã cập nhật Tên người sửa theo yêu cầu của Admin.', 'success');
+  }, [pendingEditorNameRequestId, setEditorName, showToast]);
+
   // Toast nhắc chạy migration nhật ký chỉ hiện một lần mỗi phiên.
   const changeLogToastShownRef = useRef(false);
 
@@ -3848,6 +3912,8 @@ export function useGenealogyStore() {
     restoreStoryFromHistory,
     editorName,
     setEditorName,
+    pendingEditorNameRequestId,
+    completeEditorNameChangeRequest,
     // Mục 4: xác nhận cả họ + nhắc giỗ cá nhân
     confirmations,
     confirmationAvailable,
