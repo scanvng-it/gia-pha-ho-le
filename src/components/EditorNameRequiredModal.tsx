@@ -26,7 +26,24 @@ export const EditorNameRequiredModal: React.FC<EditorNameRequiredModalProps> = (
       if (!supabase || isReentry) return;
       const { data: auth } = await supabase.auth.getUser();
       if (!auth.user) return;
-      const { data, error } = await supabase.from('member_editor_identities').select('id,editor_name').eq('auth_user_id', auth.user.id).order('last_used_at', { ascending: false, nullsFirst: false });
+      // Chỉ hiển thị danh tính đã được lưu trên chính trình duyệt/thiết bị này.
+      // Không tải toàn bộ danh tính theo auth_user_id, vì như vậy máy mới sẽ thấy tên từ máy khác.
+      let savedIds: string[] = [];
+      try {
+        const raw = localStorage.getItem('gia_pha_saved_editor_identities_v1');
+        const parsed = raw ? JSON.parse(raw) : [];
+        if (Array.isArray(parsed)) savedIds = parsed.filter((id): id is string => typeof id === 'string' && id.length > 0);
+        const currentId = localStorage.getItem('gia_pha_editor_identity_id_v1');
+        if (currentId && !savedIds.includes(currentId)) savedIds.push(currentId);
+      } catch { savedIds = []; }
+      if (!savedIds.length) {
+        if (active) setIdentities([]);
+        return;
+      }
+      const { data, error } = await supabase.from('member_editor_identities')
+        .select('id,editor_name')
+        .eq('auth_user_id', auth.user.id)
+        .in('id', savedIds);
       if (active && !error) setIdentities((data ?? []).filter((item: {id:string;editor_name:string}) => item.editor_name.trim().split(/\s+/).length >= 2 && !/^(thành viên chưa khai báo tên|chưa nhập tên người sửa)$/i.test(item.editor_name.trim())) as Array<{id:string;editor_name:string}>);
     };
     void load();
