@@ -111,6 +111,10 @@ export function AdminEditorIdentityRequests({
   const historyRows = rows.filter(x => x.status !== 'PENDING').sort((a, b) =>
     new Date(b.reviewed_at || b.requested_at).getTime() - new Date(a.reviewed_at || a.requested_at).getTime()
   );
+  const firstPendingByMember = new Map<string, string>();
+  for (const row of pendingRows) {
+    if (!firstPendingByMember.has(row.auth_user_id)) firstPendingByMember.set(row.auth_user_id, row.id);
+  }
   const visibleRows = view === 'PENDING' ? pendingRows : historyRows;
 
   return (
@@ -128,7 +132,9 @@ export function AdminEditorIdentityRequests({
         <p className="py-4 text-center text-xs text-stone-500">
           {view === 'PENDING' ? 'Không có yêu cầu đổi người sửa đang chờ.' : 'Chưa có yêu cầu đổi người sửa đã xử lý.'}
         </p>
-      ) : visibleRows.map((row, index) => (
+      ) : visibleRows.map((row, index) => {
+        const lockedByEarlier = view === 'PENDING' && firstPendingByMember.get(row.auth_user_id) !== row.id;
+        return (
         <div key={row.id} className="rounded-lg border border-stone-200 bg-white p-3">
           <div className="flex flex-wrap items-center gap-2 text-[10px] text-stone-500">
             {view === 'PENDING' && <span className="rounded bg-red-900 px-2 py-0.5 font-bold text-white">FIFO #{index + 1}</span>}
@@ -138,6 +144,7 @@ export function AdminEditorIdentityRequests({
           <p className="mt-1 text-xs text-stone-700">Từ danh tính: <b>{names[row.current_editor_id ?? ''] ?? 'Chưa rõ'}</b></p>
           <p className="mt-1 text-xs text-stone-700">Xin chuyển sang: <b>{names[row.requested_editor_id ?? ''] ?? row.requested_editor_name}</b></p>
           {row.reason && <p className="mt-1 text-xs text-stone-600">Lý do: {row.reason}</p>}
+          {lockedByEarlier && <p className="mt-2 rounded-lg bg-stone-100 px-2 py-1.5 text-[11px] font-semibold text-stone-700">Đang khóa FIFO: xử lý yêu cầu gửi trước của thành viên này trước.</p>}
           {view === 'HISTORY' ? (
             <p className={`mt-2 text-xs font-bold ${row.status === 'APPROVED' ? 'text-emerald-700' : 'text-rose-700'}`}>
               {row.status === 'APPROVED' ? 'ĐÃ DUYỆT' : 'ĐÃ TỪ CHỐI'}
@@ -145,12 +152,13 @@ export function AdminEditorIdentityRequests({
             </p>
           ) : (
             <div className="mt-2 flex gap-2">
-              <button type="button" disabled={processingId !== null} onClick={() => void review(row, true)} className="min-h-[40px] flex-1 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">Đồng ý</button>
-              <button type="button" disabled={processingId !== null} onClick={() => void review(row, false)} className="min-h-[40px] flex-1 rounded-lg bg-stone-700 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">Từ chối</button>
+              <button type="button" disabled={processingId !== null || lockedByEarlier} onClick={() => void review(row, true)} className="min-h-[40px] flex-1 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">Đồng ý</button>
+              <button type="button" disabled={processingId !== null || lockedByEarlier} onClick={() => void review(row, false)} className="min-h-[40px] flex-1 rounded-lg bg-stone-700 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">Từ chối</button>
             </div>
           )}
         </div>
-      ))}
+        );
+      })}
     </section>
   );
 }
