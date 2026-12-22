@@ -44,10 +44,13 @@ export function MemberEditorIdentityRequest({ currentEditorId, editorName, showT
       .eq('auth_user_id', userId);
     const [{ data: identityRows }, { data: requestRows }] = await Promise.all([
       supabase.from('member_editor_identities').select('id,editor_name').eq('auth_user_id', userId),
-      currentEditorId
-        ? requestQuery.eq('current_editor_id', currentEditorId).order('requested_at', { ascending: false }).limit(1)
-        : pendingRequestIds.length
-          ? requestQuery.in('id', pendingRequestIds).order('requested_at', { ascending: false }).limit(1)
+      // Ưu tiên ID yêu cầu đã lưu trên trình duyệt cho cả hai cách chọn tên.
+      // Không phụ thuộc current_editor_id vì sau khi chuyển danh tính, ID hiện tại
+      // trên thiết bị có thể đã đổi trong khi yêu cầu vẫn gắn với danh tính cũ.
+      watchOnly && pendingRequestIds.length
+        ? requestQuery.in('id', pendingRequestIds).order('requested_at', { ascending: false }).limit(1)
+        : currentEditorId
+          ? requestQuery.eq('current_editor_id', currentEditorId).order('requested_at', { ascending: false }).limit(1)
           : Promise.resolve({ data: [] as ChangeRequest[] }),
     ]);
     // Danh sách "Danh tính đã có" chỉ gồm các ID từng được lưu trên chính trình duyệt này.
