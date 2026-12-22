@@ -611,7 +611,7 @@ export function useGenealogyStore() {
         .from('member_real_name_change_requests')
         .select('id')
         .eq('user_id', auth.user.id)
-        .eq('target_editor_name', currentEditorName)
+        .eq('editor_id', editorIdentityId)
         .eq('status', 'PENDING')
         .order('created_at', { ascending: false })
         .limit(1)
@@ -641,30 +641,28 @@ export function useGenealogyStore() {
       document.removeEventListener('visibilitychange', onVisible);
       void sb.removeChannel(channel);
     };
-  }, [role]);
+  }, [role, editorIdentityId]);
 
   const completeEditorNameChangeRequest = useCallback(async (name: string) => {
     const fullName = name.trim().replace(/\\s+/g, ' ');
-    if (!supabase) {
-      setEditorName(fullName);
-      return;
+    if (!fullName) throw new Error('Vui lòng nhập họ tên thật.');
+    if (!supabase || !editorIdentityId) throw new Error('Không xác định được ID danh tính. Vui lòng liên hệ Admin.');
+    const { error: identityError } = await supabase.from('member_editor_identities').update({
+      editor_name: fullName, updated_at: new Date().toISOString(), last_used_at: new Date().toISOString(),
+    }).eq('id', editorIdentityId);
+    if (identityError) throw new Error('Không cập nhật được Tên người sửa. Vui lòng thử lại.');
+    if (pendingEditorNameRequestId) {
+      const { error } = await supabase.from('member_real_name_change_requests')
+        .update({ status: 'COMPLETED', completed_at: new Date().toISOString() })
+        .eq('id', pendingEditorNameRequestId).eq('status', 'PENDING');
+      if (error) throw new Error('Chưa xác nhận được yêu cầu của Admin. Vui lòng thử lại.');
     }
-    const { error: profileError } = await supabase.auth.updateUser({ data: { editor_name: fullName } });
-    if (profileError) throw new Error('Không đồng bộ được họ tên với tài khoản. Vui lòng thử lại.');
-    if (!pendingEditorNameRequestId) {
-      setEditorName(fullName);
-      return;
-    }
-    const { error } = await supabase
-      .from('member_real_name_change_requests')
-      .update({ status: 'COMPLETED', completed_at: new Date().toISOString() })
-      .eq('id', pendingEditorNameRequestId)
-      .eq('status', 'PENDING');
-    if (error) throw new Error('Chưa xác nhận được yêu cầu đổi họ tên. Vui lòng thử lại.');
-    setEditorName(fullName);
+    setEditorNameState(fullName);
+    saveEditorName(fullName);
     setPendingEditorNameRequestId(null);
-    setToast({ message: 'Đã cập nhật Tên người sửa theo yêu cầu của Admin.', tone: 'success' });
-  }, [pendingEditorNameRequestId, setEditorName]);
+    setToast({ message: 'Đã cập nhật Tên người sửa cho đúng danh tính của bạn.', tone: 'success' });
+  }, [editorIdentityId, pendingEditorNameRequestId]);
+
 
   // Toast nhắc chạy migration nhật ký chỉ hiện một lần mỗi phiên.
   const changeLogToastShownRef = useRef(false);
