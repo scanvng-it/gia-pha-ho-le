@@ -1,6 +1,6 @@
 // Lệnh 032: các tùy chọn riêng cho bản họ Nguyễn Ô Cách khi port từ -three.
 // - Khung in có sẵn chữ (VITE_KHUNG_IN_CO_SAN_CHU) thì không vẽ chữ đè.
-// - Chữ huy hiệu riêng (VITE_CHU_HUY_HIEU).
+// - Huy hiệu giao diện chính dùng logo nhà thờ họ; nút ghim mở Google Maps.
 // - Bảng "Tiến độ xác nhận" có nút cho Admin.
 // Mặc định (không đặt biến) app chạy y như trước 032.
 import { readFileSync } from 'node:fs';
@@ -55,8 +55,8 @@ check('bản phả đồ truyền khungCoSanChu', /drawPoster\([^;]*khungCoSanCh
 check('bản in nhà thờ truyền khungCoSanChu', /drawRowPoster\([^;]*khungCoSanChu/.test(pe));
 
 const app = readFileSync('src/App.tsx', 'utf8');
-check('huy hiệu đọc VITE_CHU_HUY_HIEU', app.includes('VITE_CHU_HUY_HIEU'));
-check('huy hiệu vẫn lấy chữ đầu Tên họ khi trống', app.includes("charAt(0).toUpperCase()"));
+check('huy hiệu giao diện chính dùng logo nhà thờ họ', app.includes('/images/logo-nha-tho-ho-le.png'));
+check('nút vị trí mở Google Maps nơi an nghỉ dòng tộc', app.includes('https://maps.app.goo.gl/gfdBZ8srh4DEGXsA8'));
 // Lệnh 037: nút khiên trên thanh trên cùng đã bỏ; nút Tiến độ nằm trong hộp
 // Xác nhận, cho cả Admin và Thành viên (Thành viên chỉ xem; kiểm ở test 037).
 check('có lối mở Tiến độ xác nhận', app.includes('setConfirmationProgressOpen(true)'));
