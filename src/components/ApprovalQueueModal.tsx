@@ -23,6 +23,7 @@ import {
 import { disputesForMember } from '../utils/confirmation';
 import type { DoiMatKhauTarget } from '../utils/matKhau';
 import { DoiMatKhauForm } from './DoiMatKhauForm';
+import { AdminEditorIdentityRequests } from './AdminEditorIdentityRequests';
 
 interface ApprovalQueueModalProps {
   open: boolean;
@@ -69,6 +70,7 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
   onClose,
 }) => {
   const [tab, setTab] = useState<'PENDING' | 'HISTORY' | 'PASSWORDS'>('PENDING');
+  const [identityRequestCounts, setIdentityRequestCounts] = useState({ pending: 0, history: 0 });
   const adminContactId = 'admin-contact:' + editorName.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   useEffect(() => {
     if (!open) return;
@@ -192,7 +194,7 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
                 : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
             }`}
           >
-            ⏳ Chờ phê duyệt ({pendingList.length + anhChoXoa.length})
+            ⏳ Chờ phê duyệt ({pendingList.length + anhChoXoa.length + identityRequestCounts.pending})
           </button>
           <button
             type="button"
@@ -203,7 +205,7 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
                 : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
             }`}
           >
-            📜 Lịch sử đã xử lý ({historyList.length})
+            📜 Lịch sử đã xử lý ({historyList.length + identityRequestCounts.history})
           </button>
           <button
             type="button"
@@ -226,6 +228,7 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
         <div className="flex-1 overflow-y-auto overscroll-contain touch-pan-y [-webkit-overflow-scrolling:touch] p-4 sm:p-5 space-y-4">
           {tab === 'PENDING' && (
             <>
+              <AdminEditorIdentityRequests editorName={editorName} view="PENDING" embedded onCountsChange={(pending, history) => setIdentityRequestCounts({ pending, history })} />
               {approveError && (
                 <div className="rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-800">
                   {approveError}
@@ -769,6 +772,7 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
 
           {tab === 'HISTORY' && (
             <div className="space-y-2.5">
+              <AdminEditorIdentityRequests editorName={editorName} view="HISTORY" embedded onCountsChange={(pending, history) => setIdentityRequestCounts({ pending, history })} />
               {historyList.length === 0 ? (
                 <div className="text-center py-12 text-stone-500 text-sm">
                   Chưa có lịch sử xử lý đề xuất nào.

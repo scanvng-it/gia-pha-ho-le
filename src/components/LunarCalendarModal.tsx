@@ -14,6 +14,7 @@ interface LunarCalendarModalProps {
   gioSelectedIds?: string[];
   gioRemindDays?: GioRemindDays;
   editorName?: string;
+  editorIdentityId?: string;
   onToggleGioSelected?: (memberId: string, selected: boolean) => void;
   onClearGioSelected?: () => void;
   onGioRemindDaysChange?: (days: GioRemindDays) => void;
@@ -28,6 +29,7 @@ export const LunarCalendarModal: React.FC<LunarCalendarModalProps> = ({
   gioSelectedIds = [],
   gioRemindDays = 3,
   editorName,
+  editorIdentityId,
   onToggleGioSelected,
   onClearGioSelected,
   onGioRemindDaysChange,
@@ -112,6 +114,7 @@ export const LunarCalendarModal: React.FC<LunarCalendarModalProps> = ({
               selectedIds={gioSelectedIds}
               remindDays={gioRemindDays}
               editorName={editorName}
+              editorIdentityId={editorIdentityId}
               onRemindDaysChange={onGioRemindDaysChange}
               onClearSelected={onClearGioSelected}
               onToggleSelected={onToggleGioSelected}
