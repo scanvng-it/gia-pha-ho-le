@@ -1,20 +1,36 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
+import { supabase } from '../lib/supabase';
 import { AlertTriangle, BadgeCheck, ShieldAlert, UserRound } from 'lucide-react';
 
 interface EditorNameRequiredModalProps {
   onSave: (name: string) => void | Promise<void>;
   isReentry?: boolean;
+  onSelectIdentity?: (id: string, name: string) => void | Promise<void>;
 }
 
 /**
  * Cổng khai báo họ tên thật trước khi sử dụng các chức năng dành cho người đã đăng nhập.
  * Không có nút bỏ qua/đóng để nhật ký hoạt động không tiếp tục ghi tên mặc định.
  */
-export const EditorNameRequiredModal: React.FC<EditorNameRequiredModalProps> = ({ onSave, isReentry = false }) => {
+export const EditorNameRequiredModal: React.FC<EditorNameRequiredModalProps> = ({ onSave, isReentry = false, onSelectIdentity }) => {
   const [name, setName] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [identities, setIdentities] = useState<Array<{id:string;editor_name:string}>>([]);
+  const [creatingNew, setCreatingNew] = useState(false);
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      if (!supabase || isReentry) return;
+      const { data: auth } = await supabase.auth.getUser();
+      if (!auth.user) return;
+      const { data, error } = await supabase.from('member_editor_identities').select('id,editor_name').eq('auth_user_id', auth.user.id).order('last_used_at', { ascending: false, nullsFirst: false });
+      if (active && !error) setIdentities((data ?? []) as Array<{id:string;editor_name:string}>);
+    };
+    void load();
+    return () => { active = false; };
+  }, [isReentry]);
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -57,7 +73,18 @@ export const EditorNameRequiredModal: React.FC<EditorNameRequiredModalProps> = (
           </p>
         </div>
 
-        <form onSubmit={submit} className="space-y-4 px-5 pb-5 pt-5 sm:px-6">
+        {!isReentry && identities.length > 0 && !creatingNew && (
+          <div className="space-y-3 px-5 pt-5 sm:px-6">
+            <p className="text-sm font-extrabold text-stone-800">Chọn đúng Tên người sửa của bạn:</p>
+            {identities.map((identity) => (
+              <button key={identity.id} type="button" disabled={!onSelectIdentity || saving}
+                onClick={async () => { setSaving(true); try { await onSelectIdentity?.(identity.id, identity.editor_name); } catch (e) { setError(e instanceof Error ? e.message : 'Không chọn được danh tính.'); } finally { setSaving(false); } }}
+                className="w-full rounded-xl border border-amber-300 bg-white px-4 py-3 text-left text-sm font-bold text-stone-900 hover:bg-amber-50">{identity.editor_name}</button>
+            ))}
+            <button type="button" onClick={() => setCreatingNew(true)} className="w-full rounded-xl border border-dashed border-stone-400 px-4 py-3 text-sm font-bold text-stone-700">+ Tạo danh tính mới</button>
+          </div>
+        )}
+        <form onSubmit={submit} className={`space-y-4 px-5 pb-5 pt-5 sm:px-6 ${!isReentry && identities.length > 0 && !creatingNew ? 'hidden' : ''}`}>
           <div className="rounded-2xl border border-red-200 bg-red-50 p-4">
             <div className="flex items-start gap-2.5">
               <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-red-700" />
@@ -71,6 +98,7 @@ export const EditorNameRequiredModal: React.FC<EditorNameRequiredModalProps> = (
             </div>
           </div>
 
+          {!isReentry && identities.length > 0 && creatingNew && <button type="button" onClick={() => setCreatingNew(false)} className="text-xs font-bold text-red-800">← Quay lại danh sách danh tính</button>}
           <label htmlFor="editor-real-name" className="block text-sm font-bold text-stone-800">
             Họ và tên thật của bạn
           </label>
