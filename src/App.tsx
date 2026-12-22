@@ -10,6 +10,7 @@ import {
   FolderTree,
   History,
   KeyRound,
+  MapPin,
   Printer,
   Search,
   Send,
@@ -583,10 +584,22 @@ export function App() {
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           {/* Brand Title & Realtime Indicator */}
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-amber-400/15 border border-amber-300/60 flex items-center justify-center font-serif font-extrabold text-amber-300 text-base sm:text-lg shrink-0 shadow-inner">
-              {/* VITE_CHU_HUY_HIEU đặt chữ riêng trên huy hiệu; trống thì lấy chữ đầu Tên họ. */}
-              {((import.meta.env.VITE_CHU_HUY_HIEU as string | undefined) ?? '').trim() ||
-                (store.settings.ten_ho?.trim() || 'MẪU').charAt(0).toUpperCase()}
+            <div className="flex flex-col items-center gap-1 shrink-0">
+              <img
+                src="/images/logo-nha-tho-ho-le.png"
+                alt="Nhà thờ họ Lê"
+                className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl object-cover border border-amber-300/70 shadow-inner"
+              />
+              <a
+                href="https://maps.app.goo.gl/gfdBZ8srh4DEGXsA8"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Mở Google Maps đến nơi an nghỉ của dòng tộc"
+                title="Nơi an nghỉ của dòng tộc"
+                className="w-7 h-7 rounded-full bg-amber-400/15 border border-amber-300/60 text-amber-200 flex items-center justify-center hover:bg-amber-400/30 focus:outline-none focus:ring-2 focus:ring-amber-300"
+              >
+                <MapPin className="w-4 h-4" />
+              </a>
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
