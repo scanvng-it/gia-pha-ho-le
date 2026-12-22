@@ -31,7 +31,7 @@ export function MemberEditorIdentityRequest({ currentEditorId, editorName, showT
     if (!userId) return;
     const [{ data: identityRows }, { data: requestRows }] = await Promise.all([
       supabase.from('member_editor_identities').select('id,editor_name').eq('auth_user_id', userId),
-      supabase.from('member_editor_identity_change_requests').select('id,status,requested_editor_id').eq('auth_user_id', userId).order('requested_at', { ascending: false }).limit(1),
+      supabase.from('member_editor_identity_change_requests').select('id,status,requested_editor_id').eq('auth_user_id', userId).eq('current_editor_id', currentEditorId).order('requested_at', { ascending: false }).limit(1),
     ]);
     // Danh sách "Danh tính đã có" chỉ gồm các ID từng được lưu trên chính trình duyệt này.
     // Không lấy toàn bộ danh tính trên tài khoản Supabase để tránh hiện tên chưa từng lưu ở máy.
