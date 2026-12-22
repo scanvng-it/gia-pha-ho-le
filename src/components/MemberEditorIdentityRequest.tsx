@@ -276,7 +276,20 @@ export function MemberEditorIdentityRequest({ currentEditorId, editorName, showT
             <label className="mt-3 block text-xs font-bold text-stone-800">Lý do (không bắt buộc)</label>
             <input value={reason} onChange={e => setReason(e.target.value)} disabled={pending} placeholder="Nhập lý do nếu cần" className="mt-1 w-full min-w-0 rounded-lg border border-stone-300 bg-white p-3 text-sm" />
             <button type="button" onClick={() => void send()} disabled={pending || !customName.trim()} className="mt-4 min-h-11 w-full rounded-lg bg-red-900 px-3 py-2.5 text-sm font-extrabold text-white disabled:opacity-50">{pending ? 'Đang gửi…' : 'Gửi yêu cầu cho Admin'}</button>
-            {message && <p className="mt-3 break-words rounded-lg bg-white/80 p-2 text-xs font-semibold text-stone-700">{message}</p>}
+            {message && (
+              <p
+                role="alert"
+                aria-live="assertive"
+                className={`mt-3 break-words rounded-lg border p-3 text-sm leading-relaxed ${
+                  message === 'Vui lòng nhập đầy đủ họ tên (ít nhất 2 từ).'
+                    ? 'border-red-500 bg-red-100 text-red-950 text-base font-extrabold shadow-md ring-2 ring-red-300'
+                    : 'border-stone-200 bg-white/80 text-xs font-semibold text-stone-700'
+                }`}
+              >
+                {message === 'Vui lòng nhập đầy đủ họ tên (ít nhất 2 từ).' && <span aria-hidden="true" className="mr-2 inline-block">⚠️</span>}
+                {message}
+              </p>
+            )}
           </section>
         </div>
       )}
