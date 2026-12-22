@@ -120,6 +120,10 @@ export function AdminEditorIdentityRequests({
   }
   const visibleRows = view === 'PENDING' ? pendingRows : historyRows;
 
+  // Trong hàng chờ FIFO tổng, chỉ hiện khối đổi danh tính khi thực sự có yêu cầu.
+  // Khi không có, dùng đúng một thông báo rỗng chung của hàng chờ.
+  if (embedded && view === 'PENDING' && pendingRows.length === 0) return null;
+
   return (
     <section className={embedded
       ? 'rounded-xl border border-amber-300 bg-amber-50/70 p-3 space-y-2'
