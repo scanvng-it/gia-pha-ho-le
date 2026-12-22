@@ -111,9 +111,12 @@ export function AdminEditorIdentityRequests({
   const historyRows = rows.filter(x => x.status !== 'PENDING').sort((a, b) =>
     new Date(b.reviewed_at || b.requested_at).getTime() - new Date(a.reviewed_at || a.requested_at).getTime()
   );
+  // FIFO được áp dụng riêng cho từng danh tính người sửa, không khóa
+  // các danh tính khác cùng dùng một tài khoản đăng nhập.
   const firstPendingByMember = new Map<string, string>();
   for (const row of pendingRows) {
-    if (!firstPendingByMember.has(row.auth_user_id)) firstPendingByMember.set(row.auth_user_id, row.id);
+    const memberKey = row.current_editor_id || row.auth_user_id;
+    if (!firstPendingByMember.has(memberKey)) firstPendingByMember.set(memberKey, row.id);
   }
   const visibleRows = view === 'PENDING' ? pendingRows : historyRows;
 
