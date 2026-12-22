@@ -50,6 +50,7 @@ export function MemberEditorIdentityRequest({ currentEditorId, editorName, showT
     if (currentEditorId) {
       requestQuery = requestQuery.eq('current_editor_id', currentEditorId);
     }
+    const { data: requestRows } = await requestQuery;
 
     const latest = (requestRows?.[0] ?? null) as ChangeRequest | null;
     if (!latest) {
