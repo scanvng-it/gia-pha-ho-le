@@ -539,7 +539,7 @@ export function useGenealogyStore() {
   const [editorIdentityId, setEditorIdentityId] = useState<string>(() => { try { return localStorage.getItem('gia_pha_editor_identity_id_v1') || ''; } catch { return ''; } });
   const [pendingEditorNameRequestId, setPendingEditorNameRequestId] = useState<string | null>(null);
   const setEditorName = useCallback(async (name: string) => {
-    const fullName = name.trim().replace(/\\s+/g, ' ');
+    const fullName = name.trim().replace(/\s+/g, ' ');
     if (!fullName) throw new Error('Vui lòng nhập họ tên thật.');
     let identityId = editorIdentityId;
     if (supabase && role === 'member') {
@@ -550,7 +550,7 @@ export function useGenealogyStore() {
           if (!existing) identityId = '';
         }
         if (!identityId) {
-          const normalized = fullName.toLocaleLowerCase('vi-VN').replace(/\\s+/g, ' ').trim();
+          const normalized = fullName.toLocaleLowerCase('vi-VN').replace(/\s+/g, ' ').trim();
           const { data: candidates } = await supabase.from('member_editor_identities').select('id,editor_name,normalized_editor_name').eq('auth_user_id', auth.user.id);
           const match = (candidates ?? []).filter((item: any) => item.normalized_editor_name === normalized);
           if (match.length === 1) identityId = match[0].id;
@@ -645,7 +645,7 @@ export function useGenealogyStore() {
   }, [role, editorIdentityId]);
 
   const completeEditorNameChangeRequest = useCallback(async (name: string) => {
-    const fullName = name.trim().replace(/\\s+/g, ' ');
+    const fullName = name.trim().replace(/\s+/g, ' ');
     if (!fullName) throw new Error('Vui lòng nhập họ tên thật.');
     if (!supabase || !editorIdentityId) throw new Error('Không xác định được ID danh tính. Vui lòng liên hệ Admin.');
     const { error: identityError } = await supabase.from('member_editor_identities').update({
