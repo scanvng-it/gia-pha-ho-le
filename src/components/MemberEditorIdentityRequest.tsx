@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { supabase } from '../lib/supabase';
+import { deviceIdentity, supabase } from '../lib/supabase';
 import { saveEditorName } from '../utils/changeLog';
 
 type ChangeRequest = { id: string; status: string; requested_editor_id: string | null };
@@ -39,13 +39,17 @@ export function MemberEditorIdentityRequest({ currentEditorId, editorName, showT
     } catch { /* ignore unavailable browser storage */ }
     if (!pendingRequestIds.length) return;
 
-    const { data: requestRows } = await supabase
+    let requestQuery = supabase
       .from('member_editor_identity_change_requests')
       .select('id,status,requested_editor_id')
       .eq('auth_user_id', userId)
+      .eq('request_device_id', deviceIdentity.id)
       .in('id', pendingRequestIds)
       .order('requested_at', { ascending: false })
       .limit(1);
+    if (currentEditorId) {
+      requestQuery = requestQuery.eq('current_editor_id', currentEditorId);
+    }
 
     const latest = (requestRows?.[0] ?? null) as ChangeRequest | null;
     if (!latest) {
@@ -214,6 +218,7 @@ export function MemberEditorIdentityRequest({ currentEditorId, editorName, showT
     }
     const { data: createdRequest, error } = await supabase.from('member_editor_identity_change_requests').insert({
       auth_user_id: authUserId.current,
+      request_device_id: deviceIdentity.id,
       current_editor_id: currentEditorId,
       requested_editor_id: requestedId,
       requested_editor_name: requestedName,
