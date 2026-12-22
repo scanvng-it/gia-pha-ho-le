@@ -672,8 +672,9 @@ export function useGenealogyStore() {
     }).eq('id', editorIdentityId);
     if (identityError) throw new Error('Không cập nhật được Tên người sửa. Vui lòng thử lại.');
     if (pendingEditorNameRequestId) {
+      const completedAt = new Date().toISOString();
       const { error } = await supabase.from('member_real_name_change_requests')
-        .update({ status: 'COMPLETED', completed_at: new Date().toISOString() })
+        .update({ status: 'COMPLETED', completed_at: completedAt, completed_editor_name: fullName })
         .eq('id', pendingEditorNameRequestId).eq('status', 'PENDING');
       if (error) throw new Error('Chưa xác nhận được yêu cầu của Admin. Vui lòng thử lại.');
     }
