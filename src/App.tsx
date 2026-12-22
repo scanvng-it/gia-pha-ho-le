@@ -552,7 +552,7 @@ export function App() {
           }
         />
         {(store.role === 'member' || store.role === 'admin') && !store.editorName.trim() && (
-          <EditorNameRequiredModal onSave={store.setEditorName} />
+          <EditorNameRequiredModal onSave={store.setEditorName} onSelectIdentity={store.selectEditorIdentity} />
         )}
         {store.toast && (
           <div
@@ -1682,6 +1682,7 @@ export function App() {
       {(store.role === 'member' || store.role === 'admin') && (!store.editorName.trim() || (store.role === 'member' && Boolean(store.pendingEditorNameRequestId))) && (
         <EditorNameRequiredModal
           onSave={store.completeEditorNameChangeRequest}
+          onSelectIdentity={store.selectEditorIdentity}
           isReentry={Boolean(store.pendingEditorNameRequestId)}
         />
       )}
