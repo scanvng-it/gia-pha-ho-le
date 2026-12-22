@@ -26,12 +26,29 @@ export function MemberEditorIdentityRequest({ currentEditorId, editorName, showT
   const switching = useRef(false);
 
   const load = useCallback(async (notify = true) => {
-    if (!supabase || !currentEditorId) return;
+    // Watch-only instance must also recover an approved request when this browser
+    // has no current identity ID yet (the first-login modal case).
+    if (!supabase || (!currentEditorId && !watchOnly)) return;
     const userId = authUserId.current;
     if (!userId) return;
+    let pendingRequestIds: string[] = [];
+    if (watchOnly && !currentEditorId) {
+      try {
+        const raw = localStorage.getItem('gia_pha_member_identity_pending_requests_v1');
+        const parsed = raw ? JSON.parse(raw) : [];
+        if (Array.isArray(parsed)) pendingRequestIds = parsed.filter((id): id is string => typeof id === 'string');
+      } catch { /* ignore unavailable browser storage */ }
+    }
+    const requestQuery = supabase.from('member_editor_identity_change_requests')
+      .select('id,status,requested_editor_id')
+      .eq('auth_user_id', userId);
     const [{ data: identityRows }, { data: requestRows }] = await Promise.all([
       supabase.from('member_editor_identities').select('id,editor_name').eq('auth_user_id', userId),
-      supabase.from('member_editor_identity_change_requests').select('id,status,requested_editor_id').eq('auth_user_id', userId).eq('current_editor_id', currentEditorId).order('requested_at', { ascending: false }).limit(1),
+      currentEditorId
+        ? requestQuery.eq('current_editor_id', currentEditorId).order('requested_at', { ascending: false }).limit(1)
+        : pendingRequestIds.length
+          ? requestQuery.in('id', pendingRequestIds).order('requested_at', { ascending: false }).limit(1)
+          : Promise.resolve({ data: [] as ChangeRequest[] }),
     ]);
     // Danh sách "Danh tính đã có" chỉ gồm các ID từng được lưu trên chính trình duyệt này.
     // Không lấy toàn bộ danh tính trên tài khoản Supabase để tránh hiện tên chưa từng lưu ở máy.
@@ -111,7 +128,7 @@ export function MemberEditorIdentityRequest({ currentEditorId, editorName, showT
   }, [currentEditorId, showToast]);
 
   useEffect(() => {
-    if (!supabase || !currentEditorId) return;
+    if (!supabase || (!currentEditorId && !watchOnly)) return;
     let active = true;
     let channel: ReturnType<typeof supabase.channel> | null = null;
     const start = async () => {
