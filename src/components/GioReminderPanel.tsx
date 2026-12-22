@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Bell, CalendarPlus, Download, Trash2 } from 'lucide-react';
+import { MemberEditorIdentityRequest } from './MemberEditorIdentityRequest';
 import type { Member } from '../types/genealogy';
 import {
   canRemindGio,
@@ -14,6 +15,7 @@ interface Props {
   selectedIds: string[];
   remindDays: GioRemindDays;
   editorName?: string;
+  editorIdentityId?: string;
   onRemindDaysChange: (days: GioRemindDays) => void;
   onClearSelected: () => void;
   onToggleSelected: (memberId: string, selected: boolean) => void;
@@ -30,6 +32,7 @@ export function GioReminderPanel({
   selectedIds,
   remindDays,
   editorName,
+  editorIdentityId,
   onRemindDaysChange,
   onClearSelected,
   onToggleSelected,
@@ -50,10 +53,13 @@ export function GioReminderPanel({
 
   return (
     <section className="lunar-reminder-panel rounded-2xl border border-amber-300/70 bg-gradient-to-br from-amber-50 via-white to-orange-50/60 p-3 sm:p-4 shadow-sm">
-      <h3 className="flex items-center gap-2 font-bold text-amber-950 text-sm">
-        <Bell className="w-4 h-4" /> Nhắc giỗ của riêng bạn
-        {editorName?.trim() ? ` (${editorName.trim()})` : ''}
-      </h3>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="flex items-center gap-2 font-bold text-amber-950 text-sm">
+          <Bell className="w-4 h-4" /> Nhắc giỗ của riêng bạn
+          {editorName?.trim() ? ` (${editorName.trim()})` : ''}
+        </h3>
+        {editorIdentityId && <MemberEditorIdentityRequest currentEditorId={editorIdentityId} editorName={editorName ?? ''} showToast={showToast} />}
+      </div>
       <p className="mt-1.5 text-[11px] sm:text-xs text-stone-600 leading-relaxed">
         Tích chọn người muốn nhắc giỗ trong danh sách lịch giỗ phía dưới hoặc trong thẻ chi tiết
         của người đã mất. Lựa chọn lưu trên máy này. Chưa chọn ai thì banner "Giỗ sắp tới" hiện
