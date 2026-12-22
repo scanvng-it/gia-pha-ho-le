@@ -19,7 +19,7 @@ export function MemberEditorIdentityRequest({ currentEditorId, editorName }: { c
         supabase!.from('member_editor_identity_change_requests').select('id,status,requested_editor_id').eq('auth_user_id', auth.user.id).order('requested_at', { ascending: false }).limit(1),
       ]);
       if (!active) return;
-      setIdentities((data ?? []).filter((x: Identity) => x.id !== currentEditorId && x.editor_name.trim().split(/\\s+/).length >= 2 && !/^(thành viên chưa khai báo tên|chưa nhập tên người sửa)$/i.test(x.editor_name.trim())) as Identity[]);
+      setIdentities((data ?? []).filter((x: Identity) => x.id !== currentEditorId && x.editor_name.trim().split(/\s+/).length >= 2 && !/^(thành viên chưa khai báo tên|chưa nhập tên người sửa)$/i.test(x.editor_name.trim())) as Identity[]);
       const latest = requests?.[0];
       if (latest?.status === 'PENDING') { setPending(true); setMessage('Yêu cầu đổi người sửa đang chờ Admin duyệt.'); }
       if (latest?.status === 'APPROVED' && latest.requested_editor_id) {
