@@ -27,7 +27,7 @@ export function AdminMonthlyLoginStats({ editorName }: { editorName: string }) {
       .order('created_at', { ascending: false })
       .limit(3000), supabase
       .from('member_app_open_events')
-      .select('user_id,member_name,device_model,created_at')
+      .select('user_id,editor_id,member_name,device_model,created_at')
       .eq('role', 'member')
       .gte('created_at', monthStart)
       .order('created_at', { ascending: false })
