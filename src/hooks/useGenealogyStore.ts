@@ -144,6 +144,7 @@ async function recordSuccessfulMemberLogin(userId: string, memberName: string, e
     const { error } = await supabase.from('member_login_events').insert({
       user_id: userId,
       editor_id: editorId || null,
+      device_id: deviceIdentity.id,
       member_name: memberName.trim().slice(0, 100) || 'Thành viên chưa khai báo tên',
       role: 'member',
       device_model: deviceModel.slice(0, 120),
@@ -165,6 +166,7 @@ async function recordMemberAppOpen(memberName: string, editorId?: string): Promi
     const { error } = await supabase.from('member_app_open_events').insert({
       user_id: user.id,
       editor_id: editorId || null,
+      device_id: deviceIdentity.id,
       member_name: memberName.trim().slice(0, 100) || 'Thành viên chưa khai báo tên',
       role: 'member',
       device_model: deviceModel.slice(0, 120),
@@ -632,6 +634,7 @@ export function useGenealogyStore() {
         .select('id')
         .eq('user_id', auth.user.id)
         .eq('editor_id', identityAtStart)
+        .eq('device_id', deviceIdentity.id)
         .eq('status', 'PENDING')
         .order('created_at', { ascending: false })
         .limit(1)
