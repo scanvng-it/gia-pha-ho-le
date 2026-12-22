@@ -79,7 +79,7 @@ export const EditorNameRequiredModal: React.FC<EditorNameRequiredModalProps> = (
             <p className="text-sm font-extrabold text-stone-800">Chọn đúng Tên người sửa của bạn:</p>
             {identities.map((identity) => (
               <button key={identity.id} type="button" disabled={!onSelectIdentity || saving}
-                onClick={() => setConfirmIdentity(identity)}
+                onClick={() => setConfirmIdentity({ id: identity.id, name: identity.editor_name })}
                 className="w-full rounded-xl border border-amber-300 bg-white px-4 py-3 text-left text-sm font-bold text-stone-900 hover:bg-amber-50">{identity.editor_name}</button>
             ))}
             {confirmIdentity && <div className="rounded-xl border border-amber-400 bg-amber-50 p-3">
