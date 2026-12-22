@@ -725,7 +725,7 @@ export function useGenealogyStore() {
 
   // Đếm lượt mở ứng dụng riêng với lượt đăng nhập: ghi lúc mở app và mỗi lần quay lại foreground.
   useEffect(() => {
-    if (role !== 'member' || !editorName.trim() || !supabase || typeof document === 'undefined') return;
+    if (role !== 'member' || !editorName.trim() || !editorIdentityId || !supabase || typeof document === 'undefined') return;
     let lastRecordedAt = 0;
     const recordIfVisible = () => {
       if (document.visibilityState !== 'visible') return;
