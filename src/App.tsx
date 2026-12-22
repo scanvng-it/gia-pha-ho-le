@@ -1493,6 +1493,7 @@ export function App() {
         gioRemindDays={store.gioRemindDays}
         editorName={store.editorName}
         editorIdentityId={store.editorIdentityId}
+        showIdentityRequest={store.role === 'member'}
         onToggleGioSelected={store.toggleGioSelected}
         onClearGioSelected={store.clearGioSelected}
         onGioRemindDaysChange={store.setGioRemindDays}
