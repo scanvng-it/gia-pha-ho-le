@@ -564,7 +564,16 @@ export function useGenealogyStore() {
       }
     }
     setEditorIdentityId(identityId);
-    try { if (identityId) localStorage.setItem('gia_pha_editor_identity_id_v1', identityId); } catch { /* storage unavailable */ }
+    try {
+      if (identityId) {
+        localStorage.setItem('gia_pha_editor_identity_id_v1', identityId);
+        const raw = localStorage.getItem('gia_pha_saved_editor_identities_v1');
+        const parsed = raw ? JSON.parse(raw) : [];
+        const savedIds = Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [];
+        if (!savedIds.includes(identityId)) savedIds.push(identityId);
+        localStorage.setItem('gia_pha_saved_editor_identities_v1', JSON.stringify(savedIds));
+      }
+    } catch { /* storage unavailable */ }
     setEditorNameState(fullName);
     saveEditorName(fullName);
     if (pendingMemberLoginRef.current && fullName && supabase) {
@@ -585,7 +594,14 @@ export function useGenealogyStore() {
     const { data, error } = await supabase.from('member_editor_identities').select('id,editor_name').eq('id', identityId).eq('auth_user_id', auth.user.id).single();
     if (error || !data) throw new Error('Không xác minh được danh tính đã chọn.');
     setEditorIdentityId(data.id);
-    try { localStorage.setItem('gia_pha_editor_identity_id_v1', data.id); } catch { /* storage unavailable */ }
+    try {
+      localStorage.setItem('gia_pha_editor_identity_id_v1', data.id);
+      const raw = localStorage.getItem('gia_pha_saved_editor_identities_v1');
+      const parsed = raw ? JSON.parse(raw) : [];
+      const savedIds = Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [];
+      if (!savedIds.includes(data.id)) savedIds.push(data.id);
+      localStorage.setItem('gia_pha_saved_editor_identities_v1', JSON.stringify(savedIds));
+    } catch { /* storage unavailable */ }
     setEditorNameState(data.editor_name || name);
     saveEditorName(data.editor_name || name);
     if (pendingMemberLoginRef.current) {
