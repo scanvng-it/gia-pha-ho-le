@@ -19,7 +19,7 @@ export function AdminMonthlyLoginStats({ editorName }: { editorName: string }) {
     setError('');
     const now = new Date();
     const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
-    const [{ data, error: queryError }, { data: opened, error: openError }] = await Promise.all([supabase
+    const [{ data, error: queryError }, { data: opened, error: openError }, { data: identities, error: identityError }] = await Promise.all([supabase
       .from('member_login_events')
       .select('user_id,editor_id,member_name,device_model,created_at')
       .eq('role', 'member')
@@ -31,13 +31,28 @@ export function AdminMonthlyLoginStats({ editorName }: { editorName: string }) {
       .eq('role', 'member')
       .gte('created_at', monthStart)
       .order('created_at', { ascending: false })
-      .limit(5000)]);
-    if (queryError || openError) {
-      setError('Chưa tải được thống kê đăng nhập. Có thể cần cập nhật cơ sở dữ liệu.');
+      .limit(5000), supabase
+      .from('member_editor_identities')
+      .select('id,auth_user_id,editor_name')]);
+    if (queryError || openError || identityError) {
+      setError('Chưa tải được thống kê đăng nhập hoặc danh tính thành viên.');
       setEvents([]);
+      setOpenEvents([]);
     } else {
-      setEvents((data ?? []) as LoginEvent[]);
-      setOpenEvents((opened ?? []) as LoginEvent[]);
+      // Bù editor_id còn thiếu ở các sự kiện cũ bằng đúng cặp tài khoản + tên đã khai báo.
+      const identityByName = new Map<string, string>();
+      for (const identity of identities ?? []) {
+        const key = `${identity.auth_user_id}|${String(identity.editor_name ?? '').trim().toLocaleLowerCase('vi-VN').replace(/\\s+/g, ' ')}`;
+        if (!identityByName.has(key)) identityByName.set(key, identity.id);
+        else identityByName.set(key, '');
+      }
+      const attachIdentity = (items: any[]) => items.map((event) => {
+        if (event.editor_id) return event as LoginEvent;
+        const key = `${event.user_id}|${String(event.member_name ?? '').trim().toLocaleLowerCase('vi-VN').replace(/\\s+/g, ' ')}`;
+        return { ...event, editor_id: identityByName.get(key) || null } as LoginEvent;
+      });
+      setEvents(attachIdentity(data ?? []));
+      setOpenEvents(attachIdentity(opened ?? []));
     }
     setLoading(false);
   }, []);
@@ -74,8 +89,9 @@ export function AdminMonthlyLoginStats({ editorName }: { editorName: string }) {
     for (const event of openEvents) {
       const name = event.member_name?.trim() || 'Chưa nhập tên người sửa';
       const normalizedName = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
-      const key = `${normalizedName}|${event.user_id || ''}`;
+      const key = event.editor_id || `${normalizedName}|${event.user_id || ''}`;
       const row = grouped.get(key) ?? { key, userId: event.user_id || '', editorId: event.editor_id || '', name, count: 0, opens: 0, devices: new Map<string, string>(), latest: event.created_at };
+      if (!row.editorId && event.editor_id) row.editorId = event.editor_id;
       row.opens += 1;
       addDevice(row, event);
       if (event.created_at > row.latest) row.latest = event.created_at;
