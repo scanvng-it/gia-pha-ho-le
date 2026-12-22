@@ -17,6 +17,7 @@ export function MemberEditorIdentityRequest({ currentEditorId, editorName, showT
   const [identities, setIdentities] = useState<Identity[]>([]);
   const [targetId, setTargetId] = useState('');
   const [reason, setReason] = useState('');
+  const [customName, setCustomName] = useState('');
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState('');
   const [open, setOpen] = useState(false);
@@ -130,14 +131,57 @@ export function MemberEditorIdentityRequest({ currentEditorId, editorName, showT
   }, [currentEditorId, load, watchResults]);
 
   const send = async () => {
-    if (!supabase || !targetId || !authUserId.current || pending) return;
+    if (!supabase || !authUserId.current || pending) return;
+    const typedName = customName.trim().replace(/\\s+/g, ' ');
+    if (!targetId && (!typedName || typedName.split(/\\s+/).length < 2)) {
+      setMessage('Vui lòng chọn danh tính có sẵn hoặc nhập đầy đủ họ tên (ít nhất 2 từ).');
+      return;
+    }
     setPending(true);
     setMessage('');
+    let requestedId = targetId;
+    let requestedName = identities.find(x => x.id === targetId)?.editor_name ?? '';
+    if (!requestedId && typedName) {
+      if (typedName.length > 80) {
+        setPending(false);
+        setMessage('Họ tên không được vượt quá 80 ký tự.');
+        return;
+      }
+      const normalized = typedName.toLocaleLowerCase('vi');
+      const { data: existing, error: lookupError } = await supabase
+        .from('member_editor_identities')
+        .select('id,editor_name')
+        .eq('auth_user_id', authUserId.current)
+        .eq('normalized_editor_name', normalized)
+        .maybeSingle();
+      if (lookupError) {
+        setPending(false);
+        setMessage('Không kiểm tra được danh tính. Vui lòng thử lại.');
+        return;
+      }
+      if (existing) {
+        requestedId = existing.id;
+        requestedName = existing.editor_name;
+      } else {
+        const { data: created, error: createError } = await supabase
+          .from('member_editor_identities')
+          .insert({ auth_user_id: authUserId.current, editor_name: typedName })
+          .select('id,editor_name')
+          .single();
+        if (createError || !created) {
+          setPending(false);
+          setMessage('Không tạo được danh tính mới. Vui lòng kiểm tra họ tên và thử lại.');
+          return;
+        }
+        requestedId = created.id;
+        requestedName = created.editor_name;
+      }
+    }
     const { error } = await supabase.from('member_editor_identity_change_requests').insert({
       auth_user_id: authUserId.current,
       current_editor_id: currentEditorId,
-      requested_editor_id: targetId,
-      requested_editor_name: identities.find(x => x.id === targetId)?.editor_name ?? '',
+      requested_editor_id: requestedId,
+      requested_editor_name: requestedName,
       reason: reason.trim(),
       status: 'PENDING',
     });
@@ -151,6 +195,7 @@ export function MemberEditorIdentityRequest({ currentEditorId, editorName, showT
     showToast?.('Đã gửi yêu cầu đổi người sửa đến Admin.', 'success');
     lastStatus.current = { id: 'new-request', status: 'PENDING' };
     setReason('');
+    setCustomName('');
     await load(false);
   };
 
@@ -165,20 +210,31 @@ export function MemberEditorIdentityRequest({ currentEditorId, editorName, showT
         {pending ? 'Đang chờ Admin duyệt' : 'Xin Admin đổi người sửa'}
       </button>
       {open && (
-        <section className="absolute right-0 top-full z-[100] mt-2 w-[min(21rem,calc(100vw-2.5rem))] rounded-xl border border-amber-300 bg-amber-50 p-3 shadow-2xl">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-extrabold text-amber-950">Tên người sửa hiện tại: {editorName}</p>
-            <button type="button" onClick={() => setOpen(false)} className="rounded-lg px-2 py-1 text-xs font-bold text-stone-600">Đóng</button>
-          </div>
-          <p className="mt-1 text-[11px] text-stone-700">Chọn danh tính muốn chuyển sang. Admin sẽ xét duyệt trước khi thay đổi.</p>
-          <select value={targetId} onChange={e => setTargetId(e.target.value)} disabled={pending || identities.length === 0} className="mt-2 w-full rounded-lg border border-stone-300 bg-white p-2 text-sm">
-            <option value="">Chọn Tên người sửa muốn chuyển sang</option>
-            {identities.map(x => <option key={x.id} value={x.id}>{x.editor_name}</option>)}
-          </select>
-          <input value={reason} onChange={e => setReason(e.target.value)} disabled={pending} placeholder="Lý do (không bắt buộc)" className="mt-2 w-full rounded-lg border border-stone-300 bg-white p-2 text-sm" />
-          <button type="button" onClick={() => void send()} disabled={pending || !targetId} className="mt-2 w-full rounded-lg bg-red-900 px-3 py-2 text-xs font-extrabold text-white disabled:opacity-50">Gửi yêu cầu cho Admin</button>
-          {message && <p className="mt-2 text-xs font-semibold text-stone-700">{message}</p>}
-        </section>
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/40 p-3 sm:p-4" onClick={() => setOpen(false)}>
+          <section role="dialog" aria-modal="true" aria-label="Xin Admin đổi người sửa" onClick={event => event.stopPropagation()} className="relative my-auto max-h-[min(84dvh,42rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-2xl border border-amber-300 bg-amber-50 p-4 shadow-2xl sm:p-5">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="text-sm font-extrabold text-amber-950">Xin Admin đổi người sửa</h3>
+                <p className="mt-1 break-words text-xs font-semibold text-stone-700">Tên người sửa hiện tại: {editorName}</p>
+              </div>
+              <button type="button" onClick={() => setOpen(false)} className="min-h-9 shrink-0 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-bold text-stone-700">Đóng</button>
+            </div>
+            <p className="mt-3 text-xs leading-relaxed text-stone-700">Chọn danh tính đã khai báo hoặc tự nhập họ tên khác. Admin sẽ xét duyệt trước khi danh tính được thay đổi.</p>
+            <label className="mt-3 block text-xs font-bold text-stone-800">Danh tính đã có</label>
+            <select value={targetId} onChange={e => { setTargetId(e.target.value); if (e.target.value) setCustomName(''); }} disabled={pending} className="mt-1 w-full min-w-0 rounded-lg border border-stone-300 bg-white p-3 text-sm">
+              <option value="">— Chọn Tên người sửa —</option>
+              {identities.map(x => <option key={x.id} value={x.id}>{x.editor_name}</option>)}
+            </select>
+            <div className="my-3 flex items-center gap-2 text-[10px] font-bold uppercase tracking-wide text-stone-500"><span className="h-px flex-1 bg-amber-200" />Hoặc tự nhập tên khác<span className="h-px flex-1 bg-amber-200" /></div>
+            <label className="block text-xs font-bold text-stone-800">Họ và tên người sửa mới</label>
+            <input value={customName} onChange={e => { setCustomName(e.target.value); if (e.target.value) setTargetId(''); }} disabled={pending} maxLength={80} placeholder="Nhập đầy đủ họ tên (ít nhất 2 từ)" className="mt-1 w-full min-w-0 rounded-lg border border-stone-300 bg-white p-3 text-sm" />
+            <p className="mt-1 text-[10px] text-stone-500">Tên mới sẽ được tạo thành danh tính riêng và chỉ có hiệu lực khi Admin duyệt.</p>
+            <label className="mt-3 block text-xs font-bold text-stone-800">Lý do (không bắt buộc)</label>
+            <input value={reason} onChange={e => setReason(e.target.value)} disabled={pending} placeholder="Nhập lý do nếu cần" className="mt-1 w-full min-w-0 rounded-lg border border-stone-300 bg-white p-3 text-sm" />
+            <button type="button" onClick={() => void send()} disabled={pending || (!targetId && !customName.trim())} className="mt-4 min-h-11 w-full rounded-lg bg-red-900 px-3 py-2.5 text-sm font-extrabold text-white disabled:opacity-50">{pending ? 'Đang gửi…' : 'Gửi yêu cầu cho Admin'}</button>
+            {message && <p className="mt-3 break-words rounded-lg bg-white/80 p-2 text-xs font-semibold text-stone-700">{message}</p>}
+          </section>
+        </div>
       )}
     </div>
   );
