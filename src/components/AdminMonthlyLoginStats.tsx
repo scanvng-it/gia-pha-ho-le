@@ -10,6 +10,8 @@ export function AdminMonthlyLoginStats({ editorName }: { editorName: string }) {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [confirmTarget, setConfirmTarget] = useState<{ userId: string; name: string } | null>(null);
+  const [sending, setSending] = useState(false);
 
   const load = useCallback(async () => {
     if (!supabase) { setLoading(false); setError('Chưa kết nối Supabase.'); return; }
@@ -81,21 +83,23 @@ export function AdminMonthlyLoginStats({ editorName }: { editorName: string }) {
   }, [events, openEvents]);
 
   const requestRename = async (row: { userId: string; name: string }) => {
-    if (!supabase || !row.userId) return;
+    if (!supabase || !row.userId || sending) return;
+    setSending(true);
     const { data: pending, error: checkError } = await supabase
       .from('member_real_name_change_requests')
       .select('id')
       .eq('user_id', row.userId)
       .eq('status', 'PENDING')
       .limit(1);
-    if (checkError) { setError('Chưa kiểm tra được yêu cầu đổi họ tên. Cần cập nhật cơ sở dữ liệu.'); return; }
-    if (pending?.length) { setError('Thành viên này đã có yêu cầu khai báo lại đang chờ.'); return; }
+    if (checkError) { setError('Chưa kiểm tra được yêu cầu đổi họ tên. Cần cập nhật cơ sở dữ liệu.'); setSending(false); return; }
+    if (pending?.length) { setError('Thành viên này đã có yêu cầu khai báo lại đang chờ.'); setSending(false); return; }
     const { error: insertError } = await supabase.from('member_real_name_change_requests').insert({
       user_id: row.userId,
       requested_by: editorName.trim() || 'Admin',
     });
     if (insertError) setError('Không gửi được yêu cầu. Vui lòng kiểm tra cập nhật cơ sở dữ liệu.');
-    else setError('');
+    else { setError(`Đã gửi yêu cầu khai báo lại họ tên cho ${row.name}.`); setConfirmTarget(null); }
+    setSending(false);
   };
 
   const monthLabel = new Intl.DateTimeFormat('vi-VN', { month: 'long', year: 'numeric' }).format(new Date());
@@ -123,7 +127,7 @@ export function AdminMonthlyLoginStats({ editorName }: { editorName: string }) {
         {!loading && !error && rows.map((row) => (
           <div key={row.userId} className="mb-2 rounded-xl border border-stone-200 bg-white p-3">
             <div className="flex min-w-0 flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex w-full min-w-0 items-center justify-between gap-2"><span className="min-w-0 break-words text-sm font-bold leading-relaxed text-stone-900">Tên người sửa: {row.name}</span><button type="button" onClick={() => void requestRename(row)} disabled={!row.userId} title={!row.userId ? "Không xác định được tài khoản đăng nhập" : "Yêu cầu thành viên khai báo lại họ tên"} className="shrink-0 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-2 text-[11px] font-extrabold text-amber-900 hover:bg-amber-100">Yêu cầu khai báo lại</button></div>
+              <div className="flex w-full min-w-0 items-center justify-between gap-2"><span className="min-w-0 break-words text-sm font-bold leading-relaxed text-stone-900">Tên người sửa: {row.name}</span><button type="button" onClick={() => { setError(''); setConfirmTarget({ userId: row.userId, name: row.name }); }} disabled={!row.userId} title={!row.userId ? "Không xác định được tài khoản đăng nhập" : "Yêu cầu thành viên khai báo lại họ tên"} className="shrink-0 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-2 text-[11px] font-extrabold text-amber-900 hover:bg-amber-100">Yêu cầu khai báo lại</button></div>
               <span className="shrink-0 rounded-lg bg-emerald-100 px-2 py-1 text-xs font-extrabold text-emerald-800">{row.count} lượt đăng nhập</span>
             </div>
             <div className="mt-2 flex items-center justify-between gap-2 text-xs text-stone-700"><strong>Lượt mở ứng dụng</strong><strong>{row.opens} lượt</strong></div>
@@ -152,6 +156,16 @@ export function AdminMonthlyLoginStats({ editorName }: { editorName: string }) {
         <p className="mt-2 text-[10px] leading-relaxed text-stone-500">Danh sách xếp theo thời điểm hoạt động mới nhất trước. Biểu tượng phân biệt điện thoại, máy tính bảng và máy tính; thông tin chỉ gồm hệ điều hành và trình duyệt, không thu thập tên model thiết bị.</p>
       </div>
       </section>}
+      {confirmTarget && (
+        <div className="fixed inset-0 z-[300] flex items-center justify-center bg-stone-950/75 p-4 backdrop-blur-sm">
+          <section role="alertdialog" aria-modal="true" aria-labelledby="rename-confirm-title" className="w-full max-w-sm overflow-hidden rounded-2xl border border-amber-300 bg-[#fffaf0] shadow-2xl">
+            <div className="bg-red-950 px-5 py-4 text-amber-50"><h3 id="rename-confirm-title" className="text-base font-black">XÁC NHẬN YÊU CẦU ĐẶT LẠI HỌ TÊN</h3></div>
+            <div className="space-y-3 p-5"><p className="text-sm leading-relaxed text-stone-800">Bạn có chắc chắn muốn yêu cầu <strong>{confirmTarget.name}</strong> khai báo lại họ tên thật không?</p><p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-950">Thành viên sẽ nhận được thông báo bắt buộc nhập lại họ tên khi mở ứng dụng. Tên hiện tại không bị xóa trước khi thành viên xác nhận tên mới.</p>
+              <div className="flex gap-2"><button type="button" onClick={() => setConfirmTarget(null)} disabled={sending} className="flex-1 rounded-xl border border-stone-300 bg-white px-3 py-3 text-sm font-extrabold text-stone-700">HỦY</button><button type="button" onClick={() => void requestRename(confirmTarget)} disabled={sending} className="flex-1 rounded-xl bg-amber-700 px-3 py-3 text-sm font-extrabold text-white disabled:opacity-60">{sending ? 'ĐANG GỬI…' : 'THỰC THI'}</button></div>
+            </div>
+          </section>
+        </div>
+      )}
     </>
   );
 }
