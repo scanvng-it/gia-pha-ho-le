@@ -63,7 +63,6 @@ create index if not exists member_real_name_change_requests_editor_status_idx
   on public.member_real_name_change_requests (editor_id, status, created_at desc);
 
 grant select, insert, update on public.member_editor_identities to authenticated;
-grant select, insert, update on public.member_editor_identity_change_requests to authenticated;
 
 comment on table public.member_editor_identities is
   'Stable per-person editor identity; deliberately independent of shared Supabase Auth user_id.';
