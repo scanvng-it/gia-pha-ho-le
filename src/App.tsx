@@ -1507,6 +1507,8 @@ export function App() {
         editorName={store.editorName}
         editorIdentityId={store.editorIdentityId}
         showIdentityRequest={store.role === 'member'}
+        isAdmin={store.role === 'admin'}
+        onAdminRename={store.setEditorName}
         onToggleGioSelected={store.toggleGioSelected}
         onClearGioSelected={store.clearGioSelected}
         onGioRemindDaysChange={store.setGioRemindDays}
