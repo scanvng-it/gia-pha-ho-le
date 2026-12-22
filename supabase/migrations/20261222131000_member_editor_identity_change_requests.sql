@@ -33,6 +33,14 @@ create policy member_editor_identity_change_requests_member_insert
     auth_user_id = auth.uid()
     and public.current_role_name() = 'member'
     and status = 'PENDING'
+    and exists (
+      select 1 from public.member_editor_identities i
+      where i.id = current_editor_id and i.auth_user_id = auth.uid()
+    )
+    and exists (
+      select 1 from public.member_editor_identities i
+      where i.id = requested_editor_id and i.auth_user_id = auth.uid()
+    )
   );
 
 drop policy if exists member_editor_identity_change_requests_admin_update on public.member_editor_identity_change_requests;
