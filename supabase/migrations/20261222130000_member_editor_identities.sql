@@ -34,6 +34,14 @@ create policy member_editor_identities_admin_update
   using (public.current_role_name() = 'admin')
   with check (public.current_role_name() = 'admin');
 
+
+alter table public.member_login_events
+  add column if not exists editor_id uuid references public.member_editor_identities(id) on delete set null;
+alter table public.member_app_open_events
+  add column if not exists editor_id uuid references public.member_editor_identities(id) on delete set null;
+alter table public.member_real_name_change_requests
+  add column if not exists editor_id uuid references public.member_editor_identities(id) on delete set null;
+
 drop policy if exists member_editor_identities_member_reentry_update on public.member_editor_identities;
 create policy member_editor_identities_member_reentry_update
   on public.member_editor_identities for update to authenticated
@@ -48,12 +56,6 @@ create policy member_editor_identities_member_reentry_update
   )
   with check (auth_user_id = auth.uid());
 
-alter table public.member_login_events
-  add column if not exists editor_id uuid references public.member_editor_identities(id) on delete set null;
-alter table public.member_app_open_events
-  add column if not exists editor_id uuid references public.member_editor_identities(id) on delete set null;
-alter table public.member_real_name_change_requests
-  add column if not exists editor_id uuid references public.member_editor_identities(id) on delete set null;
 
 create index if not exists member_login_events_editor_created_idx
   on public.member_login_events (editor_id, created_at desc);
