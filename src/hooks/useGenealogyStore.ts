@@ -558,12 +558,15 @@ export function useGenealogyStore() {
     const loadPendingNameRequest = async () => {
       const { data: auth } = await sb.auth.getUser();
       if (!auth.user || !active) return;
-      const cloudName = typeof auth.user.user_metadata?.editor_name === 'string' ? auth.user.user_metadata.editor_name.trim() : '';
-      if (cloudName && active) { setEditorNameState(cloudName); saveEditorName(cloudName); }
+      // Yêu cầu gắn với Tên người sửa trên thiết bị, không chỉ user_id:
+      // một tài khoản có thể được dùng cho nhiều thành viên với tên khác nhau.
+      const currentEditorName = loadEditorName().trim();
+      if (!currentEditorName) { if (active) setPendingEditorNameRequestId(null); return; }
       const { data, error } = await sb
         .from('member_real_name_change_requests')
         .select('id')
         .eq('user_id', auth.user.id)
+        .eq('target_editor_name', currentEditorName)
         .eq('status', 'PENDING')
         .order('created_at', { ascending: false })
         .limit(1)
