@@ -159,8 +159,8 @@ export function MemberEditorIdentityRequest({ currentEditorId, editorName, showT
   const send = async () => {
     if (!supabase || !authUserId.current || pending) return;
     const typedName = customName.trim().replace(/\s+/g, ' ');
-    if (!targetId && (!typedName || typedName.split(/\s+/).length < 2)) {
-      setMessage('Vui lòng chọn danh tính có sẵn hoặc nhập đầy đủ họ tên (ít nhất 2 từ).');
+    if (!typedName || typedName.trim().split(/\s+/).length < 2) {
+      setMessage('Vui lòng nhập đầy đủ họ tên (ít nhất 2 từ).');
       return;
     }
     setPending(true);
