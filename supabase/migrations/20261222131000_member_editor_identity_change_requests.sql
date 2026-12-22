@@ -41,5 +41,7 @@ create policy member_editor_identity_change_requests_admin_update
   using (public.current_role_name() = 'admin')
   with check (public.current_role_name() = 'admin');
 
+grant select, insert, update on public.member_editor_identity_change_requests to authenticated;
+
 comment on table public.member_editor_identity_change_requests is
   'Member requests Admin approval before changing the active editor identity.';
