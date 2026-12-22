@@ -33,7 +33,20 @@ export function MemberEditorIdentityRequest({ currentEditorId, editorName, showT
       supabase.from('member_editor_identities').select('id,editor_name').eq('auth_user_id', userId),
       supabase.from('member_editor_identity_change_requests').select('id,status,requested_editor_id').eq('auth_user_id', userId).order('requested_at', { ascending: false }).limit(1),
     ]);
+    // Danh sách "Danh tính đã có" chỉ gồm các ID từng được lưu trên chính trình duyệt này.
+    // Không lấy toàn bộ danh tính trên tài khoản Supabase để tránh hiện tên chưa từng lưu ở máy.
+    let savedIds: string[] = [];
+    try {
+      const raw = localStorage.getItem('gia_pha_saved_editor_identities_v1');
+      const parsed = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(parsed)) savedIds = parsed.filter((id): id is string => typeof id === 'string');
+      const currentSavedId = localStorage.getItem('gia_pha_editor_identity_id_v1');
+      if (currentSavedId && !savedIds.includes(currentSavedId)) savedIds.push(currentSavedId);
+      if (savedIds.length) localStorage.setItem('gia_pha_saved_editor_identities_v1', JSON.stringify(savedIds));
+    } catch { /* trình duyệt không cho dùng localStorage */ }
+    const savedSet = new Set(savedIds);
     setIdentities((identityRows ?? []).filter((x: Identity) =>
+      savedSet.has(x.id) &&
       x.id !== currentEditorId &&
       x.editor_name.trim().split(/\s+/).length >= 2 &&
       !/^(thành viên chưa khai báo tên|chưa nhập tên người sửa)$/i.test(x.editor_name.trim())
@@ -81,6 +94,11 @@ export function MemberEditorIdentityRequest({ currentEditorId, editorName, showT
           switching.current = true;
           try {
             localStorage.setItem('gia_pha_editor_identity_id_v1', latest.requested_editor_id);
+            const savedRaw = localStorage.getItem('gia_pha_saved_editor_identities_v1');
+            const saved = savedRaw ? JSON.parse(savedRaw) : [];
+            const savedIds = Array.isArray(saved) ? saved.filter((id): id is string => typeof id === 'string') : [];
+            if (!savedIds.includes(latest.requested_editor_id)) savedIds.push(latest.requested_editor_id);
+            localStorage.setItem('gia_pha_saved_editor_identities_v1', JSON.stringify(savedIds));
             localStorage.setItem('gia_pha_editor_switch_handled_v1', latest.id);
           } catch {}
           saveEditorName(targetIdentity.editor_name);
@@ -177,6 +195,11 @@ export function MemberEditorIdentityRequest({ currentEditorId, editorName, showT
         requestedName = created.editor_name;
       }
     }
+    if (!requestedId) {
+      setPending(false);
+      setMessage('Vui lòng chọn danh tính đã lưu hoặc nhập họ tên mới.');
+      return;
+    }
     const { error } = await supabase.from('member_editor_identity_change_requests').insert({
       auth_user_id: authUserId.current,
       current_editor_id: currentEditorId,
@@ -219,10 +242,10 @@ export function MemberEditorIdentityRequest({ currentEditorId, editorName, showT
               </div>
               <button type="button" onClick={() => setOpen(false)} className="min-h-9 shrink-0 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-bold text-stone-700">Đóng</button>
             </div>
-            <p className="mt-3 text-xs leading-relaxed text-stone-700">Chọn danh tính đã khai báo hoặc tự nhập họ tên khác. Admin sẽ xét duyệt trước khi danh tính được thay đổi.</p>
+            <p className="mt-3 text-xs leading-relaxed text-stone-700">Bạn có thể chọn tên đã lưu trên trình duyệt này hoặc nhập họ tên mới bên dưới. Chỉ cần dùng một trong hai cách; Admin sẽ duyệt trước khi chuyển danh tính.</p>
             <label className="mt-3 block text-xs font-bold text-stone-800">Danh tính đã có</label>
             <select value={targetId} onChange={e => { setTargetId(e.target.value); if (e.target.value) setCustomName(''); }} disabled={pending} className="mt-1 w-full min-w-0 rounded-lg border border-stone-300 bg-white p-3 text-sm">
-              <option value="">— Chọn Tên người sửa —</option>
+              <option value="">{identities.length ? '— Chọn tên đã lưu trên trình duyệt này —' : '— Chưa có danh tính nào được lưu trên trình duyệt này —'}</option>
               {identities.map(x => <option key={x.id} value={x.id}>{x.editor_name}</option>)}
             </select>
             <div className="my-3 flex items-center gap-2 text-[10px] font-bold uppercase tracking-wide text-stone-500"><span className="h-px flex-1 bg-amber-200" />Hoặc tự nhập tên khác<span className="h-px flex-1 bg-amber-200" /></div>
