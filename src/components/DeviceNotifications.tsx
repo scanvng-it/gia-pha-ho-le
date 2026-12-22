@@ -10,7 +10,7 @@ type DeviceNotification = {
   request_id: string;
   target_id: string;
   status: 'APPROVED' | 'REJECTED';
-  notification_type?: 'PROPOSAL' | 'PHOTO_DELETE' | 'CONFIRMATION' | 'STORY_PROPOSAL' | 'ANNOUNCEMENT';
+  notification_type?: 'PROPOSAL' | 'PHOTO_DELETE' | 'CONFIRMATION' | 'STORY_PROPOSAL' | 'ANNOUNCEMENT' | 'EDITOR_IDENTITY';
   target_name: string;
   sender_name: string;
   note: string;
@@ -23,6 +23,7 @@ const PREFIX = 'gia_pha_device_notification_v2:';
 const storageKey = PREFIX + deviceIdentity.id;
 const readKey = storageKey + ':read';
 const bellPositionKey = storageKey + ':bell-position';
+const identityPendingKey = 'gia_pha_member_identity_pending_requests_v1';
 
 function safeAdminContactLink(value: string | undefined, hosts: string[]): string {
   const raw = value?.trim();
@@ -111,7 +112,8 @@ export function DeviceNotifications({ members, editorName, onOpenMember }: Props
     if (!supabase || loading.current || document.visibilityState !== 'visible') return;
     loading.current = true;
     try {
-      const [approvalResult, announcementResult] = await Promise.all([
+      const pendingIdentityIds = readJson<string[]>(identityPendingKey, []);
+      const [approvalResult, announcementResult, identityResult] = await Promise.all([
         approvalCursor.current
           ? supabase.from('device_notifications').select('id,device_id,request_id,target_id,status,notification_type,target_name,sender_name,note,created_at,read_at').eq('device_id', deviceIdentity.id).gt('created_at', approvalCursor.current).order('created_at', { ascending: true }).limit(50)
           : supabase.from('device_notifications').select('id,device_id,request_id,target_id,status,notification_type,target_name,sender_name,note,created_at,read_at').eq('device_id', deviceIdentity.id).order('created_at', { ascending: false }).limit(40),
@@ -129,6 +131,24 @@ export function DeviceNotifications({ members, editorName, onOpenMember }: Props
         if (latest) {
           approvalCursor.current = latest;
           localStorage.setItem(storageKey + ':approval_cursor', latest);
+        }
+      }
+      const completedIdentityIds: string[] = [];
+      if (!identityResult.error && identityResult.data?.length) {
+        for (const row of identityResult.data as Array<{id:string;requested_editor_name:string;reason:string;status:string;requested_at:string;reviewed_at:string|null;reviewed_by:string|null}>) {
+          if (row.status !== 'PENDING') {
+            incoming.push({
+              id: 'editor-identity:' + row.id, device_id: deviceIdentity.id, request_id: row.id, target_id: '',
+              status: row.status === 'APPROVED' ? 'APPROVED' : 'REJECTED', notification_type: 'EDITOR_IDENTITY',
+              target_name: row.requested_editor_name || 'Danh tính mới', sender_name: row.reviewed_by || 'Admin',
+              note: row.reason || '', created_at: row.reviewed_at || row.requested_at, read_at: null,
+            });
+            completedIdentityIds.push(row.id);
+          }
+        }
+        if (completedIdentityIds.length) {
+          const remaining = pendingIdentityIds.filter(id => !completedIdentityIds.includes(id));
+          try { localStorage.setItem(identityPendingKey, JSON.stringify(remaining)); } catch {}
         }
       }
       if (!announcementResult.error && announcementResult.data?.length) {
@@ -213,6 +233,7 @@ export function DeviceNotifications({ members, editorName, onOpenMember }: Props
       .channel('gia-pha-device-notifications')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'device_notifications', filter: `device_id=eq.${deviceIdentity.id}` }, () => { void load(); })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'family_chat_messages', filter: 'message_type=eq.announcement' }, () => { void load(); })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'member_editor_identity_change_requests' }, () => { void load(); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'admin_contact_settings' }, () => { void loadContact(); })
       .subscribe();
     // Đồng bộ dự phòng nhanh nếu Realtime/mạng di động chập chờn.
@@ -278,6 +299,7 @@ export function DeviceNotifications({ members, editorName, onOpenMember }: Props
 
   const titleFor = (item: DeviceNotification) => {
     if (item.kind === 'announcement') return item.target_name || 'Thông báo chung từ Admin';
+    if (item.notification_type === 'EDITOR_IDENTITY') return item.status === 'APPROVED' ? 'Yêu cầu đổi người sửa đã được Admin duyệt' : 'Yêu cầu đổi người sửa đã bị Admin từ chối';
     if (item.notification_type === 'PHOTO_DELETE') return item.status === 'APPROVED' ? 'Đề xuất xóa ảnh đã được duyệt' : 'Admin đã quyết định giữ ảnh';
     if (item.notification_type === 'STORY_PROPOSAL') return item.note?.split('. Admin xử lý:')[0]?.trim() || (item.status === 'APPROVED' ? 'Đề xuất ký ức đã được Admin duyệt' : 'Đề xuất ký ức bị Admin từ chối');
     if (item.notification_type === 'CONFIRMATION') return item.status === 'APPROVED' ? 'Xác nhận cả họ đã được duyệt' : 'Admin đã gỡ xác nhận cả họ';
@@ -285,6 +307,7 @@ export function DeviceNotifications({ members, editorName, onOpenMember }: Props
   };
   const decisionTextFor = (item: DeviceNotification) => {
     if (item.kind === 'announcement') return item.note;
+    if (item.notification_type === 'EDITOR_IDENTITY') return item.status === 'APPROVED' ? `Admin đã duyệt yêu cầu chuyển sang danh tính “${item.target_name}”. Danh tính mới đã được áp dụng.` : `Admin đã từ chối yêu cầu chuyển sang danh tính “${item.target_name}”. Danh tính hiện tại được giữ nguyên.`;
     if (item.notification_type === 'PHOTO_DELETE' && item.status === 'REJECTED') {
       const reviewer = item.note?.match(/Admin xử lý:\s*([^\n.]+)/)?.[1]?.trim();
       return `Admin quyết định giữ lại ảnh, không duyệt xóa. Cần thêm thời gian để xác minh thông tin trước khi xét duyệt.${reviewer ? ` Admin xử lý: ${reviewer}.` : ''} Vui lòng liên hệ Admin.`;
@@ -325,12 +348,12 @@ export function DeviceNotifications({ members, editorName, onOpenMember }: Props
                   {item.kind === 'announcement' ? <span className="block w-fit rounded bg-amber-300 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-950">THÔNG BÁO CHUNG</span> : <Heart className="mr-1 inline h-4 w-4 fill-rose-400 text-rose-500 align-[-3px]"/>}
                   {item.kind === 'announcement' ? <span className="mt-1 block">{titleFor(item)}</span> : titleFor(item)}
                 </p>
-                {item.kind !== 'announcement' && <p className="mt-1 text-xs text-stone-700">Hồ sơ: <button type="button" onClick={() => void openMemberFromNotice(item)} className="font-bold text-red-900 underline">{item.target_name || 'Thành viên'}</button></p>}
+                {item.kind !== 'announcement' && item.notification_type !== 'EDITOR_IDENTITY' && <p className="mt-1 text-xs text-stone-700">Hồ sơ: <button type="button" onClick={() => void openMemberFromNotice(item)} className="font-bold text-red-900 underline">{item.target_name || 'Thành viên'}</button></p>}
                 <p className="mt-1 text-xs text-stone-600">{item.kind === 'announcement' ? 'Người gửi: Admin (' + (item.sender_name || 'Admin') + ')' : 'Người sửa: ' + (item.sender_name || 'Admin')}</p>
                 {item.kind === 'announcement'
                   ? <div className="mt-2 rounded-xl border border-amber-300 bg-white px-3 py-2 text-sm leading-relaxed text-stone-800 whitespace-pre-wrap">{decisionTextFor(item)}</div>
                   : <>
-                    {item.notification_type !== 'PHOTO_DELETE' && <p className="mt-1 text-xs leading-relaxed text-stone-600">Ghi chú của bạn: {item.note?.trim() || 'Không có ghi chú.'}</p>}
+                    {item.notification_type !== 'PHOTO_DELETE' && item.notification_type !== 'EDITOR_IDENTITY' && <p className="mt-1 text-xs leading-relaxed text-stone-600">Ghi chú của bạn: {item.note?.trim() || 'Không có ghi chú.'}</p>}
                     <div className={`mt-2 rounded-xl border px-3 py-2 text-xs leading-relaxed ${item.status === 'APPROVED' ? 'border-emerald-100 bg-emerald-50 text-emerald-800' : 'border-rose-100 bg-rose-50 text-rose-800'}`}>{decisionTextFor(item)}</div>
                     <div className="mt-2 rounded-xl border border-stone-200 bg-white p-2.5">
                       <p className="mb-2 text-[11px] font-bold text-stone-700">Liên hệ Admin{item.notification_type === 'PHOTO_DELETE' ? (item.note?.match(/Admin xử lý:\s*([^\n.]+)/)?.[1]?.trim() ? ` (${item.note.match(/Admin xử lý:\s*([^\n.]+)/)?.[1]?.trim()})` : '') : ''}</p>
