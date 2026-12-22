@@ -137,12 +137,13 @@ async function getMemberDeviceSummary(): Promise<string> {
   }
   return `${device} · ${os} · ${browser}`;
 }
-async function recordSuccessfulMemberLogin(userId: string, memberName: string): Promise<void> {
+async function recordSuccessfulMemberLogin(userId: string, memberName: string, editorId?: string): Promise<void> {
   if (!supabase || !userId) return;
   const deviceModel = await getMemberDeviceSummary();
   try {
     const { error } = await supabase.from('member_login_events').insert({
       user_id: userId,
+      editor_id: editorId || null,
       member_name: memberName.trim().slice(0, 100) || 'Thành viên chưa khai báo tên',
       role: 'member',
       device_model: deviceModel.slice(0, 120),
@@ -154,7 +155,7 @@ async function recordSuccessfulMemberLogin(userId: string, memberName: string): 
 }
 
 /** Ghi nhận mỗi lần ứng dụng được mở hoặc quay lại foreground khi thành viên đã đăng nhập. */
-async function recordMemberAppOpen(memberName: string): Promise<void> {
+async function recordMemberAppOpen(memberName: string, editorId?: string): Promise<void> {
   if (!supabase) return;
   try {
     const { data } = await supabase.auth.getUser();
@@ -163,6 +164,7 @@ async function recordMemberAppOpen(memberName: string): Promise<void> {
     const deviceModel = await getMemberDeviceSummary();
     const { error } = await supabase.from('member_app_open_events').insert({
       user_id: user.id,
+      editor_id: editorId || null,
       member_name: memberName.trim().slice(0, 100) || 'Thành viên chưa khai báo tên',
       role: 'member',
       device_model: deviceModel.slice(0, 120),
@@ -569,9 +571,14 @@ export function useGenealogyStore() {
     if (pendingMemberLoginRef.current && fullName && supabase) {
       pendingMemberLoginRef.current = false;
       const { data } = await supabase.auth.getUser();
-      if (data.user) void recordSuccessfulMemberLogin(data.user.id, fullName);
+      if (data.user) void recordSuccessfulMemberLogin(data.user.id, fullName, identityId);
     }
   }, [editorIdentityId]);
+  useEffect(() => {
+    if (role === 'member' && editorName.trim() && !editorIdentityId && supabase) {
+      void setEditorName(editorName).catch((error) => console.warn('Không khởi tạo được ID Tên người sửa:', error));
+    }
+  }, [role, editorName, editorIdentityId, setEditorName]);
   const selectEditorIdentity = useCallback(async (identityId: string, name: string) => {
     if (!supabase) throw new Error('Chưa kết nối máy chủ.');
     const { data: auth } = await supabase.auth.getUser();
@@ -728,7 +735,7 @@ export function useGenealogyStore() {
       const now = Date.now();
       if (now - lastRecordedAt < 5000) return;
       lastRecordedAt = now;
-      void recordMemberAppOpen(editorName);
+      void recordMemberAppOpen(editorName, editorIdentityId);
     };
     recordIfVisible();
     document.addEventListener('visibilitychange', recordIfVisible);
@@ -739,7 +746,7 @@ export function useGenealogyStore() {
       window.removeEventListener('pageshow', recordIfVisible);
       window.removeEventListener('focus', recordIfVisible);
     };
-  }, [role, editorName]);
+  }, [role, editorName, editorIdentityId]);
 
   // Local persistence + cross-tab sync when running without Supabase .env
   const persistLocal = useCallback(
@@ -1943,7 +1950,7 @@ export function useGenealogyStore() {
           return null;
         }
         if (role === 'member') {
-          if (editorName.trim()) void recordSuccessfulMemberLogin(data.user.id, editorName);
+          if (editorName.trim()) void recordSuccessfulMemberLogin(data.user.id, editorName, editorIdentityId);
           else pendingMemberLoginRef.current = true;
         }
         setRole(role);
@@ -1961,7 +1968,7 @@ export function useGenealogyStore() {
       }
       return null;
     },
-    [editorName, setRole, showToast],
+    [editorName, editorIdentityId, setRole, showToast],
   );
 
   // Passkeys chỉ xuất hiện trên hostname Vercel đã chốt; Cloudflare vẫn đăng nhập mật khẩu như cũ.
@@ -1998,7 +2005,7 @@ export function useGenealogyStore() {
     setRole(r);
     showToast(r === 'admin' ? 'Đã đăng nhập Passkey với quyền Admin.' : 'Đã đăng nhập Passkey với quyền Thành viên.', 'success');
     return r;
-  }, [editorName, setRole, showToast]);
+  }, [editorName, editorIdentityId, setRole, showToast]);
 
   const verifyAdminForEditTab = useCallback(
     (_password?: string): boolean => {
