@@ -14,6 +14,16 @@ type AdminNotice = {
 const STORAGE_KEY = 'gia_pha_admin_notice_seen_v1';
 const NOTICES_KEY = 'gia_pha_admin_notice_items_v1';
 const KNOWN_QUEUE_IDS_KEY = 'gia_pha_admin_known_queue_ids_v1';
+const REAL_NAME_STATUS_KEY = 'gia_pha_admin_real_name_request_status_v1';
+
+function readRealNameStatuses(): Record<string, string> | null {
+  try {
+    const raw = localStorage.getItem(REAL_NAME_STATUS_KEY);
+    if (raw === null) return null;
+    const value = JSON.parse(raw);
+    return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, string> : {};
+  } catch { return null; }
+}
 
 function readKnownQueueIds(): string[] | null {
   try {
@@ -56,6 +66,7 @@ export function AdminProposalNotifications({
   const [open, setOpen] = useState(false);
   const [identityPendingCount, setIdentityPendingCount] = useState(0);
   const knownIdsRef = useRef<Set<string> | null>(null);
+  const realNameStatusesRef = useRef<Record<string, string> | null>(readRealNameStatuses());
   // Refs make "mark as read" immediate even if a 6-second poll is still in flight.
   const seenRef = useRef<string[]>(readSeen());
   const loadSequenceRef = useRef(0);
@@ -66,10 +77,11 @@ export function AdminProposalNotifications({
   const load = useCallback(async () => {
     if (!supabase) return;
     const sequence = ++loadSequenceRef.current;
-    const [requestsRes, mediaRes, identityRes] = await Promise.all([
+    const [requestsRes, mediaRes, identityRes, realNameRes] = await Promise.all([
       supabase.from('pending_requests').select('req_id,target_id,type,by,ts,status,changes').eq('status', 'PENDING').order('ts', { ascending: false }).limit(100),
       supabase.from('member_media').select('id,member_id,xoa_de_xuat_boi,xoa_de_xuat_luc').not('xoa_de_xuat_boi', 'is', null).neq('xoa_de_xuat_boi', '').limit(100),
       supabase.from('member_editor_identity_change_requests').select('id,requested_editor_name,current_editor_id,requested_at,status').eq('status', 'PENDING').order('requested_at', { ascending: false }).limit(100),
+      supabase.from('member_real_name_change_requests').select('id,target_editor_name,completed_editor_name,requested_by,created_at,completed_at,status').order('created_at', { ascending: false }).limit(500),
     ]);
     if (!identityRes.error) setIdentityPendingCount(identityRes.data?.length ?? 0);
     // Ignore an older response that completed after a newer refresh.
@@ -124,6 +136,39 @@ export function AdminProposalNotifications({
           createdAt: new Date(request.requested_at).getTime() || Date.now(),
         });
       }
+    }
+
+    // Theo dõi yêu cầu Admin bắt thành viên khai báo lại tên. Chỉ tạo thông báo
+    // khi trạng thái chuyển từ PENDING sang COMPLETED, tức thành viên đã lưu tên mới.
+    if (!realNameRes.error && realNameRes.data) {
+      const rows = realNameRes.data as Array<{
+        id: string; target_editor_name: string; completed_editor_name: string;
+        requested_by: string; created_at: string; completed_at: string | null; status: string;
+      }>;
+      let knownStatuses = realNameStatusesRef.current;
+      if (knownStatuses === null) {
+        // Lần đầu triển khai: lấy trạng thái hiện tại làm mốc, không phát lại lịch sử cũ.
+        knownStatuses = Object.fromEntries(rows.map((row) => [row.id, row.status]));
+      } else {
+        for (const row of rows) {
+          if (knownStatuses[row.id] === 'PENDING' && row.status === 'COMPLETED') {
+            const oldName = row.target_editor_name?.trim() || 'Chưa rõ tên cũ';
+            const newName = row.completed_editor_name?.trim() || 'Tên mới';
+            next.push({
+              id: 'real-name-completed:' + row.id,
+              title: 'Thành viên đã đổi tên theo yêu cầu của Admin thành công',
+              detail: `Từ: “${oldName}” → Sang: “${newName}” · Thành viên đã xác nhận và lưu tên mới.`,
+              createdAt: row.completed_at ? new Date(row.completed_at).getTime() : Date.now(),
+            });
+          }
+          knownStatuses[row.id] = row.status;
+        }
+      }
+      realNameStatusesRef.current = knownStatuses;
+      try {
+        const entries = Object.entries(knownStatuses).slice(-1000);
+        localStorage.setItem(REAL_NAME_STATUS_KEY, JSON.stringify(Object.fromEntries(entries)));
+      } catch { /* storage may be unavailable */ }
     }
 
     // Ký ức có khu vực thông báo riêng trong nút Ký ức; không trộn vào chuông Duyệt.
@@ -188,6 +233,7 @@ export function AdminProposalNotifications({
       .on('postgres_changes', { event: '*', schema: 'public', table: 'pending_requests' }, () => { void load(); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'member_media' }, () => { void load(); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'member_editor_identity_change_requests' }, () => { void load(); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'member_real_name_change_requests' }, () => { void load(); })
       .subscribe();
     window.addEventListener('focus', onFocus);
     document.addEventListener('visibilitychange', onVisible);
