@@ -1685,7 +1685,6 @@ export function App() {
       {(store.role === 'member' || store.role === 'admin') && (!store.editorName.trim() || (store.role === 'member' && Boolean(store.pendingEditorNameRequestId))) && (
         <EditorNameRequiredModal
           onSave={store.completeEditorNameChangeRequest}
-          onSelectIdentity={store.selectEditorIdentity}
           isReentry={Boolean(store.pendingEditorNameRequestId)}
         />
       )}
