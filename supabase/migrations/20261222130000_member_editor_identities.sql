@@ -34,6 +34,20 @@ create policy member_editor_identities_admin_update
   using (public.current_role_name() = 'admin')
   with check (public.current_role_name() = 'admin');
 
+drop policy if exists member_editor_identities_member_reentry_update on public.member_editor_identities;
+create policy member_editor_identities_member_reentry_update
+  on public.member_editor_identities for update to authenticated
+  using (
+    auth_user_id = auth.uid()
+    and exists (
+      select 1 from public.member_real_name_change_requests r
+      where r.editor_id = member_editor_identities.id
+        and r.user_id = auth.uid()
+        and r.status = 'PENDING'
+    )
+  )
+  with check (auth_user_id = auth.uid());
+
 alter table public.member_login_events
   add column if not exists editor_id uuid references public.member_editor_identities(id) on delete set null;
 alter table public.member_app_open_events
