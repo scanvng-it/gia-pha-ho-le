@@ -28,10 +28,11 @@ create policy member_editor_identities_insert_own
   with check (auth_user_id = auth.uid() and public.current_role_name() = 'member');
 
 drop policy if exists member_editor_identities_update_own on public.member_editor_identities;
-create policy member_editor_identities_update_own
+drop policy if exists member_editor_identities_admin_update on public.member_editor_identities;
+create policy member_editor_identities_admin_update
   on public.member_editor_identities for update to authenticated
-  using (auth_user_id = auth.uid() or public.current_role_name() = 'admin')
-  with check (auth_user_id = auth.uid() or public.current_role_name() = 'admin');
+  using (public.current_role_name() = 'admin')
+  with check (public.current_role_name() = 'admin');
 
 alter table public.member_login_events
   add column if not exists editor_id uuid references public.member_editor_identities(id) on delete set null;
