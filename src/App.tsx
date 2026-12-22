@@ -553,7 +553,7 @@ export function App() {
           }
         />
         {(store.role === 'member' || store.role === 'admin') && !store.editorName.trim() && (
-          <EditorNameRequiredModal onSave={store.setEditorName} onSelectIdentity={store.selectEditorIdentity} />
+          <EditorNameRequiredModal onSave={store.setEditorName} />
         )}
         {store.toast && (
           <div
