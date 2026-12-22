@@ -200,19 +200,29 @@ export function MemberEditorIdentityRequest({ currentEditorId, editorName, showT
       setMessage('Vui lòng chọn danh tính đã lưu hoặc nhập họ tên mới.');
       return;
     }
-    const { error } = await supabase.from('member_editor_identity_change_requests').insert({
+    const { data: createdRequest, error } = await supabase.from('member_editor_identity_change_requests').insert({
       auth_user_id: authUserId.current,
       current_editor_id: currentEditorId,
       requested_editor_id: requestedId,
       requested_editor_name: requestedName,
       reason: reason.trim(),
       status: 'PENDING',
-    });
+    }).select('id').single();
     if (error) {
       setPending(false);
       setMessage('Không gửi được yêu cầu. Vui lòng thử lại.');
       showToast?.('Không gửi được yêu cầu đổi người sửa.', 'error');
       return;
+    }
+    if (createdRequest?.id) {
+      try {
+        const key = 'gia_pha_member_identity_pending_requests_v1';
+        const raw = localStorage.getItem(key);
+        const ids = raw ? JSON.parse(raw) : [];
+        const saved = Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string') : [];
+        if (!saved.includes(createdRequest.id)) saved.push(createdRequest.id);
+        localStorage.setItem(key, JSON.stringify(saved.slice(-50)));
+      } catch {}
     }
     setMessage('Đã gửi yêu cầu. Danh tính chỉ đổi sau khi Admin duyệt.');
     showToast?.('Đã gửi yêu cầu đổi người sửa đến Admin.', 'success');
