@@ -16,6 +16,7 @@ interface Props {
   remindDays: GioRemindDays;
   editorName?: string;
   editorIdentityId?: string;
+  showIdentityRequest?: boolean;
   onRemindDaysChange: (days: GioRemindDays) => void;
   onClearSelected: () => void;
   onToggleSelected: (memberId: string, selected: boolean) => void;
@@ -33,6 +34,7 @@ export function GioReminderPanel({
   remindDays,
   editorName,
   editorIdentityId,
+  showIdentityRequest = false,
   onRemindDaysChange,
   onClearSelected,
   onToggleSelected,
@@ -58,7 +60,7 @@ export function GioReminderPanel({
           <Bell className="w-4 h-4" /> Nhắc giỗ của riêng bạn
           {editorName?.trim() ? ` (${editorName.trim()})` : ''}
         </h3>
-        {editorIdentityId && <MemberEditorIdentityRequest currentEditorId={editorIdentityId} editorName={editorName ?? ''} showToast={showToast} watchResults={false} />}
+        {showIdentityRequest && editorIdentityId && <MemberEditorIdentityRequest currentEditorId={editorIdentityId} editorName={editorName ?? ''} showToast={showToast} watchResults={false} />}
       </div>
       <p className="mt-1.5 text-[11px] sm:text-xs text-stone-600 leading-relaxed">
         Tích chọn người muốn nhắc giỗ trong danh sách lịch giỗ phía dưới hoặc trong thẻ chi tiết
