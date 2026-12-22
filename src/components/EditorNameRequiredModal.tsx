@@ -27,7 +27,7 @@ export const EditorNameRequiredModal: React.FC<EditorNameRequiredModalProps> = (
       const { data: auth } = await supabase.auth.getUser();
       if (!auth.user) return;
       const { data, error } = await supabase.from('member_editor_identities').select('id,editor_name').eq('auth_user_id', auth.user.id).order('last_used_at', { ascending: false, nullsFirst: false });
-      if (active && !error) setIdentities((data ?? []).filter((item: {id:string;editor_name:string}) => item.editor_name.trim().split(/\\s+/).length >= 2 && !/^(thành viên chưa khai báo tên|chưa nhập tên người sửa)$/i.test(item.editor_name.trim())) as Array<{id:string;editor_name:string}>);
+      if (active && !error) setIdentities((data ?? []).filter((item: {id:string;editor_name:string}) => item.editor_name.trim().split(/\s+/).length >= 2 && !/^(thành viên chưa khai báo tên|chưa nhập tên người sửa)$/i.test(item.editor_name.trim())) as Array<{id:string;editor_name:string}>);
     };
     void load();
     return () => { active = false; };
