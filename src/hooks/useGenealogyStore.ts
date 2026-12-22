@@ -531,12 +531,93 @@ export function useGenealogyStore() {
     null
   );
 
-  // Nhật ký sửa: "Bạn là ai" (changed_by), lưu localStorage, sửa được trong form Admin.
+  // Nhật ký sửa: "Tên người sửa" (changed_by), lưu localStorage theo thiết bị.
+  const pendingMemberLoginRef = useRef(false);
   const [editorName, setEditorNameState] = useState<string>(() => loadEditorName());
+  const [pendingEditorNameRequestId, setPendingEditorNameRequestId] = useState<string | null>(null);
   const setEditorName = useCallback((name: string) => {
     setEditorNameState(name);
     saveEditorName(name);
+    // Nếu vừa đăng nhập nhưng chưa khai báo tên, chỉ ghi nhật ký login sau khi
+    // người dùng xác nhận họ tên thật để không tạo bản ghi "chưa khai báo tên".
+    if (pendingMemberLoginRef.current && name.trim() && supabase) {
+      pendingMemberLoginRef.current = false;
+      void supabase.auth.getUser().then(({ data }) => {
+        if (data.user) void recordSuccessfulMemberLogin(data.user.id, name);
+      });
+    }
   }, []);
+  // Thành viên nhận yêu cầu khai báo lại theo đúng tài khoản Supabase trên mọi thiết bị.
+  useEffect(() => {
+    if (!supabase || role !== 'member') {
+      setPendingEditorNameRequestId(null);
+      return;
+    }
+    let active = true;
+    const sb = supabase;
+    const loadPendingNameRequest = async () => {
+      const { data: auth } = await sb.auth.getUser();
+      if (!auth.user || !active) return;
+      const cloudName = typeof auth.user.user_metadata?.editor_name === 'string' ? auth.user.user_metadata.editor_name.trim() : '';
+      if (cloudName && active) { setEditorNameState(cloudName); saveEditorName(cloudName); }
+      const { data, error } = await sb
+        .from('member_real_name_change_requests')
+        .select('id')
+        .eq('user_id', auth.user.id)
+        .eq('status', 'PENDING')
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (error) {
+        console.warn('Không kiểm tra được yêu cầu khai báo lại họ tên:', error.message);
+        return;
+      }
+      if (active && data?.id) setPendingEditorNameRequestId(data.id);
+      else if (active) setPendingEditorNameRequestId(null);
+    };
+    void loadPendingNameRequest();
+    const channel = sb
+      .channel('member-real-name-change-request')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'member_real_name_change_requests' }, () => {
+        void loadPendingNameRequest();
+      })
+      .subscribe();
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void loadPendingNameRequest();
+    }, 12000);
+    const onVisible = () => { if (document.visibilityState === 'visible') void loadPendingNameRequest(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+      void sb.removeChannel(channel);
+    };
+  }, [role]);
+
+  const completeEditorNameChangeRequest = useCallback(async (name: string) => {
+    const fullName = name.trim().replace(/\\s+/g, ' ');
+    if (!supabase) {
+      setEditorName(fullName);
+      return;
+    }
+    const { error: profileError } = await supabase.auth.updateUser({ data: { editor_name: fullName } });
+    if (profileError) throw new Error('Không đồng bộ được họ tên với tài khoản. Vui lòng thử lại.');
+    if (!pendingEditorNameRequestId) {
+      setEditorName(fullName);
+      return;
+    }
+    const { error } = await supabase
+      .from('member_real_name_change_requests')
+      .update({ status: 'COMPLETED', completed_at: new Date().toISOString() })
+      .eq('id', pendingEditorNameRequestId)
+      .eq('status', 'PENDING');
+    if (error) throw new Error('Chưa xác nhận được yêu cầu đổi họ tên. Vui lòng thử lại.');
+    setEditorName(fullName);
+    setPendingEditorNameRequestId(null);
+    setToast({ message: 'Đã cập nhật Tên người sửa theo yêu cầu của Admin.', tone: 'success' });
+  }, [pendingEditorNameRequestId, setEditorName]);
+
   // Toast nhắc chạy migration nhật ký chỉ hiện một lần mỗi phiên.
   const changeLogToastShownRef = useRef(false);
 
@@ -597,7 +678,7 @@ export function useGenealogyStore() {
 
   // Đếm lượt mở ứng dụng riêng với lượt đăng nhập: ghi lúc mở app và mỗi lần quay lại foreground.
   useEffect(() => {
-    if (role !== 'member' || !supabase || typeof document === 'undefined') return;
+    if (role !== 'member' || !editorName.trim() || !supabase || typeof document === 'undefined') return;
     let lastRecordedAt = 0;
     const recordIfVisible = () => {
       if (document.visibilityState !== 'visible') return;
@@ -606,7 +687,7 @@ export function useGenealogyStore() {
       const now = Date.now();
       if (now - lastRecordedAt < 5000) return;
       lastRecordedAt = now;
-      void recordMemberAppOpen(loadEditorName() || editorName);
+      void recordMemberAppOpen(editorName);
     };
     recordIfVisible();
     document.addEventListener('visibilitychange', recordIfVisible);
@@ -1820,7 +1901,10 @@ export function useGenealogyStore() {
           await supabase.auth.signOut();
           return null;
         }
-        if (role === 'member') void recordSuccessfulMemberLogin(data.user.id, editorName);
+        if (role === 'member') {
+          if (editorName.trim()) void recordSuccessfulMemberLogin(data.user.id, editorName);
+          else pendingMemberLoginRef.current = true;
+        }
         setRole(role);
         showToast(
           role === 'admin'
@@ -1866,7 +1950,10 @@ export function useGenealogyStore() {
       showToast('Tài khoản Passkey chưa được gán quyền hợp lệ. Đã hủy đăng nhập.', 'error');
       return null;
     }
-    if (r === 'member') void recordSuccessfulMemberLogin(data.user.id, editorName);
+    if (r === 'member') {
+      if (editorName.trim()) void recordSuccessfulMemberLogin(data.user.id, editorName);
+      else pendingMemberLoginRef.current = true;
+    }
     setRole(r);
     showToast(r === 'admin' ? 'Đã đăng nhập Passkey với quyền Admin.' : 'Đã đăng nhập Passkey với quyền Thành viên.', 'success');
     return r;
@@ -3833,6 +3920,8 @@ export function useGenealogyStore() {
     restoreStoryFromHistory,
     editorName,
     setEditorName,
+    pendingEditorNameRequestId,
+    completeEditorNameChangeRequest,
     // Mục 4: xác nhận cả họ + nhắc giỗ cá nhân
     confirmations,
     confirmationAvailable,
