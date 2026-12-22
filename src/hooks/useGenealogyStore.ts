@@ -137,7 +137,7 @@ async function getMemberDeviceSummary(): Promise<string> {
   }
   return `${device} · ${os} · ${browser}`;
 }
-async function recordSuccessfulMemberLogin(userId: string, memberName: string, editorId?: string): Promise<void> {
+async async function recordSuccessfulMemberLogin(userId: string, memberName: string, editorId?: string): Promise<void> {
   if (!supabase || !userId) return;
   const deviceModel = await getMemberDeviceSummary();
   try {
