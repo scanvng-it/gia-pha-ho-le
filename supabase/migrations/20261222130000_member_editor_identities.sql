@@ -1,0 +1,51 @@
+-- Stable editor identities are separate from Supabase Auth users.
+-- Additive only: existing activity and genealogy records remain untouched.
+create table if not exists public.member_editor_identities (
+  id uuid primary key default gen_random_uuid(),
+  auth_user_id uuid not null references auth.users(id) on delete cascade,
+  editor_name text not null check (char_length(btrim(editor_name)) between 3 and 80),
+  normalized_editor_name text generated always as (
+    lower(regexp_replace(btrim(editor_name), '\\s+', ' ', 'g'))
+  ) stored,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  last_used_at timestamptz
+);
+
+create index if not exists member_editor_identities_auth_user_idx
+  on public.member_editor_identities (auth_user_id, last_used_at desc nulls last);
+
+alter table public.member_editor_identities enable row level security;
+
+drop policy if exists member_editor_identities_select_own on public.member_editor_identities;
+create policy member_editor_identities_select_own
+  on public.member_editor_identities for select to authenticated
+  using (auth_user_id = auth.uid() or public.current_role_name() = 'admin');
+
+drop policy if exists member_editor_identities_insert_own on public.member_editor_identities;
+create policy member_editor_identities_insert_own
+  on public.member_editor_identities for insert to authenticated
+  with check (auth_user_id = auth.uid() and public.current_role_name() = 'member');
+
+drop policy if exists member_editor_identities_update_own on public.member_editor_identities;
+create policy member_editor_identities_update_own
+  on public.member_editor_identities for update to authenticated
+  using (auth_user_id = auth.uid() or public.current_role_name() = 'admin')
+  with check (auth_user_id = auth.uid() or public.current_role_name() = 'admin');
+
+alter table public.member_login_events
+  add column if not exists editor_id uuid references public.member_editor_identities(id) on delete set null;
+alter table public.member_app_open_events
+  add column if not exists editor_id uuid references public.member_editor_identities(id) on delete set null;
+alter table public.member_real_name_change_requests
+  add column if not exists editor_id uuid references public.member_editor_identities(id) on delete set null;
+
+create index if not exists member_login_events_editor_created_idx
+  on public.member_login_events (editor_id, created_at desc);
+create index if not exists member_app_open_events_editor_created_idx
+  on public.member_app_open_events (editor_id, created_at desc);
+create index if not exists member_real_name_change_requests_editor_status_idx
+  on public.member_real_name_change_requests (editor_id, status, created_at desc);
+
+comment on table public.member_editor_identities is
+  'Stable per-person editor identity; deliberately independent of shared Supabase Auth user_id.';
