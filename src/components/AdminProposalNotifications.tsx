@@ -54,6 +54,7 @@ export function AdminProposalNotifications({
   const [notices, setNotices] = useState<AdminNotice[]>(readNotices);
   const [seen, setSeen] = useState<string[]>(readSeen);
   const [open, setOpen] = useState(false);
+  const [identityPendingCount, setIdentityPendingCount] = useState(0);
   const knownIdsRef = useRef<Set<string> | null>(null);
   // Refs make "mark as read" immediate even if a 6-second poll is still in flight.
   const seenRef = useRef<string[]>(readSeen());
@@ -65,10 +66,12 @@ export function AdminProposalNotifications({
   const load = useCallback(async () => {
     if (!supabase) return;
     const sequence = ++loadSequenceRef.current;
-    const [requestsRes, mediaRes] = await Promise.all([
+    const [requestsRes, mediaRes, identityRes] = await Promise.all([
       supabase.from('pending_requests').select('req_id,target_id,type,by,ts,status,changes').eq('status', 'PENDING').order('ts', { ascending: false }).limit(100),
       supabase.from('member_media').select('id,member_id,xoa_de_xuat_boi,xoa_de_xuat_luc').not('xoa_de_xuat_boi', 'is', null).neq('xoa_de_xuat_boi', '').limit(100),
+      supabase.from('member_editor_identity_change_requests').select('id,requested_editor_name,current_editor_id,requested_at,status').eq('status', 'PENDING').order('requested_at', { ascending: false }).limit(100),
     ]);
+    if (!identityRes.error) setIdentityPendingCount(identityRes.data?.length ?? 0);
     // Ignore an older response that completed after a newer refresh.
     if (sequence !== loadSequenceRef.current) return;
     const next: AdminNotice[] = [];
@@ -111,6 +114,17 @@ export function AdminProposalNotifications({
       }
     }
 
+
+    if (!identityRes.error && identityRes.data) {
+      for (const request of identityRes.data as { id: string; requested_editor_name: string; requested_at: string }[]) {
+        next.push({
+          id: 'editor-identity:' + request.id,
+          title: 'Có yêu cầu đổi người sửa cần duyệt',
+          detail: 'Xin chuyển sang: ' + request.requested_editor_name,
+          createdAt: new Date(request.requested_at).getTime() || Date.now(),
+        });
+      }
+    }
 
     // Ký ức có khu vực thông báo riêng trong nút Ký ức; không trộn vào chuông Duyệt.
     // If Admin opened the FIFO queue, also consume notices from a poll
@@ -165,16 +179,22 @@ export function AdminProposalNotifications({
     void load();
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible') void load();
-    }, 30000);
+    }, 5000);
     const onFocus = () => void load();
     const onVisible = () => {
       if (document.visibilityState === 'visible') void load();
     };
+    const channel = supabase.channel('admin-live-notification-badges')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'pending_requests' }, () => { void load(); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'member_media' }, () => { void load(); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'member_editor_identity_change_requests' }, () => { void load(); })
+      .subscribe();
     window.addEventListener('focus', onFocus);
     document.addEventListener('visibilitychange', onVisible);
     return () => {
       window.clearInterval(timer);
       window.removeEventListener('focus', onFocus);
+      void supabase!.removeChannel(channel);
       document.removeEventListener('visibilitychange', onVisible);
     };
   }, [load]);
@@ -244,7 +264,7 @@ export function AdminProposalNotifications({
       >
         <Bell className="w-3.5 h-3.5" />
         <span className="hidden sm:inline">Duyệt</span>
-        <span className="px-1.5 py-0.2 rounded-full bg-red-900 text-white text-[10px]">{queueCount}</span>
+        <span className="px-1.5 py-0.2 rounded-full bg-red-900 text-white text-[10px]">{queueCount + identityPendingCount}</span>
         {unread.length > 0 && <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-emerald-400 px-1 text-[9px] font-extrabold text-emerald-950 ring-1 ring-white">{unread.length > 9 ? '9+' : unread.length}</span>}
       </button>
     </>
