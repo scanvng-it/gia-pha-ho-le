@@ -32,7 +32,7 @@ export function MemberEditorIdentityRequest({ currentEditorId, editorName, showT
     const userId = authUserId.current;
     if (!userId) return;
     let pendingRequestIds: string[] = [];
-    if (watchOnly && !currentEditorId) {
+    if (watchOnly) {
       try {
         const raw = localStorage.getItem('gia_pha_member_identity_pending_requests_v1');
         const parsed = raw ? JSON.parse(raw) : [];
