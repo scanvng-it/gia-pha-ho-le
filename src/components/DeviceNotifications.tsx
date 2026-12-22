@@ -335,7 +335,7 @@ export function DeviceNotifications({ members, editorName, onOpenMember }: Props
 
   if (!supabase) return null;
   return <>
-    {open && <section className="fixed right-4 top-20 z-[70] flex max-h-[min(70vh,34rem)] w-[min(23rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-2xl">
+    {open && <section className="fixed right-4 top-20 z-[9999] flex max-h-[min(70vh,34rem)] w-[min(23rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-2xl">
       <header className="flex items-center justify-between border-b border-stone-100 bg-amber-50 px-4 py-3">
         <div><h2 className="text-sm font-extrabold text-stone-900">Thông báo của thiết bị này</h2><p className="text-[11px] text-stone-600">{unreadCount ? unreadCount + ' thông báo chưa đọc' : 'Đã xem hết thông báo'}</p></div>
         <div className="flex items-center gap-1">
