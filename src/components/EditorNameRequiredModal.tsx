@@ -1,17 +1,20 @@
 import React, { useState } from 'react';
+import { Loader2 } from 'lucide-react';
 import { AlertTriangle, BadgeCheck, ShieldAlert, UserRound } from 'lucide-react';
 
 interface EditorNameRequiredModalProps {
-  onSave: (name: string) => void;
+  onSave: (name: string) => void | Promise<void>;
+  isReentry?: boolean;
 }
 
 /**
  * Cổng khai báo họ tên thật trước khi sử dụng các chức năng dành cho người đã đăng nhập.
  * Không có nút bỏ qua/đóng để nhật ký hoạt động không tiếp tục ghi tên mặc định.
  */
-export const EditorNameRequiredModal: React.FC<EditorNameRequiredModalProps> = ({ onSave }) => {
+export const EditorNameRequiredModal: React.FC<EditorNameRequiredModalProps> = ({ onSave, isReentry = false }) => {
   const [name, setName] = useState('');
   const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -25,7 +28,11 @@ export const EditorNameRequiredModal: React.FC<EditorNameRequiredModalProps> = (
       setError('Họ tên không được vượt quá 80 ký tự.');
       return;
     }
-    onSave(fullName);
+    setSaving(true);
+    setError('');
+    Promise.resolve(onSave(fullName)).catch((err) => {
+      setError(err instanceof Error ? err.message : 'Không lưu được họ tên. Vui lòng thử lại.');
+    }).finally(() => setSaving(false));
   };
 
   return (
@@ -43,10 +50,10 @@ export const EditorNameRequiredModal: React.FC<EditorNameRequiredModalProps> = (
           </div>
           <p className="mt-4 text-[11px] font-extrabold tracking-[0.22em] text-amber-300">THÔNG TIN THÀNH VIÊN</p>
           <h2 id="editor-name-title" className="mt-2 text-2xl font-black leading-tight text-white">
-            Vui lòng khai báo họ tên thật
+            {isReentry ? 'Vui lòng xác nhận lại họ tên thật' : 'Vui lòng khai báo họ tên thật'}
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-amber-100/90">
-            Đây là bước quan trọng để xác định người đang tham gia gìn giữ gia phả dòng họ.
+            {isReentry ? 'Admin gia phả đề nghị bạn xác nhận và cập nhật lại họ tên thật.' : 'Đây là bước quan trọng để xác định người đang tham gia gìn giữ gia phả dòng họ.'}
           </p>
         </div>
 
@@ -87,14 +94,15 @@ export const EditorNameRequiredModal: React.FC<EditorNameRequiredModalProps> = (
 
           <div className="flex items-start gap-2 text-[11px] leading-relaxed text-stone-500">
             <BadgeCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
-            <span>Tên được lưu trên thiết bị này để dùng cho những lần truy cập sau. Bạn có thể cập nhật lại trong phần khai báo tên người sửa.</span>
+            <span>{isReentry ? 'Tên mới chỉ được xác nhận sau khi lưu thành công. Yêu cầu của Admin sẽ được hoàn tất khi bạn xác nhận.' : 'Tên người sửa được lưu trên thiết bị này để dùng cho những lần truy cập sau.'}</span>
           </div>
 
           <button
             type="submit"
+            disabled={saving}
             className="w-full rounded-xl bg-gradient-to-r from-red-900 to-red-800 px-4 py-3.5 text-sm font-black tracking-wide text-white shadow-lg shadow-red-950/20 transition hover:from-red-950 hover:to-red-900 active:scale-[0.99]"
           >
-            XÁC NHẬN HỌ TÊN — VÀO ỨNG DỤNG
+            {saving ? <><Loader2 className="mr-2 inline h-4 w-4 animate-spin" /> ĐANG LƯU…</> : isReentry ? 'XÁC NHẬN HỌ TÊN MỚI' : 'XÁC NHẬN HỌ TÊN — VÀO ỨNG DỤNG'}
           </button>
           <p className="text-center text-[10px] font-medium text-stone-500">
             Cần khai báo họ tên để tiếp tục sử dụng đầy đủ chức năng.
