@@ -618,27 +618,31 @@ export function useGenealogyStore() {
     let active = true;
     const sb = supabase;
     const loadPendingNameRequest = async () => {
+      // Không giữ yêu cầu của danh tính trước trong lúc chuyển danh tính.
+      // Nếu không xóa ngay, modal khai báo lại có thể lóe lên theo state cũ
+      // rồi biến mất sau khi truy vấn của danh tính mới hoàn tất.
+      if (active) setPendingEditorNameRequestId(null);
+      const identityAtStart = editorIdentityId;
       const { data: auth } = await sb.auth.getUser();
-      if (!auth.user || !active) return;
-      // Yêu cầu gắn với Tên người sửa trên thiết bị, không chỉ user_id:
-      // một tài khoản có thể được dùng cho nhiều thành viên với tên khác nhau.
+      if (!auth.user || !active || identityAtStart !== editorIdentityId) return;
+      // Yêu cầu gắn với đúng ID danh tính trên thiết bị, không chỉ user_id.
       const currentEditorName = loadEditorName().trim();
-      if (!currentEditorName) { if (active) setPendingEditorNameRequestId(null); return; }
+      if (!currentEditorName) return;
       const { data, error } = await sb
         .from('member_real_name_change_requests')
         .select('id')
         .eq('user_id', auth.user.id)
-        .eq('editor_id', editorIdentityId)
+        .eq('editor_id', identityAtStart)
         .eq('status', 'PENDING')
         .order('created_at', { ascending: false })
         .limit(1)
         .maybeSingle();
+      if (!active || identityAtStart !== editorIdentityId) return;
       if (error) {
         console.warn('Không kiểm tra được yêu cầu khai báo lại họ tên:', error.message);
         return;
       }
-      if (active && data?.id) setPendingEditorNameRequestId(data.id);
-      else if (active) setPendingEditorNameRequestId(null);
+      if (data?.id) setPendingEditorNameRequestId(data.id);
     };
     void loadPendingNameRequest();
     const channel = sb
