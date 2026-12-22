@@ -1945,7 +1945,14 @@ export function useGenealogyStore() {
           return null;
         }
         if (role === 'member') {
-          if (editorName.trim()) void recordSuccessfulMemberLogin(data.user.id, editorName, editorIdentityId);
+          if (editorName.trim()) {
+            let activeIdentityId = editorIdentityId;
+            if (!activeIdentityId) {
+              await setEditorName(editorName);
+              try { activeIdentityId = localStorage.getItem('gia_pha_editor_identity_id_v1') || ''; } catch { /* storage unavailable */ }
+            }
+            void recordSuccessfulMemberLogin(data.user.id, editorName, activeIdentityId);
+          }
           else pendingMemberLoginRef.current = true;
         }
         setRole(role);
@@ -1963,7 +1970,7 @@ export function useGenealogyStore() {
       }
       return null;
     },
-    [editorName, editorIdentityId, setRole, showToast],
+    [editorName, editorIdentityId, setEditorName, setRole, showToast],
   );
 
   // Passkeys chỉ xuất hiện trên hostname Vercel đã chốt; Cloudflare vẫn đăng nhập mật khẩu như cũ.
