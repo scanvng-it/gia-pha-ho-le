@@ -120,6 +120,9 @@ export function DeviceNotifications({ members, editorName, onOpenMember }: Props
         announcementCursor.current
           ? supabase.from('family_chat_messages').select('id,sender_name,message,message_type,created_at').eq('message_type', 'announcement').gt('created_at', announcementCursor.current).order('created_at', { ascending: true }).limit(50)
           : supabase.from('family_chat_messages').select('id,sender_name,message,message_type,created_at').eq('message_type', 'announcement').order('created_at', { ascending: false }).limit(20),
+        pendingIdentityIds.length
+          ? supabase.from('member_editor_identity_change_requests').select('id,requested_editor_name,reason,status,requested_at,reviewed_at,reviewed_by').in('id', pendingIdentityIds)
+          : Promise.resolve({ data: [], error: null }),
       ]);
 
       let next = [...itemsRef.current];
