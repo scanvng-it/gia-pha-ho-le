@@ -136,7 +136,7 @@ export function AdminEditorIdentityRequests({
           {view === 'PENDING' ? 'Không có yêu cầu đổi người sửa đang chờ.' : 'Chưa có yêu cầu đổi người sửa đã xử lý.'}
         </p>
       ) : visibleRows.map((row, index) => {
-        const lockedByEarlier = view === 'PENDING' && firstPendingByMember.get(row.auth_user_id) !== row.id;
+        const lockedByEarlier = view === 'PENDING' && firstPendingByMember.get(row.current_editor_id || row.auth_user_id) !== row.id;
         return (
         <div key={row.id} className="rounded-lg border border-stone-200 bg-white p-3">
           <div className="flex flex-wrap items-center gap-2 text-[10px] text-stone-500">
