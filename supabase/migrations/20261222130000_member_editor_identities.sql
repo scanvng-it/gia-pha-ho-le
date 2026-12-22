@@ -3,7 +3,7 @@
 create table if not exists public.member_editor_identities (
   id uuid primary key default gen_random_uuid(),
   auth_user_id uuid not null references auth.users(id) on delete cascade,
-  editor_name text not null check (char_length(btrim(editor_name)) between 3 and 80),
+  editor_name text not null check (char_length(btrim(editor_name)) between 1 and 80),
   normalized_editor_name text generated always as (
     lower(btrim(editor_name))
   ) stored,
