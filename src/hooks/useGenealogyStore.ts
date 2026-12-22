@@ -550,7 +550,7 @@ export function useGenealogyStore() {
           if (!existing) identityId = '';
         }
         if (!identityId) {
-          const normalized = fullName.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/\\s+/g, ' ').trim();
+          const normalized = fullName.toLocaleLowerCase('vi-VN').replace(/\\s+/g, ' ').trim();
           const { data: candidates } = await supabase.from('member_editor_identities').select('id,editor_name,normalized_editor_name').eq('auth_user_id', auth.user.id);
           const match = (candidates ?? []).filter((item: any) => item.normalized_editor_name === normalized);
           if (match.length === 1) identityId = match[0].id;
