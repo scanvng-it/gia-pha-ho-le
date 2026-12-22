@@ -588,6 +588,10 @@ export function useGenealogyStore() {
     try { localStorage.setItem('gia_pha_editor_identity_id_v1', data.id); } catch { /* storage unavailable */ }
     setEditorNameState(data.editor_name || name);
     saveEditorName(data.editor_name || name);
+    if (pendingMemberLoginRef.current) {
+      pendingMemberLoginRef.current = false;
+      void recordSuccessfulMemberLogin(auth.user.id, data.editor_name || name, data.id);
+    }
   }, []);
   // Thành viên nhận yêu cầu khai báo lại theo đúng tài khoản Supabase trên mọi thiết bị.
   useEffect(() => {
