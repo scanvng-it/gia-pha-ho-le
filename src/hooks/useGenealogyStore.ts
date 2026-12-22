@@ -617,28 +617,31 @@ export function useGenealogyStore() {
     }
     let active = true;
     const sb = supabase;
+    // Xóa trạng thái yêu cầu của danh tính trước đúng một lần khi effect đổi ID;
+    // không xóa trong mỗi lần polling để tránh modal nhấp nháy.
+    setPendingEditorNameRequestId(null);
+    const identityAtStart = editorIdentityId;
     const loadPendingNameRequest = async () => {
       const { data: auth } = await sb.auth.getUser();
       if (!auth.user || !active) return;
-      // Yêu cầu gắn với Tên người sửa trên thiết bị, không chỉ user_id:
-      // một tài khoản có thể được dùng cho nhiều thành viên với tên khác nhau.
+      // Yêu cầu gắn với đúng ID danh tính trên thiết bị, không chỉ user_id.
       const currentEditorName = loadEditorName().trim();
-      if (!currentEditorName) { if (active) setPendingEditorNameRequestId(null); return; }
+      if (!currentEditorName) return;
       const { data, error } = await sb
         .from('member_real_name_change_requests')
         .select('id')
         .eq('user_id', auth.user.id)
-        .eq('editor_id', editorIdentityId)
+        .eq('editor_id', identityAtStart)
         .eq('status', 'PENDING')
         .order('created_at', { ascending: false })
         .limit(1)
         .maybeSingle();
+      if (!active) return;
       if (error) {
         console.warn('Không kiểm tra được yêu cầu khai báo lại họ tên:', error.message);
         return;
       }
-      if (active && data?.id) setPendingEditorNameRequestId(data.id);
-      else if (active) setPendingEditorNameRequestId(null);
+      if (data?.id) setPendingEditorNameRequestId(data.id);
     };
     void loadPendingNameRequest();
     const channel = sb
