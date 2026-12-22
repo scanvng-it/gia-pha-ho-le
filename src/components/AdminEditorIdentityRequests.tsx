@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 
 type RequestRow = {
@@ -31,6 +31,8 @@ export function AdminEditorIdentityRequests({
   const [names, setNames] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
   const [processingId, setProcessingId] = useState<string | null>(null);
+  const onCountsChangeRef = useRef(onCountsChange);
+  useEffect(() => { onCountsChangeRef.current = onCountsChange; }, [onCountsChange]);
 
   const load = useCallback(async () => {
     if (!supabase) return;
@@ -45,7 +47,7 @@ export function AdminEditorIdentityRequests({
     }
     const items = (data ?? []) as RequestRow[];
     setRows(items);
-    onCountsChange?.(
+    onCountsChangeRef.current?.(
       items.filter(x => x.status === 'PENDING').length,
       items.filter(x => x.status !== 'PENDING').length,
     );
@@ -60,7 +62,7 @@ export function AdminEditorIdentityRequests({
       setNames(map);
     }
     setError('');
-  }, [onCountsChange]);
+  }, []);
 
   useEffect(() => {
     void load();
