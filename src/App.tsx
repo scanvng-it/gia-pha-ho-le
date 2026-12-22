@@ -586,7 +586,7 @@ export function App() {
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="flex flex-col items-center gap-1 shrink-0">
               <img
-                src="/images/logo-nha-tho-ho-le.webp"
+                src="/images/logo-nha-tho-ho-le.png"
                 alt="Nhà thờ họ Lê"
                 className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl object-cover border border-amber-300/70 shadow-inner"
               />
