@@ -283,7 +283,7 @@ export function AdminProposalNotifications({
               <h2 className="text-sm font-extrabold text-stone-900">Thông báo dành cho Admin</h2>
               <p className="text-[11px] text-stone-600">{unread.length ? unread.length + ' đề xuất mới chưa xem' : 'Không có thông báo mới'}</p>
             </div>
-            <button type="button" aria-label="Đóng" onClick={() => setOpen(false)} className="rounded-lg p-2 text-stone-600 hover:bg-amber-100"><X size={18} /></button>
+            <button type="button" aria-label="Đóng" onClick={() => { markAllSeen(); setOpen(false); }} className="rounded-lg p-2 text-stone-600 hover:bg-amber-100"><X size={18} /></button>
           </header>
           <div className="overflow-y-auto">
             {notices.length === 0 ? (
