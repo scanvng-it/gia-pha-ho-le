@@ -7,7 +7,7 @@ create table if not exists public.member_editor_identity_change_requests (
   requested_editor_id uuid references public.member_editor_identities(id) on delete set null,
   requested_editor_name text not null default '',
   reason text not null default '',
-  status text not null default 'PENDING' check (status in ('PENDING','APPROVED','REJECTED')),
+  status text not null default 'PENDING' check (status in ('PENDING','APPROVED','REJECTED','COMPLETED')),
   requested_at timestamptz not null default now(),
   reviewed_at timestamptz,
   reviewed_by text,
