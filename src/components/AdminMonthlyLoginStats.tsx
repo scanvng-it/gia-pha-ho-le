@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Laptop, RefreshCw, Smartphone, Tablet, Users, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
-type LoginEvent = { user_id: string; member_name: string; device_model: string; created_at: string }; // tên người sửa lấy từ ô nhập khi đăng nhập hoặc mở app.
+type LoginEvent = { user_id: string; editor_id?: string | null; member_name: string; device_model: string; created_at: string }; // tên người sửa lấy từ ô nhập khi đăng nhập hoặc mở app.
 
 export function AdminMonthlyLoginStats({ editorName }: { editorName: string }) {
   const [events, setEvents] = useState<LoginEvent[]>([]);
@@ -21,7 +21,7 @@ export function AdminMonthlyLoginStats({ editorName }: { editorName: string }) {
     const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
     const [{ data, error: queryError }, { data: opened, error: openError }] = await Promise.all([supabase
       .from('member_login_events')
-      .select('user_id,member_name,device_model,created_at')
+      .select('user_id,editor_id,member_name,device_model,created_at')
       .eq('role', 'member')
       .gte('created_at', monthStart)
       .order('created_at', { ascending: false })
@@ -55,7 +55,7 @@ export function AdminMonthlyLoginStats({ editorName }: { editorName: string }) {
   }, [load, open]);
 
   const rows = useMemo(() => {
-    const grouped = new Map<string, { key: string; userId: string; name: string; count: number; opens: number; devices: Map<string, string>; latest: string }>();
+    const grouped = new Map<string, { key: string; userId: string; editorId: string; name: string; count: number; opens: number; devices: Map<string, string>; latest: string }>();
     const addDevice = (row: { devices: Map<string, string> }, event: LoginEvent) => {
       const model = event.device_model?.trim() || 'Chưa nhận diện được model điện thoại';
       const previous = row.devices.get(model);
@@ -64,8 +64,8 @@ export function AdminMonthlyLoginStats({ editorName }: { editorName: string }) {
     for (const event of events) {
       const name = event.member_name?.trim() || 'Chưa nhập tên người sửa';
       const normalizedName = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
-      const key = `${normalizedName}|${event.user_id || ''}`;
-      const row = grouped.get(key) ?? { key, userId: event.user_id, name, count: 0, opens: 0, devices: new Map<string, string>(), latest: event.created_at };
+      const key = event.editor_id || `${normalizedName}|${event.user_id || ''}`;
+      const row = grouped.get(key) ?? { key, userId: event.user_id, editorId: event.editor_id || '', name, count: 0, opens: 0, devices: new Map<string, string>(), latest: event.created_at };
       row.count += 1;
       addDevice(row, event);
       if (event.created_at > row.latest) row.latest = event.created_at;
@@ -75,7 +75,7 @@ export function AdminMonthlyLoginStats({ editorName }: { editorName: string }) {
       const name = event.member_name?.trim() || 'Chưa nhập tên người sửa';
       const normalizedName = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
       const key = `${normalizedName}|${event.user_id || ''}`;
-      const row = grouped.get(key) ?? { key, userId: event.user_id || '', name, count: 0, opens: 0, devices: new Map<string, string>(), latest: event.created_at };
+      const row = grouped.get(key) ?? { key, userId: event.user_id || '', editorId: event.editor_id || '', name, count: 0, opens: 0, devices: new Map<string, string>(), latest: event.created_at };
       row.opens += 1;
       addDevice(row, event);
       if (event.created_at > row.latest) row.latest = event.created_at;
@@ -84,14 +84,14 @@ export function AdminMonthlyLoginStats({ editorName }: { editorName: string }) {
     return [...grouped.values()].sort((a, b) => b.latest.localeCompare(a.latest) || b.opens - a.opens || a.name.localeCompare(b.name, 'vi'));
   }, [events, openEvents]);
 
-  const requestRename = async (row: { userId: string; name: string }) => {
-    if (!supabase || !row.userId || sending) return;
+  const requestRename = async (row: { userId: string; editorId: string; name: string }) => {
+    if (!supabase || !row.userId || !row.editorId || sending) return;
     setSending(true);
     const { data: pending, error: checkError } = await supabase
       .from('member_real_name_change_requests')
       .select('id')
       .eq('user_id', row.userId)
-      .eq('target_editor_name', row.name)
+      .eq('editor_id', row.editorId)
       .eq('status', 'PENDING')
       .limit(1);
     if (checkError) { setError('Chưa kiểm tra được yêu cầu đổi họ tên. Cần cập nhật cơ sở dữ liệu.'); setSending(false); return; }
@@ -99,6 +99,7 @@ export function AdminMonthlyLoginStats({ editorName }: { editorName: string }) {
     const { error: insertError } = await supabase.from('member_real_name_change_requests').insert({
       user_id: row.userId,
       target_editor_name: row.name,
+      editor_id: row.editorId,
       requested_by: editorName.trim() || 'Admin',
     });
     if (insertError) setError('Không gửi được yêu cầu. Vui lòng kiểm tra cập nhật cơ sở dữ liệu.');
@@ -131,7 +132,7 @@ export function AdminMonthlyLoginStats({ editorName }: { editorName: string }) {
         {!loading && !error && rows.map((row) => (
           <div key={row.key} className="mb-2 rounded-xl border border-stone-200 bg-white p-3">
             <div className="flex min-w-0 flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex w-full min-w-0 items-center justify-between gap-2"><span className="min-w-0 break-words text-sm font-bold leading-relaxed text-stone-900">Tên người sửa: {row.name}</span><button type="button" onClick={() => { setError(''); setConfirmTarget({ userId: row.userId, name: row.name }); }} disabled={!row.userId} title={!row.userId ? "Không xác định được tài khoản đăng nhập" : "Yêu cầu thành viên khai báo lại họ tên"} className="shrink-0 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-2 text-[11px] font-extrabold text-amber-900 hover:bg-amber-100">Yêu cầu khai báo lại</button></div>
+              <div className="flex w-full min-w-0 items-center justify-between gap-2"><span className="min-w-0 break-words text-sm font-bold leading-relaxed text-stone-900">Tên người sửa: {row.name}</span><button type="button" onClick={() => { setError(''); setConfirmTarget({ userId: row.userId, editorId: row.editorId, name: row.name }); }} disabled={!row.userId || !row.editorId} title={!row.editorId ? "Danh tính lịch sử cũ chưa có ID riêng" : "Yêu cầu thành viên khai báo lại họ tên"} className="shrink-0 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-2 text-[11px] font-extrabold text-amber-900 hover:bg-amber-100">Yêu cầu khai báo lại</button></div>
               <span className="shrink-0 rounded-lg bg-emerald-100 px-2 py-1 text-xs font-extrabold text-emerald-800">{row.count} lượt đăng nhập</span>
             </div>
             <div className="mt-2 flex items-center justify-between gap-2 text-xs text-stone-700"><strong>Lượt mở ứng dụng</strong><strong>{row.opens} lượt</strong></div>
