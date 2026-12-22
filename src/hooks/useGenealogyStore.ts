@@ -542,7 +542,7 @@ export function useGenealogyStore() {
     const fullName = name.trim().replace(/\\s+/g, ' ');
     if (!fullName) throw new Error('Vui lòng nhập họ tên thật.');
     let identityId = editorIdentityId;
-    if (supabase) {
+    if (supabase && role === 'member') {
       const { data: auth } = await supabase.auth.getUser();
       if (auth.user) {
         if (identityId) {
@@ -572,7 +572,7 @@ export function useGenealogyStore() {
       const { data } = await supabase.auth.getUser();
       if (data.user) void recordSuccessfulMemberLogin(data.user.id, fullName, identityId);
     }
-  }, [editorIdentityId]);
+  }, [editorIdentityId, role]);
   useEffect(() => {
     if (role === 'member' && editorName.trim() && !editorIdentityId && supabase) {
       void setEditorName(editorName).catch((error) => console.warn('Không khởi tạo được ID Tên người sửa:', error));
