@@ -1994,7 +1994,7 @@ export function useGenealogyStore() {
       return null;
     }
     if (r === 'member') {
-      if (editorName.trim()) void recordSuccessfulMemberLogin(data.user.id, editorName);
+      if (editorName.trim()) void recordSuccessfulMemberLogin(data.user.id, editorName, editorIdentityId);
       else pendingMemberLoginRef.current = true;
     }
     setRole(r);
