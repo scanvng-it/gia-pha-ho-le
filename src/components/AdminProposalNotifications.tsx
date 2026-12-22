@@ -67,6 +67,7 @@ export function AdminProposalNotifications({
   const [identityPendingCount, setIdentityPendingCount] = useState(0);
   const knownIdsRef = useRef<Set<string> | null>(null);
   const realNameStatusesRef = useRef<Record<string, string> | null>(readRealNameStatuses());
+  const mountedAtRef = useRef(Date.now());
   // Refs make "mark as read" immediate even if a 6-second poll is still in flight.
   const seenRef = useRef<string[]>(readSeen());
   const loadSequenceRef = useRef(0);
@@ -151,7 +152,8 @@ export function AdminProposalNotifications({
         knownStatuses = Object.fromEntries(rows.map((row) => [row.id, row.status]));
       } else {
         for (const row of rows) {
-          if (knownStatuses[row.id] === 'PENDING' && row.status === 'COMPLETED') {
+          const completedAfterMount = row.status === 'COMPLETED' && Boolean(row.completed_at) && new Date(row.created_at).getTime() >= mountedAtRef.current;
+          if ((knownStatuses[row.id] === 'PENDING' && row.status === 'COMPLETED') || (knownStatuses[row.id] === undefined && completedAfterMount)) {
             const oldName = row.target_editor_name?.trim() || 'Chưa rõ tên cũ';
             const newName = row.completed_editor_name?.trim() || 'Tên mới';
             next.push({
