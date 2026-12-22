@@ -104,28 +104,45 @@ export function MemberEditorIdentityRequest({ currentEditorId, editorName, showT
         handled = localStorage.getItem('gia_pha_editor_switch_handled_v1') === latest.id;
       } catch {}
       if (!handled) {
-        const { data: targetIdentity } = await supabase
+        // Khóa ngay trước truy vấn bất đồng bộ: polling, focus và realtime có thể
+        // gọi load đồng thời; nếu khóa sau await, mỗi lượt đều lên lịch reload.
+        switching.current = true;
+        const { data: targetIdentity, error: targetError } = await supabase
           .from('member_editor_identities')
           .select('editor_name')
           .eq('id', latest.requested_editor_id)
           .eq('auth_user_id', userId)
           .single();
-        if (targetIdentity?.editor_name) {
-          switching.current = true;
-          try {
-            localStorage.setItem('gia_pha_editor_identity_id_v1', latest.requested_editor_id);
-            const savedRaw = localStorage.getItem('gia_pha_saved_editor_identities_v1');
-            const saved = savedRaw ? JSON.parse(savedRaw) : [];
-            const savedIds = Array.isArray(saved) ? saved.filter((id): id is string => typeof id === 'string') : [];
-            if (!savedIds.includes(latest.requested_editor_id)) savedIds.push(latest.requested_editor_id);
-            localStorage.setItem('gia_pha_saved_editor_identities_v1', JSON.stringify(savedIds));
-            localStorage.setItem('gia_pha_editor_switch_handled_v1', latest.id);
-          } catch {}
-          saveEditorName(targetIdentity.editor_name);
-          setMessage('Admin đã duyệt. Đang chuyển sang danh tính mới…');
-          showToast?.('Admin đã duyệt. Đang chuyển sang danh tính mới…', 'success');
-          window.setTimeout(() => window.location.reload(), 1200);
+        if (targetError || !targetIdentity?.editor_name) {
+          switching.current = false;
+          return;
         }
+
+        let currentIdentityId = '';
+        try {
+          currentIdentityId = localStorage.getItem('gia_pha_editor_identity_id_v1') || '';
+          localStorage.setItem('gia_pha_editor_identity_id_v1', latest.requested_editor_id);
+          const savedRaw = localStorage.getItem('gia_pha_saved_editor_identities_v1');
+          const saved = savedRaw ? JSON.parse(savedRaw) : [];
+          const savedIds = Array.isArray(saved) ? saved.filter((id): id is string => typeof id === 'string') : [];
+          if (!savedIds.includes(latest.requested_editor_id)) savedIds.push(latest.requested_editor_id);
+          localStorage.setItem('gia_pha_saved_editor_identities_v1', JSON.stringify(savedIds));
+          // Đánh dấu đã xử lý trước mọi cập nhật UI/reload để lần poll sau không lặp.
+          localStorage.setItem('gia_pha_editor_switch_handled_v1', latest.id);
+        } catch {
+          switching.current = false;
+          return;
+        }
+
+        saveEditorName(targetIdentity.editor_name);
+        // Nếu trình duyệt đã mang đúng danh tính đích thì không reload lần nữa.
+        if (currentIdentityId === latest.requested_editor_id && editorName.trim() === targetIdentity.editor_name.trim()) {
+          setMessage('Danh tính mới đã được áp dụng.');
+          return;
+        }
+        setMessage('Admin đã duyệt. Đang chuyển sang danh tính mới…');
+        showToast?.('Admin đã duyệt. Đang chuyển sang danh tính mới…', 'success');
+        window.setTimeout(() => window.location.reload(), 1200);
       }
     }
   }, [currentEditorId, showToast]);
