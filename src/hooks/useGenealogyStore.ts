@@ -607,8 +607,8 @@ export function useGenealogyStore() {
     if (error) throw new Error('Chưa xác nhận được yêu cầu đổi họ tên. Vui lòng thử lại.');
     setEditorName(fullName);
     setPendingEditorNameRequestId(null);
-    showToast('Đã cập nhật Tên người sửa theo yêu cầu của Admin.', 'success');
-  }, [pendingEditorNameRequestId, setEditorName, showToast]);
+    setToast({ message: 'Đã cập nhật Tên người sửa theo yêu cầu của Admin.', tone: 'success' });
+  }, [pendingEditorNameRequestId, setEditorName]);
 
   // Toast nhắc chạy migration nhật ký chỉ hiện một lần mỗi phiên.
   const changeLogToastShownRef = useRef(false);
