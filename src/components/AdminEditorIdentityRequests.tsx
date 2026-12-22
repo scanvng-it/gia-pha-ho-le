@@ -1,38 +1,154 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 
-type RequestRow = { id:string; auth_user_id:string; current_editor_id:string|null; requested_editor_id:string|null; requested_editor_name:string; reason:string; requested_at:string; status:string };
-export function AdminEditorIdentityRequests({ editorName }: { editorName:string }) {
- const [rows,setRows]=useState<RequestRow[]>([]);
- const [names,setNames]=useState<Record<string,string>>({});
- const [error,setError]=useState('');
- const [open,setOpen]=useState(false);
- const load=useCallback(async()=>{
-  if(!supabase)return;
-  const {data,error}=await supabase.from('member_editor_identity_change_requests').select('*').eq('status','PENDING').order('requested_at',{ascending:true}).limit(100);
-  if(error){setError('Không tải được yêu cầu đổi người sửa.');return;}
-  const items=(data??[]) as RequestRow[];setRows(items);
-  const ids=[...new Set(items.flatMap(x=>[x.current_editor_id,x.requested_editor_id]).filter(Boolean) as string[])];
-  if(ids.length){const {data:identities}=await supabase.from('member_editor_identities').select('id,editor_name').in('id',ids);const map:Record<string,string>={};for(const x of identities??[])map[x.id]=x.editor_name;setNames(map);}
- },[]);
- useEffect(()=>{void load();if(!supabase)return;const timer=window.setInterval(load,10000);return()=>window.clearInterval(timer);},[load]);
- const review=async(row:RequestRow,approve:boolean)=>{
-  if(!supabase)return;
-  const {error}=await supabase.from('member_editor_identity_change_requests').update({status:approve?'APPROVED':'REJECTED',reviewed_at:new Date().toISOString(),reviewed_by:editorName.trim()||'Admin'}).eq('id',row.id).eq('status','PENDING');
-  if(error){setError('Không cập nhật được yêu cầu.');return;}setError('');await load();
- };
- if(!rows.length&&!error)return null;
- return <div className="fixed bottom-24 left-3 z-[145] w-[min(22rem,calc(100vw-1.5rem))]">
-  <button type="button" onClick={()=>setOpen(v=>!v)} className="rounded-full border border-amber-300 bg-red-950 px-4 py-3 text-xs font-extrabold text-amber-50 shadow-xl">Yêu cầu đổi người sửa ({rows.length})</button>
-  {open && <section className="mt-2 max-h-[55vh] overflow-y-auto rounded-xl border border-amber-300 bg-white p-3 shadow-2xl">
-  <div className="flex items-center justify-between gap-2"><h3 className="text-sm font-extrabold text-red-950">Yêu cầu đổi người sửa ({rows.length})</h3><button type="button" onClick={()=>setOpen(false)} className="text-xs font-bold text-stone-600">Đóng</button></div>
-  {error&&<p className="mt-2 text-xs text-red-700">{error}</p>}
-  {rows.map(row=><div key={row.id} className="mt-2 rounded-lg border border-stone-200 bg-amber-50 p-3">
-   <p className="text-xs text-stone-700">Từ: <b>{names[row.current_editor_id??'']??'Chưa rõ'}</b></p>
-   <p className="text-xs text-stone-700">Xin chuyển sang: <b>{names[row.requested_editor_id??'']??row.requested_editor_name}</b></p>
-   {row.reason&&<p className="mt-1 text-xs text-stone-600">Lý do: {row.reason}</p>}
-   <div className="mt-2 flex gap-2"><button onClick={()=>void review(row,true)} className="flex-1 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white">Đồng ý</button><button onClick={()=>void review(row,false)} className="flex-1 rounded-lg bg-stone-600 px-3 py-2 text-xs font-bold text-white">Từ chối</button></div>
-  </div>)}
- </section>}
- </div>;
+type RequestRow = {
+  id: string;
+  auth_user_id: string;
+  current_editor_id: string | null;
+  requested_editor_id: string | null;
+  requested_editor_name: string;
+  reason: string;
+  requested_at: string;
+  reviewed_at?: string | null;
+  reviewed_by?: string | null;
+  status: string;
+};
+
+interface Props {
+  editorName: string;
+  view?: 'PENDING' | 'HISTORY';
+  embedded?: boolean;
+  onCountsChange?: (pending: number, history: number) => void;
+}
+
+export function AdminEditorIdentityRequests({
+  editorName,
+  view = 'PENDING',
+  embedded = false,
+  onCountsChange,
+}: Props) {
+  const [rows, setRows] = useState<RequestRow[]>([]);
+  const [names, setNames] = useState<Record<string, string>>({});
+  const [error, setError] = useState('');
+  const [processingId, setProcessingId] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    if (!supabase) return;
+    const { data, error } = await supabase
+      .from('member_editor_identity_change_requests')
+      .select('*')
+      .order('requested_at', { ascending: true })
+      .limit(500);
+    if (error) {
+      setError('Không tải được yêu cầu đổi người sửa.');
+      return;
+    }
+    const items = (data ?? []) as RequestRow[];
+    setRows(items);
+    onCountsChange?.(
+      items.filter(x => x.status === 'PENDING').length,
+      items.filter(x => x.status !== 'PENDING').length,
+    );
+    const ids = [...new Set(items.flatMap(x => [x.current_editor_id, x.requested_editor_id]).filter(Boolean) as string[])];
+    if (ids.length) {
+      const { data: identities } = await supabase
+        .from('member_editor_identities')
+        .select('id,editor_name')
+        .in('id', ids);
+      const map: Record<string, string> = {};
+      for (const identity of identities ?? []) map[identity.id] = identity.editor_name;
+      setNames(map);
+    }
+    setError('');
+  }, [onCountsChange]);
+
+  useEffect(() => {
+    void load();
+    if (!supabase) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void load();
+    }, 5000);
+    const channel = supabase
+      .channel('admin-editor-identity-queue')
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'member_editor_identity_change_requests',
+      }, () => { void load(); })
+      .subscribe();
+    return () => {
+      window.clearInterval(timer);
+      void supabase!.removeChannel(channel);
+    };
+  }, [load]);
+
+  const review = async (row: RequestRow, approve: boolean) => {
+    if (!supabase || processingId) return;
+    setProcessingId(row.id);
+    const { error } = await supabase
+      .from('member_editor_identity_change_requests')
+      .update({
+        status: approve ? 'APPROVED' : 'REJECTED',
+        reviewed_at: new Date().toISOString(),
+        reviewed_by: editorName.trim() || 'Admin',
+      })
+      .eq('id', row.id)
+      .eq('status', 'PENDING');
+    if (error) {
+      setError('Không cập nhật được yêu cầu. Vui lòng tải lại và thử lại.');
+    } else {
+      setError('');
+      await load();
+    }
+    setProcessingId(null);
+  };
+
+  const pendingRows = rows.filter(x => x.status === 'PENDING').sort((a, b) =>
+    new Date(a.requested_at).getTime() - new Date(b.requested_at).getTime()
+  );
+  const historyRows = rows.filter(x => x.status !== 'PENDING').sort((a, b) =>
+    new Date(b.reviewed_at || b.requested_at).getTime() - new Date(a.reviewed_at || a.requested_at).getTime()
+  );
+  const visibleRows = view === 'PENDING' ? pendingRows : historyRows;
+
+  return (
+    <section className={embedded
+      ? 'rounded-xl border border-amber-300 bg-amber-50/70 p-3 space-y-2'
+      : 'fixed bottom-24 left-3 z-[145] w-[min(22rem,calc(100vw-1.5rem))]'}>
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-sm font-extrabold text-red-950">
+          {view === 'PENDING' ? `Yêu cầu đổi người sửa chờ duyệt (${pendingRows.length})` : `Yêu cầu đổi người sửa đã xử lý (${historyRows.length})`}
+        </h3>
+        {!embedded && <button type="button" onClick={() => void load()} className="text-xs font-bold text-stone-600">Làm mới</button>}
+      </div>
+      {error && <p className="text-xs font-semibold text-rose-700">{error}</p>}
+      {visibleRows.length === 0 ? (
+        <p className="py-4 text-center text-xs text-stone-500">
+          {view === 'PENDING' ? 'Không có yêu cầu đổi người sửa đang chờ.' : 'Chưa có yêu cầu đổi người sửa đã xử lý.'}
+        </p>
+      ) : visibleRows.map((row, index) => (
+        <div key={row.id} className="rounded-lg border border-stone-200 bg-white p-3">
+          <div className="flex flex-wrap items-center gap-2 text-[10px] text-stone-500">
+            {view === 'PENDING' && <span className="rounded bg-red-900 px-2 py-0.5 font-bold text-white">FIFO #{index + 1}</span>}
+            <span>Gửi lúc {new Date(row.requested_at).toLocaleString('vi-VN')}</span>
+            {row.reviewed_at && <span>• Xử lý lúc {new Date(row.reviewed_at).toLocaleString('vi-VN')}</span>}
+          </div>
+          <p className="mt-1 text-xs text-stone-700">Từ danh tính: <b>{names[row.current_editor_id ?? ''] ?? 'Chưa rõ'}</b></p>
+          <p className="mt-1 text-xs text-stone-700">Xin chuyển sang: <b>{names[row.requested_editor_id ?? ''] ?? row.requested_editor_name}</b></p>
+          {row.reason && <p className="mt-1 text-xs text-stone-600">Lý do: {row.reason}</p>}
+          {view === 'HISTORY' ? (
+            <p className={`mt-2 text-xs font-bold ${row.status === 'APPROVED' ? 'text-emerald-700' : 'text-rose-700'}`}>
+              {row.status === 'APPROVED' ? 'ĐÃ DUYỆT' : 'ĐÃ TỪ CHỐI'}
+              {row.reviewed_by ? ` · Admin: ${row.reviewed_by}` : ''}
+            </p>
+          ) : (
+            <div className="mt-2 flex gap-2">
+              <button type="button" disabled={processingId !== null} onClick={() => void review(row, true)} className="min-h-[40px] flex-1 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">Đồng ý</button>
+              <button type="button" disabled={processingId !== null} onClick={() => void review(row, false)} className="min-h-[40px] flex-1 rounded-lg bg-stone-700 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">Từ chối</button>
+            </div>
+          )}
+        </div>
+      ))}
+    </section>
+  );
 }
