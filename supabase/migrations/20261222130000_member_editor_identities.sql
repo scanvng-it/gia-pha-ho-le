@@ -5,7 +5,7 @@ create table if not exists public.member_editor_identities (
   auth_user_id uuid not null references auth.users(id) on delete cascade,
   editor_name text not null check (char_length(btrim(editor_name)) between 3 and 80),
   normalized_editor_name text generated always as (
-    lower(regexp_replace(btrim(editor_name), '\\s+', ' ', 'g'))
+    lower(btrim(editor_name))
   ) stored,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
