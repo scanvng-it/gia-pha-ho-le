@@ -255,7 +255,10 @@ export function DeviceNotifications({ members, editorName, onOpenMember }: Props
 
   const adminContactFor = (item: DeviceNotification) => {
     const reviewer = item.note?.match(/Admin xử lý:\s*([^\n.]+)/)?.[1]?.trim() ?? item.note?.match(/^Admin\s+(.+?)\s+(?:đã|gỡ|từ chối)/i)?.[1]?.trim();
-    const adminName = item.kind === 'announcement' ? item.sender_name : reviewer;
+    // Thông báo danh tính được tổng hợp từ reviewed_by nên sender_name đã có tên Admin,
+    // dù phần note không chứa dòng “Admin xử lý: ...”. Dùng sender_name làm phương án
+    // xác định đúng Admin khi không trích được tên từ note; không fallback sang Admin khác.
+    const adminName = item.kind === 'announcement' ? item.sender_name : (reviewer || item.sender_name);
     const key = String(adminName ?? '').trim().replace(/^admin\s+/i, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     // Liên hệ luôn thuộc đúng Admin đã xử lý/gửi thông báo.
     // Không dùng hồ sơ mặc định hoặc thông tin của Admin khác làm phương án thay thế.
