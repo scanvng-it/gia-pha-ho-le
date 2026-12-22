@@ -73,7 +73,8 @@ export function AdminMonthlyLoginStats({ editorName }: { editorName: string }) {
     }
     for (const event of openEvents) {
       const name = event.member_name?.trim() || 'Chưa nhập tên người sửa';
-      const key = event.user_id || `name:${name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()}`;
+      const normalizedName = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+      const key = `${normalizedName}|${event.user_id || ''}`;
       const row = grouped.get(key) ?? { key, userId: event.user_id || '', name, count: 0, opens: 0, devices: new Map<string, string>(), latest: event.created_at };
       row.opens += 1;
       addDevice(row, event);
