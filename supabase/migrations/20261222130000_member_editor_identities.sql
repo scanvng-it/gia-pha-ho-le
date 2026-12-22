@@ -62,6 +62,43 @@ create index if not exists member_app_open_events_editor_created_idx
 create index if not exists member_real_name_change_requests_editor_status_idx
   on public.member_real_name_change_requests (editor_id, status, created_at desc);
 
+-- Backfill one stable identity for each distinct declared name under the same
+-- shared Auth login, then attach historical activity without changing its content.
+with declared_names as (
+  select user_id as auth_user_id, min(btrim(member_name)) as editor_name,
+         lower(btrim(member_name)) as normalized_name
+  from (
+    select user_id, member_name from public.member_login_events
+    where role = 'member' and user_id is not null and nullif(btrim(member_name), '') is not null
+    union all
+    select user_id, member_name from public.member_app_open_events
+    where role = 'member' and user_id is not null and nullif(btrim(member_name), '') is not null
+  ) activity
+  group by user_id, lower(btrim(member_name))
+)
+insert into public.member_editor_identities (auth_user_id, editor_name)
+select d.auth_user_id, d.editor_name
+from declared_names d
+where not exists (
+  select 1 from public.member_editor_identities i
+  where i.auth_user_id = d.auth_user_id
+    and i.normalized_editor_name = d.normalized_name
+);
+
+update public.member_login_events e
+set editor_id = i.id
+from public.member_editor_identities i
+where e.editor_id is null
+  and e.user_id = i.auth_user_id
+  and lower(btrim(e.member_name)) = i.normalized_editor_name;
+
+update public.member_app_open_events e
+set editor_id = i.id
+from public.member_editor_identities i
+where e.editor_id is null
+  and e.user_id = i.auth_user_id
+  and lower(btrim(e.member_name)) = i.normalized_editor_name;
+
 grant select, insert, update on public.member_editor_identities to authenticated;
 
 comment on table public.member_editor_identities is
