@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { saveEditorName } from '../utils/changeLog';
 
-type Identity = { id: string; editor_name: string };
 type ChangeRequest = { id: string; status: string; requested_editor_id: string | null };
 
 interface Props {
@@ -14,8 +13,6 @@ interface Props {
 }
 
 export function MemberEditorIdentityRequest({ currentEditorId, editorName, showToast, watchOnly = false, watchResults = true }: Props) {
-  const [identities, setIdentities] = useState<Identity[]>([]);
-  const [targetId, setTargetId] = useState('');
   const [reason, setReason] = useState('');
   const [customName, setCustomName] = useState('');
   const [pending, setPending] = useState(false);
@@ -42,35 +39,9 @@ export function MemberEditorIdentityRequest({ currentEditorId, editorName, showT
     const requestQuery = supabase.from('member_editor_identity_change_requests')
       .select('id,status,requested_editor_id')
       .eq('auth_user_id', userId);
-    const [{ data: identityRows }, { data: requestRows }] = await Promise.all([
-      supabase.from('member_editor_identities').select('id,editor_name').eq('auth_user_id', userId),
-      // Ưu tiên ID yêu cầu đã lưu trên trình duyệt cho cả hai cách chọn tên.
-      // Không phụ thuộc current_editor_id vì sau khi chuyển danh tính, ID hiện tại
-      // trên thiết bị có thể đã đổi trong khi yêu cầu vẫn gắn với danh tính cũ.
-      watchOnly && pendingRequestIds.length
-        ? requestQuery.in('id', pendingRequestIds).order('requested_at', { ascending: false }).limit(1)
-        : currentEditorId
-          ? requestQuery.eq('current_editor_id', currentEditorId).order('requested_at', { ascending: false }).limit(1)
-          : Promise.resolve({ data: [] as ChangeRequest[] }),
-    ]);
-    // Danh sách "Danh tính đã có" chỉ gồm các ID từng được lưu trên chính trình duyệt này.
-    // Không lấy toàn bộ danh tính trên tài khoản Supabase để tránh hiện tên chưa từng lưu ở máy.
-    let savedIds: string[] = [];
-    try {
-      const raw = localStorage.getItem('gia_pha_saved_editor_identities_v1');
-      const parsed = raw ? JSON.parse(raw) : [];
-      if (Array.isArray(parsed)) savedIds = parsed.filter((id): id is string => typeof id === 'string');
-      const currentSavedId = localStorage.getItem('gia_pha_editor_identity_id_v1');
-      if (currentSavedId && !savedIds.includes(currentSavedId)) savedIds.push(currentSavedId);
-      if (savedIds.length) localStorage.setItem('gia_pha_saved_editor_identities_v1', JSON.stringify(savedIds));
-    } catch { /* trình duyệt không cho dùng localStorage */ }
-    const savedSet = new Set(savedIds);
-    setIdentities((identityRows ?? []).filter((x: Identity) =>
-      savedSet.has(x.id) &&
-      x.id !== currentEditorId &&
-      x.editor_name.trim().split(/\s+/).length >= 2 &&
-      !/^(thành viên chưa khai báo tên|chưa nhập tên người sửa)$/i.test(x.editor_name.trim())
-    ) as Identity[]);
+    const { data: requestRows } = await requestQuery
+      .order('requested_at', { ascending: false })
+      .limit(1);
 
     const latest = (requestRows?.[0] ?? null) as ChangeRequest | null;
     if (!latest) {
@@ -104,28 +75,45 @@ export function MemberEditorIdentityRequest({ currentEditorId, editorName, showT
         handled = localStorage.getItem('gia_pha_editor_switch_handled_v1') === latest.id;
       } catch {}
       if (!handled) {
-        const { data: targetIdentity } = await supabase
+        // Khóa ngay trước truy vấn bất đồng bộ: polling, focus và realtime có thể
+        // gọi load đồng thời; nếu khóa sau await, mỗi lượt đều lên lịch reload.
+        switching.current = true;
+        const { data: targetIdentity, error: targetError } = await supabase
           .from('member_editor_identities')
           .select('editor_name')
           .eq('id', latest.requested_editor_id)
           .eq('auth_user_id', userId)
           .single();
-        if (targetIdentity?.editor_name) {
-          switching.current = true;
-          try {
-            localStorage.setItem('gia_pha_editor_identity_id_v1', latest.requested_editor_id);
-            const savedRaw = localStorage.getItem('gia_pha_saved_editor_identities_v1');
-            const saved = savedRaw ? JSON.parse(savedRaw) : [];
-            const savedIds = Array.isArray(saved) ? saved.filter((id): id is string => typeof id === 'string') : [];
-            if (!savedIds.includes(latest.requested_editor_id)) savedIds.push(latest.requested_editor_id);
-            localStorage.setItem('gia_pha_saved_editor_identities_v1', JSON.stringify(savedIds));
-            localStorage.setItem('gia_pha_editor_switch_handled_v1', latest.id);
-          } catch {}
-          saveEditorName(targetIdentity.editor_name);
-          setMessage('Admin đã duyệt. Đang chuyển sang danh tính mới…');
-          showToast?.('Admin đã duyệt. Đang chuyển sang danh tính mới…', 'success');
-          window.setTimeout(() => window.location.reload(), 1200);
+        if (targetError || !targetIdentity?.editor_name) {
+          switching.current = false;
+          return;
         }
+
+        let currentIdentityId = '';
+        try {
+          currentIdentityId = localStorage.getItem('gia_pha_editor_identity_id_v1') || '';
+          localStorage.setItem('gia_pha_editor_identity_id_v1', latest.requested_editor_id);
+          const savedRaw = localStorage.getItem('gia_pha_saved_editor_identities_v1');
+          const saved = savedRaw ? JSON.parse(savedRaw) : [];
+          const savedIds = Array.isArray(saved) ? saved.filter((id): id is string => typeof id === 'string') : [];
+          if (!savedIds.includes(latest.requested_editor_id)) savedIds.push(latest.requested_editor_id);
+          localStorage.setItem('gia_pha_saved_editor_identities_v1', JSON.stringify(savedIds));
+          // Đánh dấu đã xử lý trước mọi cập nhật UI/reload để lần poll sau không lặp.
+          localStorage.setItem('gia_pha_editor_switch_handled_v1', latest.id);
+        } catch {
+          switching.current = false;
+          return;
+        }
+
+        saveEditorName(targetIdentity.editor_name);
+        // Nếu trình duyệt đã mang đúng danh tính đích thì không reload lần nữa.
+        if (currentIdentityId === latest.requested_editor_id && editorName.trim() === targetIdentity.editor_name.trim()) {
+          setMessage('Danh tính mới đã được áp dụng.');
+          return;
+        }
+        setMessage('Admin đã duyệt. Đang chuyển sang danh tính mới…');
+        showToast?.('Admin đã duyệt. Đang chuyển sang danh tính mới…', 'success');
+        window.setTimeout(() => window.location.reload(), 1200);
       }
     }
   }, [currentEditorId, showToast]);
@@ -171,15 +159,15 @@ export function MemberEditorIdentityRequest({ currentEditorId, editorName, showT
   const send = async () => {
     if (!supabase || !authUserId.current || pending) return;
     const typedName = customName.trim().replace(/\s+/g, ' ');
-    if (!targetId && (!typedName || typedName.split(/\s+/).length < 2)) {
-      setMessage('Vui lòng chọn danh tính có sẵn hoặc nhập đầy đủ họ tên (ít nhất 2 từ).');
+    if (!typedName || typedName.trim().split(/\s+/).length < 2) {
+      setMessage('Vui lòng nhập đầy đủ họ tên (ít nhất 2 từ).');
       return;
     }
     setPending(true);
     setMessage('');
-    let requestedId = targetId;
-    let requestedName = identities.find(x => x.id === targetId)?.editor_name ?? '';
-    if (!requestedId && typedName) {
+    let requestedId = '';
+    let requestedName = typedName;
+    {
       if (typedName.length > 80) {
         setPending(false);
         setMessage('Họ tên không được vượt quá 80 ký tự.');
@@ -217,7 +205,7 @@ export function MemberEditorIdentityRequest({ currentEditorId, editorName, showT
     }
     if (!requestedId) {
       setPending(false);
-      setMessage('Vui lòng chọn danh tính đã lưu hoặc nhập họ tên mới.');
+      setMessage('Vui lòng nhập họ tên người sửa.');
       return;
     }
     const { data: createdRequest, error } = await supabase.from('member_editor_identity_change_requests').insert({
@@ -272,19 +260,12 @@ export function MemberEditorIdentityRequest({ currentEditorId, editorName, showT
               </div>
               <button type="button" onClick={() => setOpen(false)} className="min-h-9 shrink-0 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-bold text-stone-700">Đóng</button>
             </div>
-            <p className="mt-3 text-xs leading-relaxed text-stone-700">Bạn có thể chọn tên đã lưu trên trình duyệt này hoặc nhập họ tên mới bên dưới. Chỉ cần dùng một trong hai cách; Admin sẽ duyệt trước khi chuyển danh tính.</p>
-            <label className="mt-3 block text-xs font-bold text-stone-800">Danh tính đã có</label>
-            <select value={targetId} onChange={e => { setTargetId(e.target.value); if (e.target.value) setCustomName(''); }} disabled={pending} className="mt-1 w-full min-w-0 rounded-lg border border-stone-300 bg-white p-3 text-sm">
-              <option value="">{identities.length ? '— Chọn tên đã lưu trên trình duyệt này —' : '— Chưa có danh tính nào được lưu trên trình duyệt này —'}</option>
-              {identities.map(x => <option key={x.id} value={x.id}>{x.editor_name}</option>)}
-            </select>
-            <div className="my-3 flex items-center gap-2 text-[10px] font-bold uppercase tracking-wide text-stone-500"><span className="h-px flex-1 bg-amber-200" />Hoặc tự nhập tên khác<span className="h-px flex-1 bg-amber-200" /></div>
-            <label className="block text-xs font-bold text-stone-800">Họ và tên người sửa mới</label>
-            <input value={customName} onChange={e => { setCustomName(e.target.value); if (e.target.value) setTargetId(''); }} disabled={pending} maxLength={80} placeholder="Nhập đầy đủ họ tên (ít nhất 2 từ)" className="mt-1 w-full min-w-0 rounded-lg border border-stone-300 bg-white p-3 text-sm" />
-            <p className="mt-1 text-[10px] text-stone-500">Tên mới sẽ được tạo thành danh tính riêng và chỉ có hiệu lực khi Admin duyệt.</p>
+            <p className="mt-3 text-xs leading-relaxed text-stone-700">Chỉ nhập họ tên người sửa mới; Admin sẽ duyệt trước khi chuyển danh tính.</p>
+            <label className="mt-3 block text-xs font-bold text-stone-800">Họ và tên người sửa mới</label>
+            <input value={customName} onChange={e => setCustomName(e.target.value)} disabled={pending} maxLength={80} placeholder="Nhập đầy đủ họ tên (ít nhất 2 từ)" className="mt-1 w-full min-w-0 rounded-lg border border-stone-300 bg-white p-3 text-sm" />
             <label className="mt-3 block text-xs font-bold text-stone-800">Lý do (không bắt buộc)</label>
             <input value={reason} onChange={e => setReason(e.target.value)} disabled={pending} placeholder="Nhập lý do nếu cần" className="mt-1 w-full min-w-0 rounded-lg border border-stone-300 bg-white p-3 text-sm" />
-            <button type="button" onClick={() => void send()} disabled={pending || (!targetId && !customName.trim())} className="mt-4 min-h-11 w-full rounded-lg bg-red-900 px-3 py-2.5 text-sm font-extrabold text-white disabled:opacity-50">{pending ? 'Đang gửi…' : 'Gửi yêu cầu cho Admin'}</button>
+            <button type="button" onClick={() => void send()} disabled={pending || !customName.trim()} className="mt-4 min-h-11 w-full rounded-lg bg-red-900 px-3 py-2.5 text-sm font-extrabold text-white disabled:opacity-50">{pending ? 'Đang gửi…' : 'Gửi yêu cầu cho Admin'}</button>
             {message && <p className="mt-3 break-words rounded-lg bg-white/80 p-2 text-xs font-semibold text-stone-700">{message}</p>}
           </section>
         </div>

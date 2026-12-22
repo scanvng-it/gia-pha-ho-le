@@ -666,7 +666,19 @@ export function useGenealogyStore() {
   const completeEditorNameChangeRequest = useCallback(async (name: string) => {
     const fullName = name.trim().replace(/\s+/g, ' ');
     if (!fullName) throw new Error('Vui lòng nhập họ tên thật.');
-    if (!supabase || !editorIdentityId) throw new Error('Không xác định được ID danh tính. Vui lòng liên hệ Admin.');
+    if (!supabase) throw new Error('Chưa kết nối máy chủ. Vui lòng thử lại.');
+    if (!editorIdentityId) {
+      // Thiết bị vừa chuyển danh tính có thể đã lưu tên nhưng state ID chưa kịp
+      // khởi tạo. Chỉ tạo/khôi phục ID ở cổng khai báo thông thường; yêu cầu
+      // Admin xác nhận lại họ tên vẫn phải gắn với đúng ID cũ.
+      if (pendingEditorNameRequestId) {
+        throw new Error('Không xác định được ID danh tính của yêu cầu Admin. Vui lòng liên hệ Admin.');
+      }
+      await setEditorName(fullName);
+      setPendingEditorNameRequestId(null);
+      setToast({ message: 'Đã khai báo họ tên và khởi tạo ID danh tính trên thiết bị này.', tone: 'success' });
+      return;
+    }
     const { error: identityError } = await supabase.from('member_editor_identities').update({
       editor_name: fullName, updated_at: new Date().toISOString(), last_used_at: new Date().toISOString(),
     }).eq('id', editorIdentityId);
