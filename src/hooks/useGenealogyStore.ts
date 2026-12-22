@@ -560,8 +560,7 @@ export function useGenealogyStore() {
             identityId = created.id;
           }
         }
-        const { error: updateError } = await supabase.from('member_editor_identities').update({ editor_name: fullName, last_used_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq('id', identityId);
-        if (updateError) throw new Error('Không lưu được danh tính người sửa.');
+        // Existing identities are immutable to members; Admin-approved re-entry has a separate path.
       }
     }
     setEditorIdentityId(identityId);
@@ -585,8 +584,6 @@ export function useGenealogyStore() {
     if (!auth.user) throw new Error('Phiên đăng nhập đã hết hạn.');
     const { data, error } = await supabase.from('member_editor_identities').select('id,editor_name').eq('id', identityId).eq('auth_user_id', auth.user.id).single();
     if (error || !data) throw new Error('Không xác minh được danh tính đã chọn.');
-    const { error: touchError } = await supabase.from('member_editor_identities').update({ last_used_at: new Date().toISOString() }).eq('id', identityId);
-    if (touchError) throw new Error('Không lưu được lựa chọn danh tính.');
     setEditorIdentityId(data.id);
     try { localStorage.setItem('gia_pha_editor_identity_id_v1', data.id); } catch { /* storage unavailable */ }
     setEditorNameState(data.editor_name || name);
