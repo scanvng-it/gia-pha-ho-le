@@ -222,7 +222,7 @@ export function branchExportLosses(sel: BranchSelection): string[] {
   );
   if (extra) {
     losses.push(
-      `${extra} người có biệt danh / nơi an táng / điện thoại / địa chỉ / nghề nghiệp / ẩn hiển thị: mẫu đơn giản không có các cột này nên không đi theo file. Cần bản đầy đủ thì xuất bản đầy đủ để sao lưu.`,
+      `${extra} người có biệt danh / nơi an táng / điện thoại / địa chỉ / nghề nghiệp / ẩn hiển thị: mẫu đơn giản không có các cột này nên không đi theo file. Cần bản đầy đủ thì dùng khung Sao lưu đầy đủ ở trên.`,
     );
   }
   return losses;

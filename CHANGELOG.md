@@ -1,5 +1,15 @@
 # Nhật ký cập nhật
 
+## v1.3.0 — 23/12/2026 (bản cập nhật lớn: Sao lưu 1 chạm + Khôi phục)
+- Khung mới **Sao lưu đầy đủ (dữ liệu + ảnh)** trong Xuất nhập file dữ liệu (chỉ Admin):
+  - **Sao lưu lên Google Drive**: app tự tạo thư mục "Sao lưu gia phả" trong Drive người bấm, tải file lên, kiểm mã sha256 trên Drive. Chỉ xin quyền `drive.file` (app chỉ thấy file do chính app tạo). Cần biến tùy chọn `VITE_GOOGLE_CLIENT_ID`.
+  - **Tải file sao lưu về máy**: luôn có, dùng khi chưa có khóa Google hoặc đăng nhập Google lỗi.
+  - Mỗi bản là 1 file `.zip`: 9 bảng dữ liệu (người, nhật ký sửa, xác nhận, đề xuất chờ duyệt, ảnh/ký ức, cài đặt, ấn bản in, lần xuất), toàn bộ ảnh trong kho, 1 file CSV theo mẫu Excel đơn giản (mở bằng Excel, nhập lại được), số kiểm. **Không chứa mật khẩu** (bỏ hẳn cột mật khẩu chữ cũ nếu còn).
+  - **Khôi phục từ bản sao lưu**: kiểm file trước (sửa một chữ là từ chối), app đang có người thì phải gõ `GHI DE <số người>` và app tự tải bản hiện tại về máy trước khi thay; thay 9 bảng trong một lần, lỗi là hủy hết, dữ liệu cũ giữ nguyên; giữ email nhắc giỗ của app đích; đẩy lại ảnh.
+  - Cùng định dạng với script sao lưu của người quản trị (lệnh 041/042), nên hai bên khôi phục được file của nhau.
+- Migration mới `supabase/migrations/0004_sao_luu_khoi_phuc.sql` (chỉ thêm 2 hàm, không đổi dữ liệu). `schema.sql` đã gộp sẵn cho cài mới.
+- Nâng cấp từ v1.2.4: **sao lưu trước** (bằng cách cũ), lấy code mới, chạy `0004_sao_luu_khoi_phuc.sql` trong SQL Editor, deploy lại. Không chạy 0004 thì nút Sao lưu/Khôi phục báo "Database chưa có hàm sao lưu", phần khác vẫn chạy. Muốn nút Drive thì thêm `VITE_GOOGLE_CLIENT_ID` (README mục "Sao lưu lên Google Drive") rồi Redeploy.
+
 ## v1.2.4 — 21/12/2026
 - Bảo mật nhắc giỗ: `/api/remind-gio` bắt buộc biến `CRON_SECRET`. Thiếu biến thì link từ chối, không đọc dữ liệu, không gửi email. Phản hồi không còn trả email người nhận.
 - Nâng cấp từ v1.2.3: không migration, không đổi dữ liệu. Họ bật nhắc giỗ qua email phải có `CRON_SECRET` trên Vercel (chưa có thì đặt chuỗi ngẫu nhiên dài) rồi Redeploy, nếu không nhắc giỗ sẽ dừng. Họ không dùng nhắc giỗ email không phải làm gì.

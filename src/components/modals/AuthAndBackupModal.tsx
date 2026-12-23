@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { Member, MemberChange, PendingRequest, UserRole } from '../../types/genealogy';
 import { CompareChangesModal } from '../admin/CompareChangesModal';
+import { SaoLuuPanel } from '../admin/SaoLuuPanel';
 import type { FinalExportReason } from '../print/FinalExportSection';
 import { buildMemberDiff, SelectedWritePlan } from '../../utils/diffCompare';
 import { PasswordInput } from '../common/PasswordInput';
@@ -374,6 +375,8 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
               </button>
             </div>
           )}
+
+          {isSupabaseConfigured && <SaoLuuPanel />}
 
           <a
             href={EXCEL_TEMPLATE_URL}

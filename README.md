@@ -129,6 +129,10 @@ VITE_KHUNG_IN_CO_SAN_CHU=1
 Thiếu `VITE_ADMIN_EMAIL` hoặc `VITE_MEMBER_EMAIL` thì app báo "Chưa cấu
 hình" và không đăng nhập được.
 
+Tùy chọn `VITE_GOOGLE_CLIENT_ID` (từ v1.3.0): bật nút **Sao lưu lên Google
+Drive** cho Admin. Không đặt thì app vẫn có nút **Tải file sao lưu về máy**.
+Cách tạo xem mục "Sao lưu lên Google Drive" ở cuối README.
+
 `VITE_KHUNG_IN_CO_SAN_CHU=1`: ảnh khung in kèm theo
 (`public/images/print-frame.webp`) đã in sẵn chữ "GIA PHẢ DÒNG TỘC" và hai
 câu đối, nên phải đặt `1` để app không vẽ thêm tiêu đề và câu đối đè lên.
@@ -214,10 +218,12 @@ theo bản Supabase, chỉ cần thấy đủ 2 email và vai trò `admin`/`memb
 3. Trong SQL Editor chạy các migration còn thiếu theo đúng thứ tự số:
    `supabase/migrations/0001_nhap_lieu.sql` →
    `supabase/migrations/0002_xoa_anh.sql` →
-   `supabase/migrations/0003_hien_thi_pha_do_file_in.sql`.
-   Cả ba file đều chạy lại nhiều lần không lỗi, không xóa dữ liệu; đã chạy
+   `supabase/migrations/0003_hien_thi_pha_do_file_in.sql` →
+   `supabase/migrations/0004_sao_luu_khoi_phuc.sql` (từ v1.3.0).
+   Cả bốn file đều chạy lại nhiều lần không lỗi, không xóa dữ liệu; đã chạy
    file nào rồi chạy lại vẫn an toàn. Không chắc mình đang ở bản nào thì cứ
-   chạy đủ cả ba theo thứ tự trên.
+   chạy đủ cả bốn theo thứ tự trên. Thiếu 0004 thì nút Sao lưu/Khôi phục báo
+   "Database chưa có hàm sao lưu", phần khác của app vẫn chạy.
 4. Đặt thêm biến server ở bước 6 nếu chưa có, rồi deploy lại và kiểm tra
    số người, số đã xác nhận còn nguyên.
 5. Họ cài từ bản v1.0.0 đến v1.2.3 mà dùng ảnh khung in kèm theo: thêm biến
@@ -226,11 +232,14 @@ theo bản Supabase, chỉ cần thấy đủ 2 email và vai trò `admin`/`memb
 6. Họ đang bật nhắc giỗ qua email (từ v1.2.4): kiểm trên Vercel đã có biến
    `CRON_SECRET` chưa; chưa có thì đặt một chuỗi ngẫu nhiên dài rồi Redeploy,
    nếu không nhắc giỗ sẽ dừng.
+7. Từ v1.3.0: sau khi cập nhật, Admin bấm **Sao lưu** (mục "Vận hành và sao
+   lưu") để có ngay một bản đầy đủ. Muốn có nút lên Drive thì thêm
+   `VITE_GOOGLE_CLIENT_ID` rồi Redeploy (không bắt buộc).
 
-**Cài mới từ đầu:** chỉ chạy `supabase/schema.sql` (đã gộp đủ 0001–0003),
+**Cài mới từ đầu:** chỉ chạy `supabase/schema.sql` (đã gộp đủ 0001–0004),
 không chạy thêm migration. **Bản cũ nâng cấp:** không chạy lại `schema.sql`,
 chỉ chạy migration còn thiếu như bước 3. Từ nay migration mới đánh số liên
-tục `0004_...`, `0005_...` và ghi vào `CHANGELOG.md`.
+tục `0005_...`, `0006_...` và ghi vào `CHANGELOG.md`.
 
 Bản mới bỏ nút Copy link chi trong bảng Tiến độ (nút copy link trong hồ sơ từng người vẫn còn). Trong Tiến độ xác nhận, chọn Tất cả/Đã/Chưa
 rồi bấm Hiển thị danh sách của từng chi; danh sách hiện họ tên, năm sinh,
@@ -259,11 +268,51 @@ Xuất ảnh in khổ 120×240 ra JPEG 9600×4800px chất lượng cao (khoản
 
 - Keep-alive của Vercel tự chạy hằng ngày để giữ project Supabase hoạt
   động, với điều kiện app đã deploy đúng hướng dẫn và đủ biến môi trường.
-- Supabase gói Free không sao lưu tự động hằng ngày. Admin tự xuất/sao lưu
-  dữ liệu mỗi tháng 1 lần và giữ 3 bản gần nhất trên Drive hoặc máy tính,
-  để có bản dựng lại khi project bị xóa, quá hạn tạm dừng hoặc gặp sự cố.
-- Trước khi cập nhật bản mới, Admin cũng nên sao lưu một bản riêng, kiểm
-  tra bản mới chạy ổn rồi mới xóa bản sao lưu cũ theo vòng giữ 3 bản.
+- Supabase gói Free không sao lưu tự động hằng ngày. Từ v1.3.0 Admin sao
+  lưu đầy đủ ngay trong app: đăng nhập Admin → **Xuất nhập file dữ liệu** →
+  khung **Sao lưu đầy đủ (dữ liệu + ảnh)**:
+  - **Sao lưu lên Google Drive** (khi có `VITE_GOOGLE_CLIENT_ID`): app tự tạo
+    thư mục "Sao lưu gia phả" trong Drive của người bấm, tải file lên và
+    kiểm mã sha256 trên Drive.
+  - **Tải file sao lưu về máy**: luôn có; tự lưu file lên Drive.
+  - Một bản sao lưu là 1 file `.zip`: toàn bộ người, nhật ký sửa, xác nhận,
+    đề xuất chờ duyệt, ảnh, ký ức, cài đặt, kèm 1 file CSV theo mẫu Excel
+    đơn giản để mở đọc bằng Excel. **Không chứa mật khẩu**, nhưng có email
+    tài khoản, số điện thoại, địa chỉ cả họ: chỉ lưu chỗ riêng, không chia sẻ
+    công khai. Không giải nén rồi nén lại, không sửa file bên trong.
+- Nên sao lưu mỗi tuần 1 lần, ngay trước mỗi lần cập nhật app và sau đợt
+  nhập liệu lớn. Giữ ít nhất 4 bản tuần gần nhất + 3 bản cuối tháng.
+- **Khôi phục:** cùng khung đó → **Khôi phục từ bản sao lưu** → chọn nguyên
+  file `.zip`. App kiểm file trước (sai một chữ là từ chối, không ghi gì).
+  App đang có người thì phải gõ `GHI DE <số người hiện có>`, và app tự tải
+  bản hiện tại về máy trước khi thay. Toàn bộ 9 bảng thay trong một lần:
+  lỗi ở đâu là hủy hết, dữ liệu cũ giữ nguyên. Email nhận nhắc giỗ đang đặt
+  ở app đích được giữ. Tài khoản đăng nhập không nằm trong file: khôi phục
+  sang project mới thì tạo lại 2 tài khoản theo bước 4.
+- Định kỳ thử khôi phục một bản sao lưu lên một project thử (không phải
+  project thật) để chắc bản sao lưu dùng được.
+
+### Sao lưu lên Google Drive (tùy chọn)
+
+1. Vào https://console.cloud.google.com bằng tài khoản Google của Admin, tạo
+   project mới (ví dụ `gia-pha-sao-luu`).
+2. APIs & Services → Library → bật **Google Drive API**.
+3. OAuth consent screen (Google Auth Platform): User type **External**, tên
+   app, email hỗ trợ; Data access/Scopes thêm đúng một quyền
+   `.../auth/drive.file`; Audience → **Publish app** (In production). Để ở
+   Testing thì phải thêm email người bấm vào Test users và Google bắt đăng
+   nhập lại sau 7 ngày.
+4. Credentials → Create credentials → **OAuth client ID** → Web application →
+   Authorized JavaScript origins: thêm đúng địa chỉ app, ví dụ
+   `https://ten-app-cua-ho.vercel.app` (không có dấu `/` cuối). Không cần
+   Redirect URI.
+5. Chép **Client ID** (dạng `...apps.googleusercontent.com`) vào Vercel biến
+   `VITE_GOOGLE_CLIENT_ID`, Redeploy. Không dán Client secret vào đâu cả.
+6. Lần đầu bấm, Google có thể hiện "Google hasn't verified this app": đó là
+   app của chính họ mình, bấm Advanced → tiếp tục. Quyền `drive.file` chỉ cho
+   app thấy file do chính app tạo, không đọc được file khác trong Drive.
+Đổi tên miền Vercel thì thêm tên miền mới vào bước 4, nếu không nút Drive báo
+lỗi (nút tải về máy vẫn dùng được).
 
 ## Giấy phép
 
