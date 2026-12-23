@@ -182,7 +182,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   reminder_email: '',
   admin_facebook_url: '',
   reminder_days_before: 3,
-  ten_ho: 'MẪU',
+  ten_ho: '',
   cau_doi_trai: 'Phúc Đức Tổ Tiên Gieo Trồng Từ Kiếp Trước',
   cau_doi_phai: 'Nhân Tâm Con Cháu Bồi Đắp Mãi Về Sau',
 };
@@ -190,14 +190,14 @@ const DEFAULT_SETTINGS: AppSettings = {
 /** Chuẩn hóa 1 hàng app_settings (từ Supabase / localStorage / realtime). */
 function normalizeSettings(row: any): AppSettings {
   const days = Number(row?.reminder_days_before);
-  // Bản chia sẻ họ Mẫu: cài đặt trống thì hiện MẪU (đổi trong Cài đặt).
+  // Tên họ để trống nghĩa là lấy họ từ Cụ Tổ khi dựng bản in.
   const rawTenHo = typeof row?.ten_ho === 'string' ? row.ten_ho.trim() : '';
   return {
     id: 'default',
     reminder_email: typeof row?.reminder_email === 'string' ? row.reminder_email : '',
     admin_facebook_url: typeof row?.admin_facebook_url === 'string' ? row.admin_facebook_url : '',
     reminder_days_before: Number.isFinite(days) ? Math.min(30, Math.max(0, Math.round(days))) : 3,
-    ten_ho: !rawTenHo ? 'MẪU' : rawTenHo,
+    ten_ho: rawTenHo,
     cau_doi_trai: typeof row?.cau_doi_trai === 'string' ? row.cau_doi_trai : 'Phúc Đức Tổ Tiên Gieo Trồng Từ Kiếp Trước',
     cau_doi_phai: typeof row?.cau_doi_phai === 'string' ? row.cau_doi_phai : 'Nhân Tâm Con Cháu Bồi Đắp Mãi Về Sau',
     updated_at: row?.updated_at,
