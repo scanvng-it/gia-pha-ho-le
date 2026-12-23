@@ -2096,14 +2096,14 @@ export function useGenealogyStore() {
             showToast(`Lỗi lưu cài đặt lên Supabase: ${error.message}`, 'error');
             throw error;
           }
-          const { reminder_email: _e, admin_facebook_url: _af, reminder_days_before: _d, ten_ho: _t, cau_doi_trai: _ct, cau_doi_phai: _cp, ...legacy } = settingsRow;
+          const { reminder_email: _e, reminder_days_before: _d, ...legacy } = settingsRow;
           const retry = await supabase.from('app_settings').upsert(legacy, { onConflict: 'id' });
           if (retry.error) {
             showToast(`Lỗi lưu cài đặt lên Supabase: ${retry.error.message}`, 'error');
             throw retry.error;
           }
           showToast(
-            'Đã lưu cài đặt. Riêng email nhắc giỗ cần chạy lại supabase/schema.sql mới đồng bộ được.',
+            'Đã lưu cài đặt. Riêng email nhắc giỗ cần chạy lại supabase/schema.sql mới đồng bộ được; tên họ và câu đối vẫn được lưu.',
             'info',
           );
         }
