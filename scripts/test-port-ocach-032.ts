@@ -32,7 +32,11 @@ const members = [{ id: 'D1', ho_ten: 'Nguyễn Văn A', doi: 1 } as unknown as M
 const a = fakeCtx();
 drawPosterTitle(a.ctx, members, { ten_ho: 'Nguyễn' });
 check('mặc định vẫn vẽ tiêu đề cuộn thư', a.texts.includes('GIA PHẢ DÒNG TỘC'));
-check('bản fork Họ Lê mặc định vẽ "HỌ LÊ"', a.texts.includes('HỌ LÊ'));
+check('tên họ Admin nhập được dùng trên cuộn thư', a.texts.includes('HỌ NGUYỄN'));
+
+const a2 = fakeCtx();
+drawPosterTitle(a2.ctx, members);
+check('để trống tên họ thì lấy họ từ Cụ Tổ', a2.texts.includes('HỌ NGUYỄN'));
 check('mặc định vẫn vẽ câu đối', a.texts.length > 10, `số chữ ${a.texts.length}`);
 
 const b = fakeCtx();
