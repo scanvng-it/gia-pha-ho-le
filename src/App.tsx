@@ -1232,7 +1232,8 @@ export function App() {
                     </span>
                     <span className="block text-[11px] text-amber-900">
                       Giỗ {item.lunarText} ÂL ({item.solarDate.getDate()}/
-                      {item.solarDate.getMonth() + 1}/{item.solarDate.getFullYear()} DL) •{' '}
+                      {item.solarDate.getMonth() + 1}/{item.solarDate.getFullYear()} DL,{' '}
+                      {item.solarDate.toLocaleDateString('vi-VN', { weekday: 'long' })}) •{' '}
                       {daysLeftLabel(item.daysLeft)}
                     </span>
                   </button>
@@ -1278,7 +1279,8 @@ export function App() {
                   title={`Giỗ ${item.lunarText} Âm lịch (${item.solarDate.getDate()}/${item.solarDate.getMonth() + 1}/${item.solarDate.getFullYear()} Dương lịch)`}
                 >
                   {item.member.ho_ten} • Giỗ {item.lunarText} ÂL (
-                  {item.solarDate.getDate()}/{item.solarDate.getMonth() + 1} DL) •{' '}
+                  {item.solarDate.getDate()}/{item.solarDate.getMonth() + 1} DL,{' '}
+                  {item.solarDate.toLocaleDateString('vi-VN', { weekday: 'long' })}) •{' '}
                   {daysLeftLabel(item.daysLeft)}
                 </button>
               ))}
