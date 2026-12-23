@@ -86,7 +86,7 @@ export function GioReminderPanel({
             <input autoFocus value={adminNameDraft} maxLength={80} disabled={adminRenameBusy} onChange={event => setAdminNameDraft(event.target.value)} placeholder="Nhập đầy đủ họ tên (ít nhất 2 từ)" className="mt-1 w-full rounded-lg border border-stone-300 bg-white p-3 text-sm" />
             <button type="button" disabled={adminRenameBusy || !adminNameDraft.trim()} onClick={async () => {
               const fullName = adminNameDraft.trim().replace(/\s+/g, ' ');
-              if (fullName.split(/\\s+/).length < 2) { setMsg('Vui lòng nhập đầy đủ họ tên (ít nhất 2 từ).'); return; }
+              if (fullName.split(/\s+/).length < 2) { setMsg('Vui lòng nhập đầy đủ họ tên (ít nhất 2 từ).'); return; }
               setAdminRenameBusy(true);
               try { await onAdminRename(fullName); setAdminRenameOpen(false); setMsg('Đã đổi tên Admin trên thiết bị này.'); showToast?.('Đã đổi tên Admin thành công.', 'success'); }
               catch (error) { setMsg(error instanceof Error ? error.message : 'Không đổi được tên Admin. Vui lòng thử lại.'); }
