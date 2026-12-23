@@ -77,6 +77,18 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
     setTab(initialTab);
     setAdminFacebookUrl('');
     setAdminZaloPhone('');
+
+    // Nạp lại cài đặt chữ in từ hàng app_settings dùng chung toàn dòng họ
+    // mỗi lần mở màn hình, giống cách ô Zalo đọc lại dữ liệu đã lưu.
+    if (supabase) {
+      void supabase.from('app_settings').select('ten_ho,cau_doi_trai,cau_doi_phai').eq('id', 'default').maybeSingle().then(({ data, error }) => {
+        if (error || !data) return;
+        setTenHo(typeof data.ten_ho === 'string' ? data.ten_ho : '');
+        setCauDoiTrai(typeof data.cau_doi_trai === 'string' ? data.cau_doi_trai : '');
+        setCauDoiPhai(typeof data.cau_doi_phai === 'string' ? data.cau_doi_phai : '');
+      });
+    }
+
     if (!supabase || adminContactId === 'admin-contact:') return;
     void supabase.from('admin_contact_settings').select('facebook_url,zalo_phone').eq('id', adminContactId).maybeSingle().then(({ data }) => {
       setAdminFacebookUrl(typeof data?.facebook_url === 'string' ? data.facebook_url : '');
