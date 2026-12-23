@@ -44,7 +44,11 @@ export const DEFAULT_COUPLET_RIGHT = 'Nhân Tâm Con Cháu Bồi Đắp Mãi V�
 export function drawPosterTitle(ctx: Ctx, members: Member[], text?: PosterTextSettings) {
   if (text?.khungCoSanChu) return;
   const root = [...members].sort((a, b) => a.doi - b.doi)[0];
-  const surname = 'LÊ';
+  // Ưu tiên họ Admin đã lưu; nếu để trống thì lấy từ tên Cụ Tổ (đời đầu).
+  // Không dùng giá trị mẫu cố định vì sẽ làm mọi bản in hiện sai họ.
+  const configuredSurname = text?.ten_ho?.trim() ?? '';
+  const rootSurname = root?.ho_ten?.trim().split(/\s+/)[0] ?? '';
+  const surname = (configuredSurname || rootSurname).toLocaleUpperCase('vi-VN');
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#7f1d1d';
   // Chữ chỉ trong phần giấy trơn giữa hai trục cuộn thư (POSTER_TITLE_ZONE,
   // x 1110-1310, y 125-195mm): Barlow Semi Condensed hẹp nên cỡ ~22mm vẫn
