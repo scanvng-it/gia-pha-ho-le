@@ -16,6 +16,8 @@ interface LunarCalendarModalProps {
   editorName?: string;
   editorIdentityId?: string;
   showIdentityRequest?: boolean;
+  isAdmin?: boolean;
+  onAdminRename?: (name: string) => Promise<void>;
   onToggleGioSelected?: (memberId: string, selected: boolean) => void;
   onClearGioSelected?: () => void;
   onGioRemindDaysChange?: (days: GioRemindDays) => void;
@@ -32,6 +34,8 @@ export const LunarCalendarModal: React.FC<LunarCalendarModalProps> = ({
   editorName,
   editorIdentityId,
   showIdentityRequest = false,
+  isAdmin = false,
+  onAdminRename,
   onToggleGioSelected,
   onClearGioSelected,
   onGioRemindDaysChange,
@@ -118,6 +122,8 @@ export const LunarCalendarModal: React.FC<LunarCalendarModalProps> = ({
               editorName={editorName}
               editorIdentityId={editorIdentityId}
               showIdentityRequest={showIdentityRequest}
+              isAdmin={isAdmin}
+              onAdminRename={onAdminRename}
               onRemindDaysChange={onGioRemindDaysChange}
               onClearSelected={onClearGioSelected}
               onToggleSelected={onToggleGioSelected}
