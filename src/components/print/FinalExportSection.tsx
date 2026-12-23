@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Download } from 'lucide-react';
 import type { Member } from '../../types/genealogy';
+import { isPrintVisible } from '../../utils/printVisibility';
 
 export interface FinalExportReason {
   memberId: string;
@@ -35,11 +36,12 @@ export function FinalExportSection({
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
 
+  const visibleMembers = useMemo(() => members.filter(isPrintVisible), [members]);
   const unconfirmed = useMemo(
-    () => members.filter((m) => m.xac_nhan !== 'da_xac_nhan'),
-    [members],
+    () => visibleMembers.filter((m) => m.xac_nhan !== 'da_xac_nhan'),
+    [visibleMembers],
   );
-  const confirmedCount = members.length - unconfirmed.length;
+  const confirmedCount = visibleMembers.length - unconfirmed.length;
   const allReasonsFilled = unconfirmed.every((m) => (reasons[m.id] ?? '').trim() !== '');
   const canProceed = editorName.trim() !== '' && allReasonsFilled && !busy;
 
@@ -65,7 +67,7 @@ export function FinalExportSection({
   return (
     <section className="rounded-xl border-2 border-emerald-700/40 bg-emerald-50/60 p-4">
       <h3 className="font-bold text-emerald-950">
-        Xuất bản cuối — Đã xác nhận {confirmedCount}/{members.length}
+        Xuất bản cuối — Đã xác nhận {confirmedCount}/{visibleMembers.length}
       </h3>
       <p className="mt-1 text-xs text-stone-700 leading-relaxed">
         Bản cuối chỉ xuất khi mọi người đã được Admin duyệt "Đã xác nhận", hoặc Admin ghi lý do
@@ -93,7 +95,7 @@ export function FinalExportSection({
           </label>
           {unconfirmed.length === 0 ? (
             <p className="text-sm font-semibold text-emerald-800">
-              Toàn họ đã xác nhận đủ {members.length}/{members.length} — cổng bản cuối đã mở.
+              Toàn họ đã xác nhận đủ {visibleMembers.length}/{visibleMembers.length} — cổng bản cuối đã mở.
             </p>
           ) : (
             <div>

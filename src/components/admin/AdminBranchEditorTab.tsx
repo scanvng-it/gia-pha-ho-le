@@ -1000,9 +1000,9 @@ export const AdminBranchEditorTab: React.FC<AdminBranchEditorTabProps> = ({
                                 onChange={(e) => updateExcelCell(row.id, col, e.target.value)}
                                 className="w-32 px-1.5 py-1 rounded bg-transparent focus:bg-white focus:outline-none focus:ring-1 focus:ring-red-700 font-semibold"
                               >
-                                <option value="xuat_dinh">xuat_dinh (Đỏ)</option>
-                                <option value="vo_dau">vo_dau (Đen)</option>
-                                <option value="con_gai">con_gai (Xanh)</option>
+                                <option value="xuat_dinh">{merged.doi === 1 ? 'Cụ Tổ (Đỏ)' : 'Con trai / Suất đinh (Đỏ)'}</option>
+                                <option value="vo_dau">{merged.doi === 1 ? 'Vợ Cụ Tổ (Đen)' : 'Vợ / Con dâu (Đen)'}</option>
+                                <option value="con_gai">Con gái (Xanh)</option>
                               </select>
                             </td>
                           );

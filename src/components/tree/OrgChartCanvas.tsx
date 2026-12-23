@@ -1142,7 +1142,7 @@ const OrgMemberCard: React.FC<OrgMemberCardProps> = React.memo(
             bg: 'bg-gradient-to-b from-red-50 to-white',
             topBar: 'bg-red-800 text-red-50',
             nameText: 'text-red-950',
-            roleTag: 'Suất đinh',
+            roleTag: member.doi === 1 && member.vai_tro === 'xuat_dinh' ? 'Cụ Tổ' : 'Suất đinh',
           }
         : member.vai_tro === 'vo_dau'
           ? {
@@ -1150,7 +1150,7 @@ const OrgMemberCard: React.FC<OrgMemberCardProps> = React.memo(
               bg: 'bg-gradient-to-b from-stone-100 to-white',
               topBar: 'bg-stone-800 text-stone-50',
               nameText: 'text-stone-900',
-              roleTag: !member.id_chong && member.id_bo ? 'Con dâu' : `Vợ${member.thu_tu > 1 ? `${member.thu_tu}` : '/Dâu'}`,
+              roleTag: member.doi === 1 && member.id_chong ? 'Vợ Cụ Tổ' : !member.id_chong && member.id_bo ? 'Con dâu' : `Vợ${member.thu_tu > 1 ? `${member.thu_tu}` : '/Dâu'}`,
             }
           : {
               border: 'border-sky-700',
@@ -1638,7 +1638,7 @@ const OrgMemberCard: React.FC<OrgMemberCardProps> = React.memo(
                       ? 'bg-amber-500 text-white'
                       : 'bg-emerald-100 hover:bg-emerald-200 text-emerald-900'
                   }`}
-                  title="Kéo thả (PC) hoặc chạm (Điện thoại) để nối vào thẻ Suất đinh (Đỏ)"
+                  title="Kéo thả (PC) hoặc chạm (Điện thoại) để nối vào thẻ Cụ Tổ / Suất đinh (Đỏ)"
                 >
                   <Link2 className="w-2.5 h-2.5" />
                   <span>Nối</span>

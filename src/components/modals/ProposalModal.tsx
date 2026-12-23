@@ -18,7 +18,7 @@ import {
   REQUEST_TYPE_LABELS,
   RequestType,
   UserRole,
-  VAI_TRO_LABELS,
+  vaiTroHienThi,
   isContactField,
   showsContactInfo,
 } from '../../types/genealogy';
@@ -674,7 +674,7 @@ export const ProposalModal: React.FC<ProposalModalProps> = ({
                           <span className="block text-base font-bold text-stone-900">{m.ho_ten}</span>
                         )}
                         <span className="block text-[13px] text-stone-500 mt-0.5">
-                          {VAI_TRO_LABELS[m.vai_tro]}
+                          {vaiTroHienThi(m)}
                           {m.ngay_gio_am ? ` • Giỗ ${m.ngay_gio_am}` : ''}
                         </span>
                       </button>
@@ -773,7 +773,7 @@ export const ProposalModal: React.FC<ProposalModalProps> = ({
               </div>
               <div className="text-lg font-extrabold leading-tight">{activeMember.ho_ten}</div>
               <div className="text-xs text-red-100">
-                Đời {activeMember.doi} • {VAI_TRO_LABELS[activeMember.vai_tro]}
+                Đời {activeMember.doi} • {vaiTroHienThi(activeMember)}
                 {activeMember.nam_sinh ? ` • Sinh ${activeMember.nam_sinh}` : ''}
                 {activeMember.ngay_gio_am ? ` • Giỗ ${activeMember.ngay_gio_am}` : ''}
               </div>

@@ -270,6 +270,36 @@ export const VAI_TRO_LABELS: Record<VaiTro, string> = {
   con_gai: 'Con gái',
 };
 
+/** Cụ Tổ: người suất đinh đời 1 (gốc dòng tộc, không phải "con thứ" của ai). */
+export function isCuTo(m: Pick<Member, 'vai_tro' | 'doi'>): boolean {
+  return m.vai_tro === 'xuat_dinh' && m.doi === 1;
+}
+
+/** Vợ của Cụ Tổ: vợ đời 1 có chồng. */
+export function isVoCuTo(m: Pick<Member, 'vai_tro' | 'doi' | 'id_chong'>): boolean {
+  return m.vai_tro === 'vo_dau' && m.doi === 1 && Boolean(m.id_chong);
+}
+
+/**
+ * Nhãn vai trò hiển thị cho người dùng: Cụ Tổ đời 1 hiện "Cụ Tổ"
+ * (không hiện "Suất đinh"), vợ Cụ Tổ hiện "Vợ Cụ Tổ".
+ * Dữ liệu nội bộ vẫn là xuat_dinh/vo_dau nên đếm màu/thống kê không đổi.
+ */
+export function vaiTroHienThi(m: Pick<Member, 'vai_tro' | 'doi' | 'id_chong'>): string {
+  if (isCuTo(m)) return 'Cụ Tổ';
+  if (isVoCuTo(m)) return 'Vợ Cụ Tổ';
+  return VAI_TRO_LABELS[m.vai_tro];
+}
+
+/** Dòng thứ tự trong chi tiết: Cụ Tổ không có "Con thứ", vợ Cụ Tổ ghi rõ. */
+export function thuTuHienThi(m: Pick<Member, 'vai_tro' | 'doi' | 'id_chong' | 'thu_tu'>): string {
+  if (isCuTo(m)) return 'Cụ Tổ dòng tộc';
+  if (isVoCuTo(m)) return m.thu_tu > 1 ? `Vợ thứ ${m.thu_tu} của Cụ Tổ` : 'Vợ Cụ Tổ';
+  if (m.vai_tro === 'vo_dau' && m.id_chong) return `Vợ thứ ${m.thu_tu}`;
+  if (m.vai_tro === 'vo_dau') return 'Con dâu chưa rõ chồng';
+  return `Con thứ ${m.thu_tu}`;
+}
+
 export const TRANG_THAI_LABELS: Record<TrangThai, string> = {
   con_song: 'Còn sống',
   da_mat: 'Đã mất',

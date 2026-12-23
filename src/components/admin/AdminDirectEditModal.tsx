@@ -2,7 +2,7 @@ import { HelpButton } from '../modals/Guide';
 import { TRO_GIUP_THEO_O } from '../../content/huongDan';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Save, Trash2, X } from 'lucide-react';
-import { CSV_COLUMNS, CsvColumnKey, FIELD_LABELS, Member, VAI_TRO_LABELS, isHiddenProfileField, isContactField, showsContactInfo, showsHusbandInfo } from '../../types/genealogy';
+import { CSV_COLUMNS, CsvColumnKey, FIELD_LABELS, Member, vaiTroHienThi, isHiddenProfileField, isContactField, showsContactInfo, showsHusbandInfo } from '../../types/genealogy';
 import { applyHoTenUpper, identityChangeWarnings, isRootRoleGenderChange, kiemNam } from '../../utils/genealogyRules';
 import { OrderNumberInput } from '../common/OrderNumberInput';
 import { PersonPicker } from '../common/PersonPicker';
@@ -174,9 +174,9 @@ export const AdminDirectEditModal: React.FC<AdminDirectEditModalProps> = ({
                       }}
                       className="w-full px-2.5 py-1.5 border border-stone-300 rounded-lg bg-white font-semibold"
                     >
-                      <option value="xuat_dinh">xuat_dinh (Đỏ - Đàn ông suất đinh)</option>
-                      <option value="vo_dau">vo_dau (Đen - Vợ / Con dâu)</option>
-                      <option value="con_gai">con_gai (Xanh - Con gái)</option>
+                      <option value="xuat_dinh">{draft.doi === 1 ? 'Cụ Tổ (Đỏ)' : 'Con trai / Suất đinh (Đỏ)'}</option>
+                      <option value="vo_dau">{draft.doi === 1 ? 'Vợ Cụ Tổ (Đen)' : 'Vợ / Con dâu (Đen)'}</option>
+                      <option value="con_gai">Con gái (Xanh)</option>
                     </select>
                   </div>
                 );
@@ -438,7 +438,7 @@ export const AdminDirectEditModal: React.FC<AdminDirectEditModalProps> = ({
               </div>
               <div className="text-lg font-extrabold leading-tight">{member.ho_ten}</div>
               <div className="text-xs text-red-100">
-                Đời {member.doi} • {VAI_TRO_LABELS[member.vai_tro]}
+                Đời {member.doi} • {vaiTroHienThi(member)}
                 {member.nam_sinh ? ` • Sinh ${member.nam_sinh}` : ''}
                 {member.ngay_gio_am ? ` • Giỗ ${member.ngay_gio_am}` : ''}
               </div>

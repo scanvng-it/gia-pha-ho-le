@@ -58,7 +58,7 @@ import { ManChaoDaoHieu, danhDauDaXemChao, useCauDaoHieu } from './components/co
 import { motherConfirmNote } from './utils/motherProposal';
 import { encodeWifeOrder, WIFE_ORDER_CHANGE_FIELD, WIFE_ORDER_REQUEST_TYPE, wivesOfHusband } from './utils/wifeOrder';
 import { daysLeftLabel, upcomingAnniversaries } from './utils/lunar';
-import { membersForTree } from './utils/printVisibility';
+import { isPrintVisible, membersForTree } from './utils/printVisibility';
 
 export function App() {
   const store = useGenealogyStore();
@@ -161,8 +161,15 @@ export function App() {
   );
 
   // Real-time warnings
-  // Bỏ tích hiển thị: ẩn cả cây online + file in; tìm kiếm/thống kê/Tiến độ vẫn dùng store.members.
+  // Bỏ tích hiển thị: ẩn cả cây online + file in. Thống kê, xác nhận và
+  // số trên đầu trang CHỈ tính người hiển thị, khớp số người trên phả đồ;
+  // tìm kiếm/danh sách ẩn vẫn dùng store.members.
   const treeMembers = useMemo(() => membersForTree(store.members), [store.members]);
+  const visibleMembers = useMemo(() => store.members.filter(isPrintVisible), [store.members]);
+  const visibleConfirmed = useMemo(
+    () => visibleMembers.filter((m) => m.xac_nhan === 'da_xac_nhan').length,
+    [visibleMembers],
+  );
   const warnings = useMemo(() => detectDataWarnings(store.members), [store.members]);
   const warningMemberIds = useMemo(() => new Set(warnings.map((w) => w.memberId)), [warnings]);
 
@@ -368,11 +375,15 @@ export function App() {
                         : 'bg-sky-100 text-sky-800'
                   }`}
                 >
-                  {m.vai_tro === 'xuat_dinh'
-                    ? 'Suất đinh'
-                    : m.vai_tro === 'vo_dau'
-                      ? 'Vợ/Dâu'
-                      : 'Con gái'}
+                  {m.vai_tro === 'xuat_dinh' && m.doi === 1
+                    ? 'Cụ Tổ'
+                    : m.vai_tro === 'vo_dau' && m.doi === 1 && m.id_chong
+                      ? 'Vợ Cụ Tổ'
+                      : m.vai_tro === 'xuat_dinh'
+                        ? 'Suất đinh'
+                        : m.vai_tro === 'vo_dau'
+                          ? 'Vợ/Dâu'
+                          : 'Con gái'}
                 </span>
               </button>
             ))
@@ -383,9 +394,9 @@ export function App() {
   );
 
   const generationsList = useMemo(() => {
-    const set = new Set(store.members.map((m) => m.doi));
+    const set = new Set(visibleMembers.map((m) => m.doi));
     return Array.from(set).sort((a, b) => a - b);
-  }, [store.members]);
+  }, [visibleMembers]);
 
   // Summary counts shown in the header
   const cauDaoHieu = useCauDaoHieu();
@@ -393,13 +404,13 @@ export function App() {
     let alive = 0;
     let deceased = 0;
     let martyrs = 0;
-    for (const m of store.members) {
+    for (const m of visibleMembers) {
       if (m.trang_thai === 'da_mat') deceased += 1;
       else alive += 1;
       if ((m.ghi_chu || '').includes('LIỆT SỸ')) martyrs += 1;
     }
     return { alive, deceased, martyrs };
-  }, [store.members]);
+  }, [visibleMembers]);
 
   // Mục 4 xuất bản cuối (PNG/CSV): ghi lý do vào nhật ký + bảng exports.
   const logFinalExport = async (reasons: FinalExportReason[], fileName: string) => {
@@ -578,7 +589,7 @@ export function App() {
               </div>
               {!headerCollapsed && (
                 <p className="text-[11px] text-amber-200/80 truncate">
-                  Tổng {store.members.length} người • {generationsList.length} đời • Còn sống{' '}
+                  Tổng {visibleMembers.length} người • {generationsList.length} đời • Còn sống{' '}
                   {summaryCounts.alive} • Đã mất {summaryCounts.deceased} • Liệt sỹ{' '}
                   {summaryCounts.martyrs}
                 </p>
@@ -651,7 +662,7 @@ export function App() {
               title="Danh sách đã xác nhận / chưa xác nhận"
             >
               <ShieldCheck className="w-3.5 h-3.5" />
-              Xác nhận: {store.members.filter((m) => m.xac_nhan === 'da_xac_nhan').length} / {store.members.length}
+              Xác nhận: {visibleConfirmed} / {visibleMembers.length}
             </button>
           )}
 
@@ -777,7 +788,7 @@ export function App() {
             >
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>
-                Xác nhận: {store.members.filter((m) => m.xac_nhan === 'da_xac_nhan').length} / {store.members.length}
+                Xác nhận: {visibleConfirmed} / {visibleMembers.length}
               </span>
             </button>
 

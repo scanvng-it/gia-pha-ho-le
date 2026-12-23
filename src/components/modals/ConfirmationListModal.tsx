@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Search, ShieldCheck, X } from 'lucide-react';
 import type { Member } from '../../types/genealogy';
 import { confirmerLabel, untickNote } from '../../utils/confirmation';
+import { isPrintVisible } from '../../utils/printVisibility';
 
 interface Props {
   open: boolean;
@@ -21,17 +22,18 @@ interface Props {
 export function ConfirmationListModal({ open, members, onOpenMember, onClose, onOpenProgress }: Props) {
   const [filter, setFilter] = useState<'da' | 'chua'>('da');
   const [query, setQuery] = useState('');
+  const visibleMembers = useMemo(() => members.filter(isPrintVisible), [members]);
 
   const confirmed = useMemo(
     () =>
-      members
+      visibleMembers
         .filter((m) => m.xac_nhan === 'da_xac_nhan')
         .sort((a, b) => String(b.xac_nhan_luc ?? '').localeCompare(String(a.xac_nhan_luc ?? '')) || a.doi - b.doi),
-    [members],
+    [visibleMembers],
   );
   const notConfirmed = useMemo(
-    () => members.filter((m) => m.xac_nhan !== 'da_xac_nhan').sort((a, b) => a.doi - b.doi || (a.thu_tu ?? 0) - (b.thu_tu ?? 0)),
-    [members],
+    () => visibleMembers.filter((m) => m.xac_nhan !== 'da_xac_nhan').sort((a, b) => a.doi - b.doi || (a.thu_tu ?? 0) - (b.thu_tu ?? 0)),
+    [visibleMembers],
   );
   if (!open) return null;
 
@@ -49,7 +51,7 @@ export function ConfirmationListModal({ open, members, onOpenMember, onClose, on
         <div className="sticky top-0 z-10 bg-white flex items-center justify-between px-4 py-3 border-b border-stone-200">
           <h2 className="flex items-center gap-2 font-extrabold text-lg text-red-900">
             <ShieldCheck className="w-5 h-5 text-emerald-700" />
-            Xác nhận: {confirmed.length} / {members.length}
+            Xác nhận: {confirmed.length} / {visibleMembers.length}
           </h2>
           <button
             type="button"

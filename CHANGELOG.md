@@ -1,5 +1,11 @@
 # Nhật ký cập nhật
 
+## v1.3.1 — 23/12/2026
+- Cụ Tổ đời 1 hiện "Cụ Tổ", vợ hiện "Vợ Cụ Tổ", không còn "Con thứ 1".
+- Thống kê có hàng Tổng/Đã mất/Còn sống; thống kê, xác nhận và số đầu trang chỉ tính người hiển thị.
+- Chỉ đổi cách hiển thị, **không có migration, không đổi dữ liệu**.
+- Nâng cấp từ v1.3.0: chỉ lấy code mới, Redeploy.
+
 ## v1.3.0 — 23/12/2026 (bản cập nhật lớn: Sao lưu 1 chạm + Khôi phục)
 - Khung mới **Sao lưu đầy đủ (dữ liệu + ảnh)** trong Xuất nhập file dữ liệu (chỉ Admin):
   - **Sao lưu lên Google Drive**: app tự tạo thư mục "Sao lưu gia phả" trong Drive người bấm, tải file lên, kiểm mã sha256 trên Drive. Chỉ xin quyền `drive.file` (app chỉ thấy file do chính app tạo). Cần biến tùy chọn `VITE_GOOGLE_CLIENT_ID`.

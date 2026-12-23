@@ -69,7 +69,7 @@ export const TreeDisplayControls: React.FC<TreeDisplayControlsProps> = ({
         <span
           className={`w-2.5 h-2.5 rounded-sm bg-red-700 inline-block ${onHeader ? 'ring-1 ring-amber-200/70' : ''}`}
         />{' '}
-        Suất đinh
+        Cụ Tổ / Suất đinh
       </span>
       <span className={dot}>•</span>
       <span

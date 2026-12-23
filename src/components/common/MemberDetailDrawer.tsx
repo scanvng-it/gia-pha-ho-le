@@ -4,7 +4,7 @@ import type { Member, MemberChange, MemberMedia, MemberStory, PendingRequest, Us
 import { MemberMediaSections } from '../media/MemberMediaSections';
 import { GraveSection } from '../media/GraveSection';
 import { HelpButton } from '../modals/Guide';
-import { VAI_TRO_LABELS, TRANG_THAI_LABELS, XAC_NHAN_LABELS, showsHusbandInfo, showsContactInfo } from '../../types/genealogy';
+import { TRANG_THAI_LABELS, XAC_NHAN_LABELS, isCuTo, showsHusbandInfo, showsContactInfo, thuTuHienThi, vaiTroHienThi } from '../../types/genealogy';
 import { confirmerLabel, untickNote } from '../../utils/confirmation';
 import { canRemindGio } from '../../utils/gioReminder';
 import { confirmationStatusBadgeClass } from './ConfirmationPage';
@@ -346,12 +346,12 @@ export function MemberDetailDrawer({
                 <p className="text-base text-white/90 italic truncate-vn">Thường gọi: {member.biet_danh}</p>
               ) : null}
               <p className="text-base text-white/85">
-                {VAI_TRO_LABELS[member.vai_tro]} • Đời {member.doi} •{' '}
+                {vaiTroHienThi(member)} • Đời {member.doi} •{' '}
                 {TRANG_THAI_LABELS[member.trang_thai]}
               </p>
               <p className="text-base text-white/85">
-                {member.gioi_tinh === 'Nam' ? 'Nam' : 'Nữ'} • Thứ tự:{' '}
-                {member.vai_tro === 'vo_dau' && member.id_chong ? `Vợ thứ ${member.thu_tu}` : member.vai_tro === 'vo_dau' ? 'Con dâu chưa rõ chồng' : `Con thứ ${member.thu_tu}`}
+                {member.gioi_tinh === 'Nam' ? 'Nam' : 'Nữ'}
+                {isCuTo(member) ? ` • ${thuTuHienThi(member)}` : ` • Thứ tự: ${thuTuHienThi(member)}`}
               </p>
             </div>
           </div>
@@ -477,7 +477,7 @@ export function MemberDetailDrawer({
                 value={member.ngay_gio_am ? `${member.ngay_gio_am} (Âm lịch)` : '—'}
               />
               <InfoItem label="Trạng thái" value={TRANG_THAI_LABELS[member.trang_thai]} />
-              <InfoItem label="Vai trò" value={VAI_TRO_LABELS[member.vai_tro]} />
+              <InfoItem label="Vai trò" value={vaiTroHienThi(member)} />
               {/* Lệnh 025: SĐT, địa chỉ chỉ hiện với người còn sống. */}
               {showsContactInfo(member) && (
                 <>
@@ -987,7 +987,7 @@ export function MemberDetailDrawer({
           />
           <p className="mt-3 text-white font-bold text-base">{member.ho_ten}</p>
           <p className="text-white/70 text-base">
-            Đời {member.doi} • {VAI_TRO_LABELS[member.vai_tro]}
+            Đời {member.doi} • {vaiTroHienThi(member)}
           </p>
         </div>
       )}

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ArrowLeft, Check, Pencil, Search, ShieldCheck, X } from 'lucide-react';
 import type { Member, PendingRequest } from '../../types/genealogy';
-import { VAI_TRO_LABELS, XAC_NHAN_LABELS } from '../../types/genealogy';
+import { XAC_NHAN_LABELS, vaiTroHienThi } from '../../types/genealogy';
 import { branchMembers, confirmerLabel, untickNote } from '../../utils/confirmation';
 import { chiNam } from '../../utils/genealogyRules';
 import { XAC_NHAN_NOT_ACTIVATED_MSG } from '../../hooks/useGenealogyStore';
@@ -212,7 +212,7 @@ export function ConfirmationPage({
                       )}
                     </h2>
                     <p className="text-xs text-stone-500">
-                      Đời {m.doi} • {VAI_TRO_LABELS[m.vai_tro]} •{' '}
+                      Đời {m.doi} • {vaiTroHienThi(m)} •{' '}
                       {m.trang_thai === 'da_mat' ? 'Đã mất' : 'Còn sống'}
                       {father ? ` • Con của ${father.ho_ten}` : ''}
                       {husband ? ` • Vợ của ${husband.ho_ten}` : ''}

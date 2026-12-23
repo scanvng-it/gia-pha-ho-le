@@ -11,6 +11,7 @@ import {
 } from '../../utils/confirmation';
 import { confirmationStatusBadgeClass } from '../common/ConfirmationPage';
 import { chiNam } from '../../utils/genealogyRules';
+import { isPrintVisible } from '../../utils/printVisibility';
 import { XAC_NHAN_NOT_ACTIVATED_MSG } from '../../hooks/useGenealogyStore';
 
 interface Props {
@@ -68,20 +69,21 @@ export function ConfirmationProgressModal({
   const [confirmError, setConfirmError] = useState('');
   const [justConfirmedIds, setJustConfirmedIds] = useState<Set<string>>(new Set());
 
+  const visibleMembers = useMemo(() => members.filter(isPrintVisible), [members]);
   const counts = useMemo(() => confirmationCounts(members), [members]);
   const progress = useMemo(() => branchProgress(members), [members]);
   const byGeneration = useMemo(() => progressByGeneration(members), [members]);
   const disputes = useMemo(() => allDisputes(pendingRequests), [pendingRequests]);
   const waitingList = useMemo(
-    () => members.filter((m) => m.xac_nhan === 'cho_duyet'),
-    [members],
+    () => visibleMembers.filter((m) => m.xac_nhan === 'cho_duyet'),
+    [visibleMembers],
   );
   const disputeList = useMemo(
     () =>
-      members.filter(
+      visibleMembers.filter(
         (m) => m.xac_nhan === 'tranh_chap' || disputes.has(m.id),
       ),
-    [members, disputes],
+    [visibleMembers, disputes],
   );
 
   const byId = useMemo(() => new Map(members.map((m) => [m.id, m])), [members]);
@@ -249,7 +251,7 @@ export function ConfirmationProgressModal({
 
           <div className="rounded-xl border border-stone-200 bg-white p-3.5 space-y-2">
             <div className="font-bold text-stone-900">
-              Tổng: Đã xác nhận {counts.da_xac_nhan}/{members.length} • Chờ duyệt {counts.cho_duyet}{' '}
+              Tổng: Đã xác nhận {counts.da_xac_nhan}/{visibleMembers.length} • Chờ duyệt {counts.cho_duyet}{' '}
               • Tranh chấp {counts.tranh_chap} • Chưa xác nhận {counts.chua}
             </div>
             {isAdmin ? (

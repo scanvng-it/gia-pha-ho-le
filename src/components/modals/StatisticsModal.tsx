@@ -1,15 +1,12 @@
 import { useMemo } from 'react';
 import { X, BarChart3 } from 'lucide-react';
 import type { Member } from '../../types/genealogy';
+import { computeStatistics } from '../../utils/statistics';
 
 interface Props {
   open: boolean;
   onClose: () => void;
   members: Member[];
-}
-
-function isMartyr(m: Member): boolean {
-  return (m.ghi_chu || '').includes('LIỆT SỸ');
 }
 
 function martyrYears(m: Member): string {
@@ -22,34 +19,7 @@ function martyrYears(m: Member): string {
 }
 
 export function StatisticsModal({ open, onClose, members }: Props) {
-  const stats = useMemo(() => {
-    const byGeneration = new Map<number, { xuat_dinh: number; vo_dau: number; con_gai: number }>();
-    let total = 0;
-    let alive = 0;
-    let deceased = 0;
-    const martyrs: Member[] = [];
-    for (const m of members) {
-      total++;
-      if (m.trang_thai === 'con_song') alive++;
-      else deceased++;
-      if (isMartyr(m)) martyrs.push(m);
-      if (!byGeneration.has(m.doi)) {
-        byGeneration.set(m.doi, { xuat_dinh: 0, vo_dau: 0, con_gai: 0 });
-      }
-      const g = byGeneration.get(m.doi)!;
-      if (m.vai_tro === 'xuat_dinh') g.xuat_dinh++;
-      else if (m.vai_tro === 'vo_dau') g.vo_dau++;
-      else g.con_gai++;
-    }
-    martyrs.sort((a, b) => a.doi - b.doi || (a.nam_sinh || '').localeCompare(b.nam_sinh || ''));
-    return {
-      total,
-      alive,
-      deceased,
-      martyrs,
-      byGeneration: [...byGeneration.entries()].sort((a, b) => a[0] - b[0]),
-    };
-  }, [members]);
+  const stats = useMemo(() => computeStatistics(members), [members]);
 
   if (!open) return null;
 
@@ -120,12 +90,60 @@ export function StatisticsModal({ open, onClose, members }: Props) {
               <tr className="bg-red-900 text-amber-50">
                 <th className="px-2 py-2 text-left font-semibold">Đời</th>
                 <th className="px-2 py-2 text-right font-semibold">Tổng</th>
-                <th className="px-2 py-2 text-right font-semibold">Suất đinh (Đỏ)</th>
+                <th className="px-2 py-2 text-right font-semibold">Cụ Tổ / Suất đinh (Đỏ)</th>
                 <th className="px-2 py-2 text-right font-semibold">Vợ / Con dâu (Đen)</th>
                 <th className="px-2 py-2 text-right font-semibold">Con gái (Xanh)</th>
               </tr>
             </thead>
             <tbody>
+              <tr className="border-t border-stone-200 bg-amber-50 font-bold">
+                <td className="px-2 py-1.5">Tổng</td>
+                <td className="px-2 py-1.5 text-right">{stats.total}</td>
+                <td className="px-2 py-1.5 text-right">
+                  <span className="inline-block w-2.5 h-2.5 rounded-sm bg-red-700 mr-1.5 align-middle" />
+                  {stats.totals.xuat_dinh}
+                </td>
+                <td className="px-2 py-1.5 text-right">
+                  <span className="inline-block w-2.5 h-2.5 rounded-sm bg-stone-800 mr-1.5 align-middle" />
+                  {stats.totals.vo_dau}
+                </td>
+                <td className="px-2 py-1.5 text-right">
+                  <span className="inline-block w-2.5 h-2.5 rounded-sm bg-sky-700 mr-1.5 align-middle" />
+                  {stats.totals.con_gai}
+                </td>
+              </tr>
+              <tr className="border-t border-stone-200 bg-stone-100 text-stone-700">
+                <td className="px-2 py-1.5 pl-4">Đã mất</td>
+                <td className="px-2 py-1.5 text-right">{stats.deceased}</td>
+                <td className="px-2 py-1.5 text-right">
+                  <span className="inline-block w-2.5 h-2.5 rounded-sm bg-red-700 mr-1.5 align-middle" />
+                  {stats.deceasedTotals.xuat_dinh}
+                </td>
+                <td className="px-2 py-1.5 text-right">
+                  <span className="inline-block w-2.5 h-2.5 rounded-sm bg-stone-800 mr-1.5 align-middle" />
+                  {stats.deceasedTotals.vo_dau}
+                </td>
+                <td className="px-2 py-1.5 text-right">
+                  <span className="inline-block w-2.5 h-2.5 rounded-sm bg-sky-700 mr-1.5 align-middle" />
+                  {stats.deceasedTotals.con_gai}
+                </td>
+              </tr>
+              <tr className="border-t border-stone-200 bg-emerald-50 text-emerald-900">
+                <td className="px-2 py-1.5 pl-4">Còn sống</td>
+                <td className="px-2 py-1.5 text-right">{stats.alive}</td>
+                <td className="px-2 py-1.5 text-right">
+                  <span className="inline-block w-2.5 h-2.5 rounded-sm bg-red-700 mr-1.5 align-middle" />
+                  {stats.aliveTotals.xuat_dinh}
+                </td>
+                <td className="px-2 py-1.5 text-right">
+                  <span className="inline-block w-2.5 h-2.5 rounded-sm bg-stone-800 mr-1.5 align-middle" />
+                  {stats.aliveTotals.vo_dau}
+                </td>
+                <td className="px-2 py-1.5 text-right">
+                  <span className="inline-block w-2.5 h-2.5 rounded-sm bg-sky-700 mr-1.5 align-middle" />
+                  {stats.aliveTotals.con_gai}
+                </td>
+              </tr>
               {stats.byGeneration.map(([doi, g]) => (
                 <tr key={doi} className="border-t border-stone-200 odd:bg-white even:bg-stone-50">
                   <td className="px-2 py-1.5">
@@ -149,7 +167,7 @@ export function StatisticsModal({ open, onClose, members }: Props) {
             </tbody>
           </table>
           <p className="mt-3 text-xs text-stone-500">
-            Thống kê tính trên toàn bộ dữ liệu hiện tại (kể cả thẻ đã mất).
+            Chỉ tính người hiển thị trên phả đồ (kể cả người đã mất); không tính người ẩn.
           </p>
         </div>
       </div>
