@@ -1,5 +1,15 @@
 # Nhật ký cập nhật
 
+## v1.5.0 — 24/12/2026 (Xem theo nhánh, link tới một người, Tôi là ai, đường nối)
+- **Xem theo nhánh** (bảng thông tin một người → "Xem theo nhánh"): người được chọn ở trên cùng, nam có vợ cùng ô; hàng con xếp từ lớn đến bé; dưới mỗi con là dải cháu thu nhỏ (kèm số con) và tên chắt; chọn 2/3/4 đời, mặc định 4. Thanh trên cùng là dòng trực hệ Cụ Tổ → người đang xem. Bấm ai thì người đó lên trên cùng; lên bố bằng nút ^, lăn chuột lên, vuốt xuống hoặc phím mũi tên lên; nút quay lại người vừa xem; nút "Về cây đầy đủ".
+- **Link tới một người**: nút "Sao chép link" cho link dạng `…/#nguoi=<mã>`; mở link (sau khi đăng nhập) là vào thẳng Xem theo nhánh tại người đó.
+- **Tôi là ai**: chọn "Đây là tôi" trong bảng thông tin (lưu trên máy, không lưu máy chủ, không cấp quyền); bảng thông tin người khác hiện "Bạn gọi người này là … · Người này gọi bạn là …"; nút "Đổi tôi là ai".
+- **Con gái liên tiếp gộp hết vào 1 ô** trên phả đồ online (cây và Xem theo nhánh; trước đây tối đa 3 người một ô); con gái có con nối theo vẫn ô riêng. **Bản in không đổi** (vẫn luật cũ).
+- **Đường nối hai người trên cây**: từ "Tôi là ai" hoặc hộp Xưng hô, cây sáng các ô và đoạn nối từ hai người lên tới tổ chung, các ô khác mờ; thanh dưới có nút Tắt.
+- Code mới nằm riêng ở `src/features/xem-cay/`; các file tổng chỉ thêm điểm nối (App 18 dòng, cây 14, bảng thông tin 6, hộp xưng hô 4); luật gộp con gái thêm 1 tham số trong `treeLayout.ts` (mặc định giữ như cũ cho bản in).
+- Chỉ đổi cách xem, **không có migration, không đổi dữ liệu, không thêm biến Vercel**.
+- Nâng cấp từ v1.4.0: chỉ lấy code mới, Redeploy.
+
 ## v1.4.0 — 24/12/2026 (Kiểu in mới: Phả ký theo đời + PDF in thử A4/A3)
 - Hộp **In ấn** có thêm mục **5. Kiểu in mới (lựa chọn thêm)**, đứng riêng. **Hai lựa chọn in 120×240 hiện có (bản in gia phả, phả đồ trực quan) giữ nguyên**, không đổi bố cục, cách vẽ hay nút tải ảnh.
 - **Phả ký theo đời**: cả gia phả thành sách A4 có bìa, mục lục, mỗi đời một trang; mỗi người ghi năm sinh, năm mất, ngày giỗ âm, bố mẹ, vợ, các con; dòng "Còn thiếu" cho người thiếu năm sinh, năm mất hoặc ngày giỗ. In hoặc lưu PDF bằng nút In của trình duyệt. Chỉ ghi năm, không ghi nghề nghiệp, địa chỉ, số điện thoại.

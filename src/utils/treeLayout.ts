@@ -151,6 +151,8 @@ export function familyCardHeight(
  * gái LIÊN TIẾP cùng bố, không có con nối theo mình thì gộp thành 1 ô tối
  * đa 3 dòng (có thông tin chồng vẫn gộp, xem chi tiết; chỉ người có con
  * nối riêng mới giữ ô riêng). Trả danh sách nhóm con theo thu_tu.
+ * Lệnh 047: `toiDa` đổi được; phả đồ online truyền Infinity (gộp hết, lời anh
+ * 24/12), bản in giữ mặc định 3 ("bản in tạm ko động gì").
  */
 /**
  * Lệnh 026: thứ tự trái → phải của các ô chính đúng như trên cây.
@@ -188,6 +190,7 @@ export function treeLeftToRightOrder(
 export function groupChildrenForMerge(
   kids: Member[],
   hasChildren: (id: string) => boolean,
+  toiDa = 3,
 ): Member[][] {
   const eligible = (m: Member) =>
     m.vai_tro === 'con_gai' && !hasChildren(m.id);
@@ -195,7 +198,7 @@ export function groupChildrenForMerge(
   for (let i = 0; i < kids.length; i++) {
     if (eligible(kids[i])) {
       const grp = [kids[i]];
-      while (grp.length < 3 && i + grp.length < kids.length && eligible(kids[i + grp.length])) {
+      while (grp.length < toiDa && i + grp.length < kids.length && eligible(kids[i + grp.length])) {
         grp.push(kids[i + grp.length]);
       }
       if (grp.length >= 2) {
@@ -300,6 +303,8 @@ export function buildOrgTreeLayout(
   /** Chỉ hiển thị đúng một đời (chốt 13/12): mọi ô đời này xếp
    * một hàng theo gia đình, vợ vẫn trong ô chồng, không vẽ đời khác/đường nối. */
   onlyDoi?: number | null,
+  /** Lệnh 047: số con gái liên tiếp tối đa trong 1 ô (bản in 3; phả đồ online Infinity). */
+  toiDaConGaiMotO = 3,
 ): OrgTreeLayoutResult {
   if (members.length === 0) {
     return {
@@ -447,7 +452,7 @@ export function buildOrgTreeLayout(
 
     const visibleChildNodes: InternalTreeNode[] = [];
     if (!onlyDoi && !isCollapsed) {
-      for (const group of groupChildrenForMerge(rawKids, (id) => (childrenByFather.get(id) ?? []).length > 0)) {
+      for (const group of groupChildrenForMerge(rawKids, (id) => (childrenByFather.get(id) ?? []).length > 0, toiDaConGaiMotO)) {
         if (!visited.has(group[0].id)) {
           visibleChildNodes.push(buildSubtree(group[0], depth + 1, group.slice(1)));
         }
@@ -574,7 +579,7 @@ export function buildOrgTreeLayout(
             family.push(activeRoots[i]);
             i++;
           }
-          for (const group of groupChildrenForMerge(family, () => false)) {
+          for (const group of groupChildrenForMerge(family, () => false, toiDaConGaiMotO)) {
             trees.push(buildSubtree(group[0], 0, group.slice(1)));
           }
         }

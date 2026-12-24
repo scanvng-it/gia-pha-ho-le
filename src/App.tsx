@@ -59,6 +59,7 @@ import { motherConfirmNote } from './utils/motherProposal';
 import { encodeWifeOrder, WIFE_ORDER_CHANGE_FIELD, WIFE_ORDER_REQUEST_TYPE, wivesOfHusband } from './utils/wifeOrder';
 import { daysLeftLabel, upcomingAnniversaries } from './utils/lunar';
 import { isPrintVisible, membersForTree } from './utils/printVisibility';
+import { useXemCay } from './features/xem-cay/useXemCay';
 
 export function App() {
   const store = useGenealogyStore();
@@ -290,6 +291,19 @@ export function App() {
   const [displayGuideOpen, setDisplayGuideOpen] = useState(false);
   // 3 thao tác mở/thu cây do OrgChartCanvas đăng ký (một nguồn trạng thái).
   const [treeActions, setTreeActions] = useState<TreeControlActions | null>(null);
+  // Lệnh 047: module Xem cây (link tới một người, Xem theo nhánh, đường nối, Tôi là ai).
+  const xemCay = useXemCay({
+    members: store.members, treeMembers, avatarUrls: store.avatarUrls, dangOCay: activeTab === 'ORG_CHART',
+    showToast: store.showToast, moChiTiet: setSelectedMemberId,
+    veCayTaiNguoi: (id) => {
+      setKinshipModalOpen(false);
+      setFocusedRootId(null);
+      setSelectedMemberId(null);
+      setActiveTab('ORG_CHART');
+      setFocusRequest({ memberId: id, nonce: Date.now() });
+    },
+  });
+
   const registerTreeControls = React.useCallback((actions: TreeControlActions | null) => {
     setTreeActions(actions);
   }, []);
@@ -1205,6 +1219,7 @@ export function App() {
       {activeTab === 'ORG_CHART' ? (
         <OrgChartCanvas
           members={treeMembers}
+          pathPair={xemCay.pathPair}
           selectedMemberId={selectedMemberId}
           highlightedMemberId={highlightedMemberId}
           focusedRootId={focusedRootId}
@@ -1365,7 +1380,9 @@ export function App() {
           setKinshipInitialMember(member);
           setKinshipModalOpen(true);
         }}
+        phanThem={xemCay.phanThemChiTiet}
       />
+      {xemCay.hienThiThem}
 
       {/* Modals */}
       <LunarCalendarModal
@@ -1448,6 +1465,7 @@ export function App() {
         members={store.members}
         initialMemberA={kinshipInitialMember}
         onClose={() => setKinshipModalOpen(false)}
+        phanThem={xemCay.phanThemXungHo}
       />
 
       <ProposalModal

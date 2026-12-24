@@ -8,6 +8,8 @@ interface KinshipModalProps {
   members: Member[];
   initialMemberA?: Member | null;
   onClose: () => void;
+  /** Chỗ gắn module thêm (lệnh 047) dưới kết quả xưng hô. */
+  phanThem?: (a: Member, b: Member) => React.ReactNode;
 }
 
 export const KinshipModal: React.FC<KinshipModalProps> = ({
@@ -15,6 +17,7 @@ export const KinshipModal: React.FC<KinshipModalProps> = ({
   members,
   initialMemberA,
   onClose,
+  phanThem,
 }) => {
   const [idA, setIdA] = useState<string>('');
   const [idB, setIdB] = useState<string>('');
@@ -200,6 +203,7 @@ export const KinshipModal: React.FC<KinshipModalProps> = ({
               <div className="text-xs text-stone-700 bg-white/80 rounded-lg p-2.5 border border-amber-200/70">
                 <strong>Căn cứ phả hệ:</strong> {result.explanation}
               </div>
+              {phanThem?.(memberA, memberB)}
             </div>
           )}
         </div>

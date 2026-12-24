@@ -40,6 +40,9 @@ import {
   wifeRowHeight,
 } from '../../utils/treeLayout';
 import { duongToIds, duongToLines, DuongToLine } from '../../utils/duongTo';
+import { duongNoiChoCay } from '../../features/xem-cay/duongNoi';
+import { useMoNhanhChoDuongNoi } from '../../features/xem-cay/useDuongNoiTrenCay';
+import { CON_GAI_MOT_O_ONLINE } from '../../features/xem-cay/xemCay';
 
 interface OrgChartCanvasProps {
   members: Member[];
@@ -66,6 +69,8 @@ interface OrgChartCanvasProps {
   onCutMemberLink?: (member: Member) => void;
   onMoveSiblingOrder?: (member: Member, direction: 'left' | 'right') => void;
   onQuickFixDoi?: (member: Member) => void;
+  /** Lệnh 047: tô sáng đường nối giữa hai người. */
+  pathPair?: { a: string; b: string } | null;
 }
 
 export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
@@ -89,6 +94,7 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
   onCutMemberLink,
   onMoveSiblingOrder,
   onQuickFixDoi,
+  pathPair = null,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
 
@@ -137,6 +143,8 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
     setCollapsedIds(getDefaultCollapsedIds(members, baseDoi));
   }, [focusedRootId]); // intentionally only when focusedRootId changes
 
+  useMoNhanhChoDuongNoi(pathPair, members, setCollapsedIds, setSingleDoi);
+
   const avatarIds = useMemo(
     () => (avatarUrls && avatarUrls.size > 0 ? new Set(avatarUrls.keys()) : undefined),
     [avatarUrls]
@@ -152,6 +160,7 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
         undefined,
         avatarIds,
         singleDoi,
+        CON_GAI_MOT_O_ONLINE,
       ),
     [members, collapsedIds, focusedRootId, editableMode, avatarIds, singleDoi]
   );
@@ -635,10 +644,12 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
     return map;
   }, [layout.connectors]);
   const duongTo = useMemo(() => {
+    const noi = editableMode || connectingSource ? null : duongNoiChoCay(layout.cardById, connectorById, pathPair);
+    if (noi) return { ...noi, noi: true };
     const target = editableMode || connectingSource ? null : (hoverPathId ?? stickyPathId);
     const ids = duongToIds(layout.cardById, target);
-    return { ids: new Set(ids), lines: duongToLines(ids, connectorById) };
-  }, [layout.cardById, connectorById, hoverPathId, stickyPathId, editableMode, connectingSource]);
+    return { ids: new Set(ids), lines: duongToLines(ids, connectorById), noi: false };
+  }, [layout.cardById, connectorById, hoverPathId, stickyPathId, editableMode, connectingSource, pathPair]);
   const clearPathOnEmptyClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest('.org-card')) return;
     if (dragStateRef.current.moved) return;
@@ -978,6 +989,7 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
                 card.wives.some((w) => w.id === highlightedMemberId)
               }
               isDimmed={
+                (duongTo.noi && !duongTo.ids.has(card.member.id)) ||
                 matchingFilterIds !== null &&
                 ![
                   card.member.id,

@@ -276,6 +276,22 @@ Kiểu in mới (từ v1.4.0): mục 5 trong hộp **In ấn** là các lựa ch
   tờ) rồi tải file PDF để in máy in gia đình, ghép lại soát chữ. Mỗi tờ chừa lề
   máy in 6mm, có nét đứt chỗ dán chồng 10mm và nhãn "Hàng, cột".
 
+Xem theo nhánh (từ v1.5.0): bấm vào một người, chọn **Xem theo nhánh**. Người
+đó ở trên cùng (nam có vợ cùng ô), hàng con bên dưới xếp từ lớn đến bé, dưới
+mỗi con là các cháu và tên chắt (chọn hiện 2, 3 hoặc 4 đời, mặc định 4). Dòng
+trên cùng là trực hệ từ Cụ Tổ xuống tới người đang xem. Bấm vào ai thì người
+đó lên trên cùng; nút ^, lăn chuột lên hoặc vuốt xuống ở đầu trang thì lên bố;
+nút ← quay lại người vừa xem; **Về cây đầy đủ** để thoát. Con gái liên tiếp (chưa có
+con nối theo) gộp chung một ô, mỗi người một dòng, giống trên cây online (bản in giữ
+luật cũ). Nút **Sao chép link**
+cho link mở thẳng chế độ này tại người đó (người nhận phải đăng nhập).
+
+Tôi là ai và đường nối (từ v1.5.0): trong bảng thông tin một người, chọn **Đây
+là tôi** (chỉ lưu trên máy đang dùng, không cấp quyền gì). Từ đó bấm vào ai cũng
+thấy "Bạn gọi người này là … · Người này gọi bạn là …" và nút **Xem đường nối
+với tôi**: cây sáng các ô từ hai người lên tới tổ chung, ô khác mờ đi. Hộp
+**Xưng hô** cũng có nút **Xem đường nối trên cây**.
+
 ## Vận hành và sao lưu
 
 - Keep-alive của Vercel tự chạy hằng ngày để giữ project Supabase hoạt

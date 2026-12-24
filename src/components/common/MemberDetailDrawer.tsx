@@ -12,6 +12,7 @@ import { chiNam, computeEldestSonIds, getFamilyRelations, getPersonSymbols } fro
 import { SymbolBadges } from '../tree/SymbolBadges';
 import { MemberHistorySection } from '../admin/ChangeHistory';
 import type { MemberChangesResult } from '../../hooks/useGenealogyStore';
+import type { PhanThemChiTiet } from '../../features/xem-cay/useXemCay';
 import { moveWifeInOrder } from '../../utils/wifeOrder';
 
 interface Props {
@@ -54,6 +55,8 @@ interface Props {
   onOpenProposalModal: (member: Member, mode?: 'edit' | 'add_child' | 'add_spouse') => void;
   onOpenDirectAdminEdit: (member: Member) => void;
   onOpenKinshipFromMember: (member: Member) => void;
+  /** Chỗ gắn module thêm (lệnh 047): khối ở đầu phần giữa + nút ở hàng nút. */
+  phanThem?: (member: Member) => PhanThemChiTiet;
   /** Nhật ký sửa: đọc lịch sử của người này + Admin khôi phục giá trị cũ. */
   fetchMemberChanges?: (memberId: string) => Promise<MemberChangesResult>;
   onRestoreChange?: (member: Member, change: MemberChange) => Promise<void>;
@@ -102,6 +105,7 @@ export function MemberDetailDrawer({
   onOpenProposalModal,
   onOpenDirectAdminEdit,
   onOpenKinshipFromMember,
+  phanThem,
   fetchMemberChanges,
   onRestoreChange,
   confirmationAvailable = false,
@@ -359,6 +363,7 @@ export function MemberDetailDrawer({
 
         <div data-vung="giua" className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
         <div className="p-5 space-y-5 text-sm">
+          {phanThem?.(member).giua}
           {memberPendingList.length > 0 && (
             <div className="rounded-xl border border-amber-300 bg-amber-50 p-3">
               <div className="flex items-center gap-1.5 font-bold text-amber-900">
@@ -952,6 +957,7 @@ export function MemberDetailDrawer({
             >
               <GitBranch className="w-3.5 h-3.5" /> Xem riêng nhánh
             </button>
+            {phanThem?.(member).nut}
             {role === 'admin' && (
               <button
                 type="button"
