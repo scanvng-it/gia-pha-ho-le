@@ -1,5 +1,13 @@
 # Nhật ký cập nhật
 
+## v1.4.0 — 24/12/2026 (Kiểu in mới: Phả ký theo đời + PDF in thử A4/A3)
+- Hộp **In ấn** có thêm mục **5. Kiểu in mới (lựa chọn thêm)**, đứng riêng. **Hai lựa chọn in 120×240 hiện có (bản in gia phả, phả đồ trực quan) giữ nguyên**, không đổi bố cục, cách vẽ hay nút tải ảnh.
+- **Phả ký theo đời**: cả gia phả thành sách A4 có bìa, mục lục, mỗi đời một trang; mỗi người ghi năm sinh, năm mất, ngày giỗ âm, bố mẹ, vợ, các con; dòng "Còn thiếu" cho người thiếu năm sinh, năm mất hoặc ngày giỗ. In hoặc lưu PDF bằng nút In của trình duyệt. Chỉ ghi năm, không ghi nghề nghiệp, địa chỉ, số điện thoại.
+- **PDF in thử A4/A3**: chọn một trong 2 bản in hiện có, cắt thành nhiều tờ để in ở nhà soát chữ trước khi ra tiệm; giấy A4/A3, cỡ 25%, 50% hoặc đúng khổ; mỗi tờ có lề máy in, nét đứt chỗ dán chồng 10mm, nhãn hàng/cột. Máy không vẽ nổi khổ đầy đủ (iPhone) thì PDF tự hạ độ nét. Không thêm gói npm.
+- Code mới nằm riêng ở `src/features/in-moi/`; hộp In ấn chỉ thêm 4 dòng để gắn vào.
+- Chỉ đổi code, **không có migration, không đổi dữ liệu, không thêm biến Vercel**.
+- Nâng cấp từ v1.3.1: chỉ lấy code mới, Redeploy.
+
 ## v1.3.1 — 23/12/2026
 - Cụ Tổ đời 1 hiện "Cụ Tổ", vợ hiện "Vợ Cụ Tổ", không còn "Con thứ 1".
 - Thống kê có hàng Tổng/Đã mất/Còn sống; thống kê, xác nhận và số đầu trang chỉ tính người hiển thị.

@@ -264,6 +264,18 @@ Xuất ảnh in khổ 120×240 ra JPEG 9600×4800px chất lượng cao (khoản
 10MB), bấm tải ngay trên điện thoại được; máy yếu tự thử lại khổ nhỏ hơn
 để vẫn tải được.
 
+Kiểu in mới (từ v1.4.0): mục 5 trong hộp **In ấn** là các lựa chọn in thêm,
+đứng riêng; hai lựa chọn in 120×240 ở mục 1 giữ nguyên.
+- **Phả ký theo đời**: cả gia phả thành sách khổ A4 (bìa, mục lục, mỗi đời bắt
+  đầu trang mới). Mỗi người ghi năm sinh, năm mất, ngày giỗ âm lịch, bố mẹ, vợ
+  và các con (bấm tên để nhảy tới mục người đó); người thiếu thông tin có dòng
+  "Còn thiếu". Bấm **In hoặc lưu PDF**, chọn "Lưu dưới dạng PDF" để có file.
+  Người bỏ tích "hiển thị in" không có trong sách.
+- **PDF in thử A4/A3**: chọn một trong 2 bản in 120×240, giấy A4 hoặc A3 và cỡ
+  25%, 50% hoặc đúng khổ; app báo trước số tờ (vd A4 50% = 20 tờ, A3 50% = 9
+  tờ) rồi tải file PDF để in máy in gia đình, ghép lại soát chữ. Mỗi tờ chừa lề
+  máy in 6mm, có nét đứt chỗ dán chồng 10mm và nhãn "Hàng, cột".
+
 ## Vận hành và sao lưu
 
 - Keep-alive của Vercel tự chạy hằng ngày để giữ project Supabase hoạt

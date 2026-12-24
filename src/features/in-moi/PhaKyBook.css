@@ -1,0 +1,86 @@
+/* Lệnh 046 — Phả ký theo đời (sách A4). Trên màn hình: lớp phủ cuộn được.
+   Khi in: ẩn toàn bộ app, chỉ in sách; mỗi đời bắt đầu trang mới.
+   File riêng, nạp từ PhaKyBook.tsx, để không phải sửa index.css. */
+.pha-ky {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow-y: auto;
+  background: #e7e5e4;
+  color: #1c1917;
+  font-family: 'Be Vietnam Pro', 'Segoe UI', system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.pha-ky-thanh {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: #fff;
+  border-bottom: 1px solid #d6d3d1;
+}
+.pha-ky-goi-y { flex: 1; min-width: 160px; font-size: 12px; color: #57534e; }
+.pha-ky-nut {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 12px; border-radius: 10px; border: 1px solid #d6d3d1;
+  background: #fff; font-weight: 600; cursor: pointer;
+}
+.pha-ky-nut-chinh { background: #991b1b; border-color: #991b1b; color: #fff; }
+.pha-ky-trang {
+  max-width: 210mm;
+  margin: 16px auto;
+  padding: 18mm 16mm;
+  background: #fff;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);
+}
+.pha-ky-bia { text-align: center; }
+.pha-ky-bia-tieu-de,
+.pha-ky-doi-tieu-de,
+.pha-ky-muc-luc-tieu-de {
+  font-family: 'Barlow Semi Condensed', 'Be Vietnam Pro', sans-serif;
+  font-weight: 600;
+  color: #7f1d1d;
+}
+.pha-ky-bia-tieu-de { font-size: 34px; letter-spacing: 0.04em; margin-top: 30mm; }
+.pha-ky-bia-phu { font-size: 18px; margin-top: 6px; color: #44403c; }
+.pha-ky-bia-so { margin-top: 14mm; font-size: 14px; }
+.pha-ky-bia-ngay { margin-top: 4px; font-size: 13px; color: #57534e; }
+.pha-ky-muc-luc-tieu-de { font-size: 22px; margin-top: 18mm; }
+.pha-ky-muc-luc { list-style: none; padding: 0; margin: 8px auto 0; max-width: 120mm; text-align: left; columns: 2; }
+.pha-ky-muc-luc li { padding: 2px 0; break-inside: avoid; }
+.pha-ky-chu-thich { margin-top: 14mm; font-size: 12px; color: #57534e; }
+.pha-ky-doi-tieu-de { font-size: 24px; border-bottom: 2px solid #991b1b; padding-bottom: 4px; margin-bottom: 10px; }
+.pha-ky-so-nguoi { font-family: 'Be Vietnam Pro', sans-serif; font-size: 13px; font-weight: 400; color: #57534e; }
+.pha-ky-muc { padding: 8px 0; border-top: 1px solid #e7e5e4; break-inside: avoid; scroll-margin-top: 64px; }
+.pha-ky-muc:first-of-type { border-top: 0; }
+.pha-ky-muc:target { background: #fef3c7; }
+.pha-ky-ten { font-weight: 700; font-size: 15px; }
+.pha-ky-stt { color: #991b1b; }
+.pha-ky-biet-danh { font-weight: 400; }
+.pha-ky-liet-sy { color: #b91c1c; font-weight: 600; }
+.pha-ky-dong, .pha-ky-vo { margin-top: 2px; }
+.pha-ky-vo { padding-left: 14px; }
+.pha-ky-nhan { font-weight: 600; }
+.pha-ky-thieu { margin-top: 2px; font-size: 12px; font-style: italic; color: #b45309; }
+.pha-ky-link { color: inherit; text-decoration: underline; text-decoration-color: #d6d3d1; text-underline-offset: 2px; }
+
+@media print {
+  @page { size: A4 portrait; margin: 15mm 14mm; }
+  html, body { height: auto !important; background: #fff !important; }
+  body.pha-ky-mo > *:not(.pha-ky) { display: none !important; }
+  body.pha-ky-mo .pha-ky {
+    position: static; overflow: visible; background: #fff; font-size: 11pt;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  body.pha-ky-mo .pha-ky-thanh { display: none; }
+  body.pha-ky-mo .pha-ky-trang { max-width: none; margin: 0; padding: 0; box-shadow: none; }
+  body.pha-ky-mo .pha-ky-doi { break-before: page; }
+  body.pha-ky-mo .pha-ky-muc:target { background: none; }
+  body.pha-ky-mo .pha-ky-link { text-decoration: none; }
+  body.pha-ky-mo h2 { break-after: avoid; }
+}

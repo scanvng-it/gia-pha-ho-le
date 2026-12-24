@@ -22,6 +22,7 @@ import {
   type PrintScopeKind,
 } from '../../utils/printExport';
 import { hiddenPrintRows } from '../../utils/printVisibility';
+import { CacKieuInMoi } from '../../features/in-moi/CacKieuInMoi';
 
 interface Props {
   open: boolean;
@@ -576,6 +577,9 @@ export function PrintModal({ open, onClose, members, settings, avatarUrls, isAdm
               </div>
             )}
           </section>
+
+          {/* Lệnh 046: kiểu in mới, lựa chọn thêm (module riêng) */}
+          <CacKieuInMoi members={members} settings={settings} scope={scope} calligraphyLeft={calligraphyLeft} calligraphyRight={calligraphyRight} />
         </div>
       </div>
     </div>
