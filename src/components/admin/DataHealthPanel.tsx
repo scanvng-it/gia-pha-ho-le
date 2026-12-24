@@ -8,9 +8,9 @@ import {
 } from '../../utils/dataRules.mjs';
 
 /**
- * Bảng Kiểm tra gia phả (mục 3): đếm theo từng quy tắc R1–R8, bấm vào
- * một quy tắc ra danh sách người + nút mở thẻ. R4 hiện gợi ý mẹ theo năm
- * sinh chỉ để hỏi, không tự điền.
+ * Bảng Kiểm tra gia phả (mục 3): đếm theo từng quy tắc, bấm vào một
+ * quy tắc ra danh sách người + nút mở thẻ. R4 là danh sách cảnh báo
+ * chưa gán đủ bố mẹ (trừ Cụ Tổ), kèm gợi ý mẹ chỉ để hỏi, không tự điền.
  */
 export const DataHealthPanel: React.FC<{
   members: Member[];

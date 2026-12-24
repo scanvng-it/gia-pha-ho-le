@@ -219,10 +219,11 @@ theo bản Supabase, chỉ cần thấy đủ 2 email và vai trò `admin`/`memb
    `supabase/migrations/0001_nhap_lieu.sql` →
    `supabase/migrations/0002_xoa_anh.sql` →
    `supabase/migrations/0003_hien_thi_pha_do_file_in.sql` →
-   `supabase/migrations/0004_sao_luu_khoi_phuc.sql` (từ v1.3.0).
-   Cả bốn file đều chạy lại nhiều lần không lỗi, không xóa dữ liệu; đã chạy
+   `supabase/migrations/0004_sao_luu_khoi_phuc.sql` (từ v1.3.0) →
+   `supabase/migrations/0005_kiem_quyen_004.sql` (từ v1.5.1).
+   Cả năm file đều chạy lại nhiều lần không lỗi, không xóa dữ liệu; đã chạy
    file nào rồi chạy lại vẫn an toàn. Không chắc mình đang ở bản nào thì cứ
-   chạy đủ cả bốn theo thứ tự trên. Thiếu 0004 thì nút Sao lưu/Khôi phục báo
+   chạy đủ cả năm theo thứ tự trên. Thiếu 0004 thì nút Sao lưu/Khôi phục báo
    "Database chưa có hàm sao lưu", phần khác của app vẫn chạy.
 4. Đặt thêm biến server ở bước 6 nếu chưa có, rồi deploy lại và kiểm tra
    số người, số đã xác nhận còn nguyên.
@@ -291,6 +292,13 @@ là tôi** (chỉ lưu trên máy đang dùng, không cấp quyền gì). Từ �
 thấy "Bạn gọi người này là … · Người này gọi bạn là …" và nút **Xem đường nối
 với tôi**: cây sáng các ô từ hai người lên tới tổ chung, ô khác mờ đi. Hộp
 **Xưng hô** cũng có nút **Xem đường nối trên cây**.
+
+Thứ tự anh chị em và mẹ của con (từ v1.5.1): nhà đã gán mẹ cho mọi người con
+thì con gom theo mẹ (con vợ cả bên trái), trong cùng mẹ xếp từ lớn đến bé; còn
+người con chưa gán mẹ thì cả hàng xếp theo tuổi. Form **Thêm con** bắt chọn mẹ
+(bố 1 vợ thì chọn sẵn; chưa biết thì chọn "Chưa rõ mẹ"). Bảng **Kiểm tra gia
+phả** liệt kê người chưa gán đủ bố mẹ. Màu chữ theo vai trò: suất đinh đỏ,
+vợ/con dâu đen, con gái xanh.
 
 ## Vận hành và sao lưu
 

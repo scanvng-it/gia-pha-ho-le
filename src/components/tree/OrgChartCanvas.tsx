@@ -40,6 +40,7 @@ import {
   wifeRowHeight,
 } from '../../utils/treeLayout';
 import { duongToIds, duongToLines, DuongToLine } from '../../utils/duongTo';
+import { roleColors } from '../../utils/roleColors';
 import { duongNoiChoCay } from '../../features/xem-cay/duongNoi';
 import { useMoNhanhChoDuongNoi } from '../../features/xem-cay/useDuongNoiTrenCay';
 import { CON_GAI_MOT_O_ONLINE } from '../../features/xem-cay/xemCay';
@@ -1143,34 +1144,28 @@ const OrgMemberCard: React.FC<OrgMemberCardProps> = React.memo(
     const standaloneDaughterInLaw = isStandaloneDaughterInLaw(member);
     const displayWives = standaloneDaughterInLaw ? [member, ...card.wives] : card.wives;
 
-    // Strict Role Color Scheme per ANTIGRAVITY_SPEC.md:
-    // - Đỏ (xuat_dinh): Đàn ông suất đinh trong họ
-    // - Đen (vo_dau): Vợ / Con dâu
-    // - Xanh (con_gai): Con gái trong họ
-    const roleTheme =
-      member.vai_tro === 'xuat_dinh' || standaloneDaughterInLaw
-        ? {
-            border: 'border-red-700',
-            bg: 'bg-gradient-to-b from-red-50 to-white',
-            topBar: 'bg-red-800 text-red-50',
-            nameText: 'text-red-950',
-            roleTag: member.doi === 1 && member.vai_tro === 'xuat_dinh' ? 'Cụ Tổ' : 'Suất đinh',
-          }
-        : member.vai_tro === 'vo_dau'
-          ? {
-              border: 'border-stone-800',
-              bg: 'bg-gradient-to-b from-stone-100 to-white',
-              topBar: 'bg-stone-800 text-stone-50',
-              nameText: 'text-stone-900',
-              roleTag: member.doi === 1 && member.id_chong ? 'Vợ Cụ Tổ' : !member.id_chong && member.id_bo ? 'Con dâu' : `Vợ${member.thu_tu > 1 ? `${member.thu_tu}` : '/Dâu'}`,
-            }
-          : {
-              border: 'border-sky-700',
-              bg: 'bg-gradient-to-b from-sky-50 to-white',
-              topBar: 'bg-sky-700 text-sky-50',
-              nameText: 'text-sky-950',
-              roleTag: 'Con gái',
-            };
+    // Màu vai trò lấy từ một nguồn chung (roleColors) để thẻ phả đồ và
+    // khung chi tiết luôn khớp: suất đinh đỏ, vợ/con dâu đen, con gái xanh.
+    // Con dâu chưa rõ chồng giữ ô gia đình đỏ như cũ.
+    const colors = roleColors(standaloneDaughterInLaw ? 'xuat_dinh' : member.vai_tro);
+    const roleTheme = {
+      border: colors.borderClass,
+      bg: colors.bgClass,
+      topBar: colors.topBarClass,
+      nameText: colors.nameTextClass,
+      roleTag:
+        member.vai_tro === 'xuat_dinh'
+          ? member.doi === 1
+            ? 'Cụ Tổ'
+            : 'Suất đinh'
+          : member.vai_tro === 'vo_dau'
+            ? member.doi === 1 && member.id_chong
+              ? 'Vợ Cụ Tổ'
+              : !member.id_chong && member.id_bo
+                ? 'Con dâu'
+                : `Vợ${member.thu_tu > 1 ? `${member.thu_tu}` : '/Dâu'}`
+            : 'Con gái',
+    };
 
     const canReceiveConnection =
       editableMode &&

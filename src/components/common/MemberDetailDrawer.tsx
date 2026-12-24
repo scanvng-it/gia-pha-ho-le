@@ -8,12 +8,13 @@ import { TRANG_THAI_LABELS, XAC_NHAN_LABELS, isCuTo, showsHusbandInfo, showsCont
 import { confirmerLabel, untickNote } from '../../utils/confirmation';
 import { canRemindGio } from '../../utils/gioReminder';
 import { confirmationStatusBadgeClass } from './ConfirmationPage';
-import { chiNam, computeEldestSonIds, getFamilyRelations, getPersonSymbols } from '../../utils/genealogyRules';
+import { chiNam, computeEldestSonIds, getFamilyRelations, getPersonSymbols, normalizeSiblingThuTu } from '../../utils/genealogyRules';
 import { SymbolBadges } from '../tree/SymbolBadges';
 import { MemberHistorySection } from '../admin/ChangeHistory';
 import type { MemberChangesResult } from '../../hooks/useGenealogyStore';
 import type { PhanThemChiTiet } from '../../features/xem-cay/useXemCay';
 import { moveWifeInOrder } from '../../utils/wifeOrder';
+import { roleColors } from '../../utils/roleColors';
 
 interface Props {
   member: Member | null;
@@ -172,7 +173,11 @@ export function MemberDetailDrawer({
   const confirmTime = member.xac_nhan_luc ? new Date(member.xac_nhan_luc).toLocaleString('vi-VN') : '';
 
 
-  const family = getFamilyRelations(allMembers, member.id);
+  // Nhãn Thứ hiển thị khớp vị trí hàng con (quy tắc chung); member gốc
+  // giữ nguyên cho sửa/lưu.
+  const displayMembers = normalizeSiblingThuTu(allMembers);
+  const displayMember = displayMembers.find((m) => m.id === member.id) ?? member;
+  const family = getFamilyRelations(displayMembers, member.id);
   const memberPendingList = pendingRequests.filter(
     (r) => r.status === 'PENDING' && r.target_id === member.id,
   );
@@ -295,12 +300,8 @@ export function MemberDetailDrawer({
     }
   };
 
-  const avatarColor =
-    member.vai_tro === 'xuat_dinh'
-      ? '#b91c1c'
-      : member.vai_tro === 'vo_dau'
-        ? '#1c1917'
-        : '#0369a1';
+  // Đầu khung đúng màu thanh trên thẻ phả đồ bên ngoài (roleColors).
+  const avatarColor = roleColors(member.vai_tro).headerHex;
 
   return (
     <div className="fixed inset-0 z-40" onClick={onClose}>
@@ -355,7 +356,7 @@ export function MemberDetailDrawer({
               </p>
               <p className="text-base text-white/85">
                 {member.gioi_tinh === 'Nam' ? 'Nam' : 'Nữ'}
-                {isCuTo(member) ? ` • ${thuTuHienThi(member)}` : ` • Thứ tự: ${thuTuHienThi(member)}`}
+                {isCuTo(member) ? ` • ${thuTuHienThi(displayMember)}` : ` • Thứ tự: ${thuTuHienThi(displayMember)}`}
               </p>
             </div>
           </div>
@@ -534,7 +535,7 @@ export function MemberDetailDrawer({
                 <span className="text-stone-500 w-14 shrink-0">Bố:</span>
                 <button
                   type="button"
-                  className="text-red-800 hover:underline font-semibold cursor-pointer text-left"
+                  className={`${roleColors(father.vai_tro).linkTextClass} hover:underline font-semibold cursor-pointer text-left`}
                   onClick={() => onNavigateToMember(father)}
                 >
                   {father.ho_ten}
@@ -546,7 +547,7 @@ export function MemberDetailDrawer({
                 <span className="text-stone-500 w-14 shrink-0">Mẹ:</span>
                 <button
                   type="button"
-                  className="text-red-800 hover:underline font-semibold cursor-pointer text-left"
+                  className={`${roleColors(mother.vai_tro).linkTextClass} hover:underline font-semibold cursor-pointer text-left`}
                   onClick={() => onNavigateToMember(mother)}
                 >
                   {mother.ho_ten}
@@ -592,7 +593,7 @@ export function MemberDetailDrawer({
                   return (
                     <div key={w.id} className={`flex flex-wrap items-center gap-2 py-1.5 px-2 rounded-lg ${selected ? 'bg-amber-50 ring-1 ring-amber-300' : ''}`}>
                       <span className="text-stone-500 w-16 shrink-0">Vợ thứ {idx + 1}:</span>
-                      <button type="button" className="text-red-800 hover:underline font-semibold cursor-pointer text-left flex-1 min-w-[130px]" onClick={() => onNavigateToMember(w)}>{w.ho_ten}</button>
+                      <button type="button" className={`${roleColors(w.vai_tro).linkTextClass} hover:underline font-semibold cursor-pointer text-left flex-1 min-w-[130px]`} onClick={() => onNavigateToMember(w)}>{w.ho_ten}</button>
                       {wives.length > 1 && !selected && (role === 'admin' ? !!onReorderWife : role === 'member' && !!onProposeWifeOrder) && (
                         <button type="button" onClick={() => startWifeOrder(w)} className="min-h-[44px] px-2 rounded-lg border border-amber-300 bg-amber-50 text-sm font-semibold cursor-pointer">
                           {role === 'admin' ? 'Đổi thứ tự' : 'Đề xuất đổi thứ tự'}
@@ -633,7 +634,7 @@ export function MemberDetailDrawer({
                 <span className="text-stone-500 w-14 shrink-0">Chồng:</span>
                 <button
                   type="button"
-                  className="text-red-800 hover:underline font-semibold cursor-pointer text-left"
+                  className={`${roleColors(spouse.vai_tro).linkTextClass} hover:underline font-semibold cursor-pointer text-left`}
                   onClick={() => onNavigateToMember(spouse)}
                 >
                   {spouse.ho_ten}
@@ -650,7 +651,7 @@ export function MemberDetailDrawer({
                     <button
                       key={c.id}
                       type="button"
-                      className="px-2 py-1 rounded-lg border border-stone-300 bg-stone-50 hover:bg-amber-50 text-base font-semibold cursor-pointer"
+                      className={`px-2 py-1 rounded-lg border text-base font-semibold cursor-pointer ${roleColors(c.vai_tro).chipClass}`}
                       onClick={() => onNavigateToMember(c)}
                     >
                       {c.ho_ten}
@@ -670,7 +671,7 @@ export function MemberDetailDrawer({
                     <button
                       key={s.id}
                       type="button"
-                      className="px-2 py-1 rounded-lg border border-stone-300 bg-stone-50 hover:bg-amber-50 text-base font-semibold cursor-pointer"
+                      className={`px-2 py-1 rounded-lg border text-base font-semibold cursor-pointer ${roleColors(s.vai_tro).chipClass}`}
                       onClick={() => onNavigateToMember(s)}
                     >
                       {s.ho_ten}
@@ -724,7 +725,7 @@ export function MemberDetailDrawer({
                             className="mt-0.5 w-6 h-6 shrink-0 accent-red-800 cursor-pointer disabled:opacity-50"
                           />
                           <span className="min-w-0">
-                            <span className="font-semibold text-stone-900">
+                            <span className={`font-semibold ${roleColors(child.vai_tro).linkTextClass}`}>
                               {child.ho_ten}
                               {child.thu_tu ? ` (thứ ${child.thu_tu})` : ''}
                               {child.nam_sinh ? ` • sinh ${chiNam(child.nam_sinh)}` : ''}
@@ -760,7 +761,7 @@ export function MemberDetailDrawer({
                       <button
                         key={c.id}
                         type="button"
-                        className="px-2 py-1 rounded-lg border border-stone-300 bg-white hover:bg-amber-50 text-base font-semibold cursor-pointer"
+                        className={`px-2 py-1 rounded-lg border text-base font-semibold cursor-pointer ${roleColors(c.vai_tro).chipClass}`}
                         onClick={() => onNavigateToMember(c)}
                       >
                         {c.ho_ten}
@@ -781,7 +782,7 @@ export function MemberDetailDrawer({
                     <button
                       key={d.id}
                       type="button"
-                      className="px-2 py-1 rounded-lg border border-sky-200 bg-sky-50 hover:bg-sky-100 text-base font-semibold cursor-pointer"
+                      className={`px-2 py-1 rounded-lg border text-base font-semibold cursor-pointer ${roleColors(d.vai_tro).chipClass}`}
                       onClick={() => onNavigateToMember(d)}
                     >
                       {d.ho_ten}

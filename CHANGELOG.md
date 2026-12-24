@@ -1,5 +1,15 @@
 # Nhật ký cập nhật
 
+## v1.5.1 — 24/12/2026 (thứ tự anh chị em, màu vai trò, thêm con chọn mẹ, chặn đường dẫn ảnh)
+- **Ẩn mẹ vẫn giữ thứ tự con**: bỏ tích hiển thị cho mẹ thì con vợ cả không còn bị đẩy xuống cuối nhà, trên cây online lẫn bản in. Thứ tự vợ của mẹ chỉ giữ trong bản hiển thị, không lưu vào dữ liệu.
+- **Thứ tự anh chị em một quy tắc cho mọi nhà**: cả nhà đã gán mẹ thì gom con theo mẹ (con vợ cả trái, con vợ hai phải), trong cùng mẹ xếp từ lớn đến bé; còn người chưa gán mẹ thì cả hàng con xếp theo tuổi. Chỉ xếp theo tuổi khi nhà có từ 2 năm sinh trở lên, không thì giữ thứ tự giấy. Nhãn "Thứ N" khớp vị trí trái → phải trên phả đồ, bản in, bảng thông tin và Xem theo nhánh. **Bản in theo cùng quy tắc này.**
+- Bảng **Kiểm tra gia phả** có thêm cảnh báo "Chưa gán đủ bố mẹ" (trừ Cụ Tổ): bấm để mở người đó; gợi ý mẹ chỉ để hỏi, không tự điền, không chặn lưu.
+- **Màu theo vai trò khớp phả đồ**: suất đinh và Cụ Tổ đỏ, vợ/con dâu đen, con gái xanh; dùng chung cho thẻ phả đồ, bảng thông tin và Xem theo nhánh.
+- **Thêm con phải chọn mẹ**: ô "Mẹ của con" trong form thêm con. Bố 1 vợ thì chọn sẵn, bố nhiều vợ phải chọn đúng mẹ, chưa biết thì chọn rõ "Chưa rõ mẹ" (người đó vào danh sách cảnh báo). Admin duyệt đề xuất thì mẹ được ghi vào dữ liệu.
+- Lưu ý: khi Admin sửa năm sinh hoặc thứ tự một người con, app đánh lại "Thứ" cả nhà đó theo quy tắc trên và ghi vào Nhật ký sửa như trước.
+- **An toàn ảnh đại diện**: migration mới `supabase/migrations/0005_kiem_quyen_004.sql` chặn đường dẫn ảnh đại diện nằm ngoài thư mục `avatars/<mã người>/`; tự kiểm hàm lưu chỉ cho Admin và không còn cột mật khẩu dạng chữ, thiếu thì báo `DUNG:` và không đổi gì. Người dùng không thấy khác.
+- Nâng cấp từ v1.5.0: lấy code mới, chạy `0005_kiem_quyen_004.sql` trong SQL Editor (sau 0004), Redeploy. Không chạy 0005 thì app vẫn chạy như cũ. Không thêm biến Vercel.
+
 ## v1.5.0 — 24/12/2026 (Xem theo nhánh, link tới một người, Tôi là ai, đường nối)
 - **Xem theo nhánh** (bảng thông tin một người → "Xem theo nhánh"): người được chọn ở trên cùng, nam có vợ cùng ô; hàng con xếp từ lớn đến bé; dưới mỗi con là dải cháu thu nhỏ (kèm số con) và tên chắt; chọn 2/3/4 đời, mặc định 4. Thanh trên cùng là dòng trực hệ Cụ Tổ → người đang xem. Bấm ai thì người đó lên trên cùng; lên bố bằng nút ^, lăn chuột lên, vuốt xuống hoặc phím mũi tên lên; nút quay lại người vừa xem; nút "Về cây đầy đủ".
 - **Link tới một người**: nút "Sao chép link" cho link dạng `…/#nguoi=<mã>`; mở link (sau khi đăng nhập) là vào thẳng Xem theo nhánh tại người đó.

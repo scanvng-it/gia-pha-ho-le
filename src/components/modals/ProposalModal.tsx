@@ -9,6 +9,13 @@ import { buildPersonIndex, lineageText, sameNameInDoi } from '../../utils/lineag
 import { OrderNumberInput } from '../common/OrderNumberInput';
 import { identityChangeWarnings, kiemNam, normalizeHoTen, rankMemberSearch } from '../../utils/genealogyRules';
 import {
+  CHUA_RO_ME,
+  defaultMotherForNewChild,
+  motherChoiceError,
+  motherIdToSave,
+  wivesOfFather,
+} from '../../utils/motherForNewChild';
+import {
   CSV_COLUMNS,
   CsvColumnKey,
   FIELD_LABELS,
@@ -167,7 +174,9 @@ export const ProposalModal: React.FC<ProposalModalProps> = ({
         so_dien_thoai: '',
         dia_chi: '',
         ghi_chu: '',
-        id_me: '',
+        // 24/12/2026: thêm con cho bố phải chọn mẹ — bố 1 vợ tự chọn sẵn,
+        // nhiều vợ/chưa có vợ để trống bắt chọn (kể cả chọn rõ Chưa rõ mẹ).
+        id_me: defaultMotherForNewChild(allMembers, member, vaiTro),
         biet_danh: '',
         noi_an_tang: '',
         link_ban_do: '',
@@ -271,9 +280,12 @@ export const ProposalModal: React.FC<ProposalModalProps> = ({
     if (mode === 'add_child' || mode === 'add_spouse') {
       changes._action = { old: '', new: 'CREATE_MEMBER' };
       for (const col of CSV_COLUMNS) {
-        if (col === 'chua_xac_minh' || col === 'id_me') continue;
+        if (col === 'chua_xac_minh') continue;
+        // Mẹ chỉ đi kèm đề xuất thêm con (sửa hồ sơ vẫn Admin-only như cũ);
+        // chọn "Chưa rõ mẹ" thì lưu trống để vào cảnh báo chưa gán mẹ.
+        if (col === 'id_me' && mode !== 'add_child') continue;
         if (isContactField(col) && !showsContactInfo(draft as { trang_thai?: string })) continue;
-        const val = draft[col];
+        const val = col === 'id_me' ? motherIdToSave(String(draft[col] ?? '')) : draft[col];
         if (val !== undefined && String(val).trim() !== '') {
           changes[col] = {
             old: '',
@@ -390,6 +402,18 @@ export const ProposalModal: React.FC<ProposalModalProps> = ({
     if ((mode === 'add_child' || mode === 'add_spouse') && !String(draft.ho_ten ?? '').trim()) {
       setErrorMsg('Vui lòng nhập Họ và tên thành viên mới.');
       return;
+    }
+    if (mode === 'add_child') {
+      const loiMe = motherChoiceError(
+        allMembers,
+        activeMember,
+        String(draft.vai_tro) as Member['vai_tro'],
+        String(draft.id_me ?? ''),
+      );
+      if (loiMe) {
+        setErrorMsg(loiMe);
+        return;
+      }
     }
     if (Object.keys(computedChanges).length === 0) {
       setErrorMsg('Bạn chưa thay đổi trường thông tin nào so với hồ sơ hiện tại.');
@@ -912,6 +936,7 @@ export const ProposalModal: React.FC<ProposalModalProps> = ({
                           ...prev,
                           vai_tro: vt,
                           gioi_tinh: vt === 'xuat_dinh' ? 'Nam' : 'Nu',
+                          id_me: defaultMotherForNewChild(allMembers, activeMember, vt),
                         }));
                       }}
                       className="w-full px-2.5 py-1.5 border border-stone-300 rounded-lg bg-white font-semibold"
@@ -921,6 +946,45 @@ export const ProposalModal: React.FC<ProposalModalProps> = ({
                       <option value="vo_dau">Con dâu chưa rõ chồng (Đen)</option>
                     </select>
                   </div>
+                  {draft.vai_tro !== 'vo_dau' && (
+                    <div className="sm:col-span-2">
+                      <label className="block font-semibold text-stone-700 mb-1">
+                        Mẹ của con <span className="text-red-600">*</span>
+                      </label>
+                      {activeMember.vai_tro === 'con_gai' ? (
+                        <p className="px-2.5 py-1.5 border border-stone-300 rounded-lg bg-white font-semibold">
+                          {activeMember.ho_ten} (mẹ — nối theo mẹ)
+                        </p>
+                      ) : (
+                        <>
+                          <select
+                            value={String(draft.id_me ?? '')}
+                            onChange={(e) =>
+                              setDraft((prev) => ({ ...prev, id_me: e.target.value }))
+                            }
+                            className="w-full min-h-[44px] px-2.5 py-1.5 border border-stone-300 rounded-lg bg-white font-semibold"
+                          >
+                            <option value="">-- Chọn mẹ (vợ của bố) --</option>
+                            {wivesOfFather(allMembers, activeMember).map((w, i) => (
+                              <option key={w.id} value={w.id}>
+                                Vợ thứ {i + 1}: {w.ho_ten}
+                                {w.nam_sinh ? ` • sinh ${w.nam_sinh}` : ''}
+                                {w.hien_thi_in === false ? ' (đang ẩn)' : ''}
+                              </option>
+                            ))}
+                            <option value={CHUA_RO_ME}>Chưa rõ mẹ</option>
+                          </select>
+                          <p className="mt-1 text-[11px] text-stone-600">
+                            {wivesOfFather(allMembers, activeMember).length === 0
+                              ? 'Bố chưa có vợ trong gia phả: thêm vợ cho bố trước, hoặc chọn "Chưa rõ mẹ" — con sẽ vào danh sách cảnh báo chưa gán đủ bố mẹ.'
+                              : wivesOfFather(allMembers, activeMember).length === 1
+                                ? 'Bố có 1 vợ nên đã chọn sẵn; chưa đúng thì chọn "Chưa rõ mẹ".'
+                                : 'Bố có nhiều vợ: chọn đúng mẹ để con xếp đúng thứ tự anh chị em.'}
+                          </p>
+                        </>
+                      )}
+                    </div>
+                  )}
                   {draft.vai_tro === 'vo_dau' && (
                     <p className="sm:col-span-3 text-[11px] text-stone-600">
                       Con dâu chưa rõ danh tính chồng: hiển thị ô riêng mực đen nối từ đời
@@ -990,8 +1054,8 @@ export const ProposalModal: React.FC<ProposalModalProps> = ({
                         )}
                       </label>
                       {col === 'hien_thi_in' ? (
-                        <label className="flex items-center gap-3 min-h-[44px] cursor-pointer font-semibold text-stone-800">
-                          <input type="checkbox" checked={String(draft.hien_thi_in ?? '1') !== '0'} onChange={(e) => setDraft((prev) => ({ ...prev, hien_thi_in: e.target.checked ? '1' : '0' }))} className="w-6 h-6 accent-red-800 cursor-pointer" />
+                        <label className={`flex items-center gap-3 min-h-[44px] cursor-pointer font-semibold ${String(draft.hien_thi_in ?? '1') !== '0' ? 'text-green-600' : 'text-orange-600'}`}>
+                          <input type="checkbox" checked={String(draft.hien_thi_in ?? '1') !== '0'} onChange={(e) => setDraft((prev) => ({ ...prev, hien_thi_in: e.target.checked ? '1' : '0' }))} className="hien-thi-checkbox w-6 h-6" />
                           <span>Hiển thị trên phả đồ và file in <span className="block text-xs font-normal text-stone-500">Bỏ tích: không hiện trên phả đồ online và file in, chỉ còn trong chi tiết quan hệ.</span></span>
                         </label>
                       ) : col === 'thu_tu' ? (

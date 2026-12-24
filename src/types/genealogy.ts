@@ -91,6 +91,12 @@ export interface Member {
   xac_nhan_luc: string | null;
   version: number;
   updated_at?: string;
+  /**
+   * Chỉ có trong bản sao hiển thị (membersForDisplay) khi mẹ bị ẩn:
+   * thứ tự vợ của mẹ, để con vẫn xếp đúng nhóm mẹ (con vợ cả trái…)
+   * dù ô của mẹ không vẽ. Không lưu DB/CSV/Excel.
+   */
+  hang_me?: number;
 }
 
 export interface NewMemberInput {

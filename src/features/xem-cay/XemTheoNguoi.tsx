@@ -13,6 +13,7 @@ import { ArrowLeft, ChevronDown, ChevronUp, Info, Link2, Network, X } from 'luci
 import type { Member } from '../../types/genealogy';
 import { calculateVietnameseKinship, chiNam } from '../../utils/genealogyRules';
 import { groupChildrenForMerge } from '../../utils/treeLayout';
+import { roleColors } from '../../utils/roleColors';
 import { CON_GAI_MOT_O_ONLINE, conCua, dongTrucHe, nguoiDungO, soConChau, voCua } from './xemCay';
 
 interface Props {
@@ -46,7 +47,7 @@ function Anh({ m, url, to }: { m: Member; url?: string; to: boolean }) {
   const cls = to ? 'w-20 h-20 text-2xl' : 'w-14 h-14 text-lg';
   if (url) return <img src={url} alt="" className={`${cls} rounded-full object-cover border-2 border-white shadow`} />;
   const chu = (m.ho_ten || '?').trim().split(/\s+/).pop()?.[0] ?? '?';
-  const mau = m.gioi_tinh === 'Nu' ? 'bg-rose-200 text-rose-900' : 'bg-amber-200 text-red-900';
+  const mau = m.vai_tro === 'con_gai' ? 'bg-sky-200 text-sky-900' : m.vai_tro === 'vo_dau' ? 'bg-stone-300 text-stone-900' : 'bg-amber-200 text-red-900';
   return <div className={`${cls} ${mau} rounded-full flex items-center justify-center font-bold border-2 border-white shadow`}>{chu}</div>;
 }
 
@@ -194,8 +195,8 @@ export function XemTheoNguoi({
                 <button
                   type="button"
                   onClick={() => chon(m.id)}
-                  className={`px-2 py-1 rounded-full border cursor-pointer ${
-                    m.id === topId ? 'bg-red-800 text-white border-red-800' : 'bg-white border-stone-300 hover:bg-amber-50'
+                  className={`px-2 py-1 rounded-full border cursor-pointer ${roleColors(m.vai_tro).chipClass} ${
+                    m.id === topId ? 'ring-2 ring-amber-400 font-bold' : ''
                   }`}
                 >
                   Đời {m.doi} · {m.ho_ten}
@@ -218,7 +219,7 @@ export function XemTheoNguoi({
         ) : (
           <div className="max-w-5xl mx-auto flex flex-col items-center">
             {/* Ô trên cùng */}
-            <div className="relative w-[min(92vw,340px)] bg-white rounded-2xl shadow-md border-t-4 border-red-800 px-4 pt-8 pb-4 flex flex-col items-center text-center">
+            <div className={`relative w-[min(92vw,340px)] bg-white rounded-2xl shadow-md border-t-4 ${roleColors(top.vai_tro).borderClass} px-4 pt-8 pb-4 flex flex-col items-center text-center`}>
               {bo && (
                 <button
                   type="button"
@@ -238,7 +239,7 @@ export function XemTheoNguoi({
                   </span>
                 )}
               </div>
-              <div className="mt-2 text-lg font-bold text-red-900">{top.ho_ten}</div>
+              <div className={`mt-2 text-lg font-bold ${roleColors(top.vai_tro).linkTextClass}`}>{top.ho_ten}</div>
               <div className="text-sm text-stone-600">
                 Đời {top.doi}
                 {namSinhMat(top) && ` · ${namSinhMat(top)}`}
@@ -247,7 +248,7 @@ export function XemTheoNguoi({
                 <div className="mt-2 w-full border-t border-stone-100 pt-2 text-sm text-stone-700">
                   {vo.map((w) => (
                     <div key={w.id}>
-                      {vo.length > 1 ? `Vợ ${w.thu_tu || ''}` : 'Vợ'}: <b>{w.ho_ten}</b>
+                      {vo.length > 1 ? `Vợ ${w.thu_tu || ''}` : 'Vợ'}: <b className={roleColors(w.vai_tro).linkTextClass}>{w.ho_ten}</b>
                       {namSinhMat(w) && <span className="text-stone-500"> · {namSinhMat(w)}</span>}
                     </div>
                   ))}
@@ -288,8 +289,8 @@ export function XemTheoNguoi({
                   {nhomHien.map((nhom) => {
                     if (nhom.length > 1) {
                       return (
-                        <div key={nhom[0].id} className="bg-white rounded-xl shadow-sm border-t-4 border-rose-400 px-3 pt-3 pb-2 text-left">
-                          <div className="text-xs font-bold text-rose-800 mb-1">
+                        <div key={nhom[0].id} className="bg-white rounded-xl shadow-sm border-t-4 border-sky-700 px-3 pt-3 pb-2 text-left">
+                          <div className="text-xs font-bold text-sky-800 mb-1">
                             {nhom.length} con gái · Thứ {nhom[0].thu_tu}–{nhom[nhom.length - 1].thu_tu}
                           </div>
                           {nhom.map((d) => (
@@ -297,14 +298,14 @@ export function XemTheoNguoi({
                               key={d.id}
                               type="button"
                               onClick={() => chon(d.id)}
-                              className="w-full flex items-center gap-2 py-1 border-t border-stone-100 first:border-t-0 hover:bg-rose-50 rounded cursor-pointer text-left"
+                              className="w-full flex items-center gap-2 py-1 border-t border-stone-100 first:border-t-0 hover:bg-sky-50 rounded cursor-pointer text-left"
                               title="Đưa lên trên cùng"
                             >
                               <span className="shrink-0 scale-75 -my-2 -mx-1.5">
                                 <Anh m={d} url={avatarUrls?.get(d.id)} to={false} />
                               </span>
                               <span className="min-w-0">
-                                <span className="block text-sm font-bold text-red-900 leading-tight">{d.ho_ten}</span>
+                                <span className={`block text-sm font-bold leading-tight ${roleColors(d.vai_tro).linkTextClass}`}>{d.ho_ten}</span>
                                 <span className="block text-[11px] text-stone-500 leading-tight">
                                   {namSinhMat(d) || `Đời ${d.doi}`}
                                   {d.thong_tin_chong ? ` · Chồng: ${d.thong_tin_chong}` : ''}
@@ -320,7 +321,7 @@ export function XemTheoNguoi({
                     const voC = c.gioi_tinh !== 'Nu' ? voCua(members, c.id) : [];
                     const chau = doSau >= 3 ? conCua(members, c.id) : [];
                     return (
-                      <div key={c.id} className="bg-white rounded-xl shadow-sm border-t-4 border-amber-500 hover:shadow-md px-2 pt-3 pb-2 flex flex-col items-center text-center">
+                      <div key={c.id} className={`bg-white rounded-xl shadow-sm border-t-4 ${roleColors(c.vai_tro).borderClass} hover:shadow-md px-2 pt-3 pb-2 flex flex-col items-center text-center`}>
                         <button type="button" onClick={() => chon(c.id)} className="flex flex-col items-center cursor-pointer" title="Đưa lên trên cùng">
                           <span className="relative">
                             <Anh m={c} url={avatarUrls?.get(c.id)} to={false} />
@@ -330,26 +331,26 @@ export function XemTheoNguoi({
                               </span>
                             )}
                           </span>
-                          <span className="mt-1.5 text-sm font-bold text-red-900 leading-tight">{c.ho_ten}</span>
+                          <span className={`mt-1.5 text-sm font-bold leading-tight ${roleColors(c.vai_tro).linkTextClass}`}>{c.ho_ten}</span>
                           <span className="text-xs text-stone-500">
                             Đời {c.doi}
                             {namSinhMat(c) && ` · ${namSinhMat(c)}`}
                           </span>
                           {voC.length > 0 && (
-                            <span className="text-[11px] text-stone-600 mt-0.5 leading-tight">Vợ: {voC.map((w) => w.ho_ten).join(', ')}</span>
+                            <span className="text-[11px] text-stone-600 mt-0.5 leading-tight">Vợ: <b className="text-stone-900">{voC.map((w) => w.ho_ten).join(', ')}</b></span>
                           )}
                         </button>
                         {chau.length > 0 && (
                           <div className="mt-2 w-full border-t border-dashed border-stone-200 pt-2 flex flex-wrap justify-center gap-x-1.5 gap-y-2">
                             {groupChildrenForMerge(chau.slice(0, SO_CHAU_HIEN), coCon, CON_GAI_MOT_O_ONLINE).map((nhomG) => nhomG.length > 1 ? (
-                              <div key={nhomG[0].id} className="w-[4.5rem] flex flex-col items-center rounded-lg bg-rose-50 border border-rose-200 px-1 py-1">
-                                <span className="text-[10px] font-bold text-rose-800">{nhomG.length} con gái</span>
+                              <div key={nhomG[0].id} className="w-[4.5rem] flex flex-col items-center rounded-lg bg-sky-50 border border-sky-700 px-1 py-1">
+                                <span className="text-[10px] font-bold text-sky-800">{nhomG.length} con gái</span>
                                 {nhomG.map((d) => (
                                   <button
                                     key={d.id}
                                     type="button"
                                     onClick={() => chon(d.id)}
-                                    className="text-[11px] leading-tight font-semibold text-stone-800 hover:text-red-800 hover:underline truncate max-w-[4.2rem] cursor-pointer"
+                                    className={`text-[11px] leading-tight font-semibold hover:underline truncate max-w-[4.2rem] cursor-pointer ${roleColors(d.vai_tro).linkTextClass}`}
                                     title={d.ho_ten}
                                   >
                                     {d.ho_ten}
@@ -372,7 +373,7 @@ export function XemTheoNguoi({
                                         </span>
                                       )}
                                     </span>
-                                    <span className="text-[11px] font-semibold text-stone-800 leading-tight line-clamp-2">{g.ho_ten}</span>
+                                    <span className={`text-[11px] font-semibold leading-tight line-clamp-2 ${roleColors(g.vai_tro).linkTextClass}`}>{g.ho_ten}</span>
                                   </button>
                                   {chat.length > 0 && (
                                     <div className="mt-0.5 flex flex-col items-center">
@@ -381,7 +382,7 @@ export function XemTheoNguoi({
                                           key={t.id}
                                           type="button"
                                           onClick={() => chon(t.id)}
-                                          className="text-[10px] leading-tight text-stone-500 hover:text-red-800 hover:underline truncate max-w-[4.5rem] cursor-pointer"
+                                          className={`text-[10px] leading-tight hover:underline truncate max-w-[4.5rem] cursor-pointer ${roleColors(t.vai_tro).linkTextClass}`}
                                           title={t.ho_ten}
                                         >
                                           {t.ho_ten}

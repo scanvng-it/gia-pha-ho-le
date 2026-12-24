@@ -8,6 +8,7 @@
 
 import type { Member } from '../../types/genealogy';
 import { descendantIds } from '../../utils/confirmation';
+import { normalizeSiblingThuTu, siblingComparator } from '../../utils/genealogyRules';
 
 // --- Link thẳng tới một người -------------------------------------------------
 // Dùng phần sau dấu # (không gửi lên máy chủ, Vercel không cần cấu hình thêm).
@@ -77,16 +78,15 @@ export function dongTrucHe(members: Member[], memberId: string): Member[] {
   return chain.reverse();
 }
 
-const soNam = (v: unknown) => {
-  const m = String(v ?? '').match(/(\d{4})/);
-  return m ? Number(m[1]) : 99999;
-};
-
-/** Con của một người (theo id_bo), xếp theo thứ tự rồi năm sinh. Vợ không tính. */
+/**
+ * Con của một người (theo id_bo), xếp cùng luật phả đồ: gán đủ mẹ thì
+ * gom theo mẹ, còn người chưa gán mẹ thì cả hàng theo tuổi. Vợ không tính.
+ */
 export function conCua(members: Member[], memberId: string): Member[] {
-  return members
+  const display = normalizeSiblingThuTu(members);
+  return display
     .filter((m) => m.id_bo === memberId && m.vai_tro !== 'vo_dau')
-    .sort((a, b) => (a.thu_tu || 0) - (b.thu_tu || 0) || soNam(a.nam_sinh) - soNam(b.nam_sinh) || a.id.localeCompare(b.id));
+    .sort(siblingComparator(display));
 }
 
 /** Vợ của một người, theo thứ tự. */

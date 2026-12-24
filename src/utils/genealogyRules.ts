@@ -260,8 +260,11 @@ export function motherWifeOrder(members: Member[]): MotherWifeOrder {
   return order;
 }
 
-/** Hạng mẹ của một người con; chưa rõ mẹ / mẹ không phải vợ của bố = xếp cuối. */
+/** Hạng mẹ của một người con; chưa gán mẹ / mẹ không phải vợ của bố = chưa rõ. */
 function motherRank(m: Member, order?: MotherWifeOrder): number {
+  // Bản sao hiển thị khi mẹ bị ẩn: hang_me giữ thứ tự vợ của mẹ (mẹ không
+  // còn trong danh sách hiển thị nên motherWifeOrder không thấy mẹ).
+  if (typeof m.hang_me === 'number') return m.hang_me;
   if (!order || !m.id_me) return Number.MAX_SAFE_INTEGER;
   const wife = order.get(m.id_me);
   if (!wife || wife.husbandId !== String(m.id_bo || '').trim()) {
@@ -270,13 +273,32 @@ function motherRank(m: Member, order?: MotherWifeOrder): number {
   return wife.thuTu;
 }
 
+/** So theo tuổi: lớn trước (năm sinh nhỏ hơn bên trái), chưa rõ năm sau. */
+function compareByAge(a: Member, b: Member): number {
+  const ya = birthYearOf(a);
+  const yb = birthYearOf(b);
+  if (ya !== null && yb !== null && ya !== yb) return ya - yb;
+  if (ya !== null && yb === null) return -1;
+  if (ya === null && yb !== null) return 1;
+  return (a.thu_tu || 999) - (b.thu_tu || 999) || a.id.localeCompare(b.id);
+}
+
 /**
- * Sắp anh chị em (cùng bố): gom theo mẹ theo thứ tự vợ (con vợ cả trái,
- * con vợ hai phải, chưa rõ mẹ cuối nhóm con), trong cùng mẹ theo thu_tu
- * rồi tuổi (năm sinh tăng dần, chưa rõ năm sinh sau). Riêng con dâu chưa
- * rõ chồng luôn xếp cuối cùng. Không truyền `order` thì mọi người cùng
- * hạng mẹ (giữ cách sắp cũ theo thu_tu) — nơi hiển thị cây/in phải truyền
- * qua siblingComparator(members).
+ * Sắp anh chị em (cùng bố), quy tắc chung mọi nhà, siết chặt 24/12/2026:
+ * - Cả nhà đã gán đủ mẹ: gom theo mẹ theo thứ tự vợ (con vợ cả trái, con
+ *   vợ hai phải); trong cùng mẹ xếp theo tuổi từ lớn đến bé (ca chị Hòa
+ *   sinh 1988 cùng mẹ với em 1990/1992 thì là Thứ 2, không phải Thứ 4).
+ * - Còn người chưa gán mẹ: cả hàng con xếp theo tuổi từ lớn đến bé
+ *   (trái sang phải), không gom mẹ — gán mẹ dở dang mà gom thì người duy
+ *   nhất được gán mẹ nhảy lên đầu hàng (ca nhà ông Ngọ: con Thứ 8 sinh
+ *   1970 đứng trước anh chị sinh 1943–1966). Gán đủ mẹ cho cả nhà thì tự
+ *   trở lại gom theo mẹ.
+ * - Chỉ xếp theo tuổi khi nhóm xét có từ 2 năm sinh trở lên; nhà đời đầu
+ *   chỉ 1 người có năm sinh, còn lại theo thứ tự giấy thì giữ thu_tu,
+ *   không đẩy người có năm lên đầu. Chưa rõ năm sinh xếp sau nhóm tuổi.
+ * Con dâu chưa rõ chồng luôn xếp cuối cùng. Không truyền `order` thì mọi
+ * người cùng hạng mẹ (giữ cách sắp cũ theo thu_tu) — nơi hiển thị cây/in
+ * phải truyền qua siblingComparator(members) để xét cả nhà.
  */
 export function compareSiblings(a: Member, b: Member, order?: MotherWifeOrder): number {
   const da = isStandaloneDaughterInLaw(a) ? 1 : 0;
@@ -284,6 +306,10 @@ export function compareSiblings(a: Member, b: Member, order?: MotherWifeOrder): 
   if (da !== db) return da - db;
   const ma = motherRank(a, order);
   const mb = motherRank(b, order);
+  // Một trong hai chưa gán mẹ (hoặc cả hai): so theo tuổi, không gom mẹ.
+  if (order && (ma === Number.MAX_SAFE_INTEGER || mb === Number.MAX_SAFE_INTEGER)) {
+    return compareByAge(a, b);
+  }
   if (ma !== mb) return ma - mb;
   // Cùng mẹ nhưng khác id_me (vd hai hồ sơ mẹ trùng / mẹ không phải vợ bố):
   // gom ổn định theo id_me trước khi xét thu_tu.
@@ -300,10 +326,98 @@ export function compareSiblings(a: Member, b: Member, order?: MotherWifeOrder): 
   return a.id.localeCompare(b.id);
 }
 
-/** Comparator anh chị em gắn sẵn thứ tự vợ của mẹ từ toàn bộ danh sách. */
+const byThuTu = (a: Member, b: Member): number =>
+  (a.thu_tu || 999) - (b.thu_tu || 999) || a.id.localeCompare(b.id);
+
+/** Xếp theo tuổi khi đủ từ 2 năm sinh; ít hơn thì giữ thứ tự giấy thu_tu. */
+function sortByAgeIfDated(kids: Member[]): Member[] {
+  const dated = kids.filter((k) => birthYearOf(k) !== null).length;
+  return [...kids].sort(dated >= 2 ? compareByAge : byThuTu);
+}
+
+/**
+ * Thứ tự một hàng con (cùng id_bo) theo quy tắc chung: còn người chưa
+ * gán mẹ thì cả hàng theo tuổi; gán đủ mẹ gom theo mẹ, trong mẹ theo
+ * tuổi. Con dâu chưa rõ chồng cuối hàng.
+ */
+function orderedKids(kids: Member[], order: MotherWifeOrder): Member[] {
+  const numbered = kids.filter((m) => m.vai_tro === 'xuat_dinh' || m.vai_tro === 'con_gai');
+  const standalone = kids.filter((m) => isStandaloneDaughterInLaw(m)).sort(byThuTu);
+  const hasUnknownMother = numbered.some(
+    (m) => motherRank(m, order) === Number.MAX_SAFE_INTEGER,
+  );
+  if (hasUnknownMother) return [...sortByAgeIfDated(numbered), ...standalone];
+  const groups = new Map<string, Member[]>();
+  for (const k of numbered) {
+    const key = `${motherRank(k, order)}|${k.id_me}`;
+    const list = groups.get(key) ?? [];
+    list.push(k);
+    groups.set(key, list);
+  }
+  const sorted = [...groups.entries()]
+    .sort((a, b) => Number(a[0].split('|')[0]) - Number(b[0].split('|')[0]) || a[0].localeCompare(b[0]))
+    .flatMap(([, group]) => sortByAgeIfDated(group));
+  return [...sorted, ...standalone];
+}
+
+function kidsByFather(members: Member[]): Map<string, Member[]> {
+  const byFather = new Map<string, Member[]>();
+  for (const m of members) {
+    const fatherId = String(m.id_bo || '').trim();
+    if (!fatherId) continue;
+    const list = byFather.get(fatherId) ?? [];
+    list.push(m);
+    byFather.set(fatherId, list);
+  }
+  return byFather;
+}
+
+/**
+ * Comparator anh chị em xét theo từng nhà (cùng id_bo) để thứ tự ổn
+ * định đúng quy tắc chung. Ngoài cùng nhà thì so cặp như cũ.
+ */
 export function siblingComparator(members: Member[]): (a: Member, b: Member) => number {
   const order = motherWifeOrder(members);
-  return (a, b) => compareSiblings(a, b, order);
+  const position = new Map<string, number>();
+  for (const kids of kidsByFather(members).values()) {
+    orderedKids(kids, order).forEach((m, i) => position.set(m.id, i));
+  }
+  return (a, b) => {
+    const fatherA = String(a.id_bo || '').trim();
+    if (fatherA && fatherA === String(b.id_bo || '').trim()) {
+      const pa = position.get(a.id);
+      const pb = position.get(b.id);
+      if (pa !== undefined && pb !== undefined && pa !== pb) return pa - pb;
+    }
+    return compareSiblings(a, b, order);
+  };
+}
+
+/**
+ * Chuẩn hoá nhãn Thứ theo đúng vị trí trong hàng con (quy tắc chung mọi
+ * nhà): thu_tu lưu trong dữ liệu có thể sai/trùng (vd chị Hòa ghi Thứ 4
+ * nhưng tuổi đứng Thứ 2) — bản sao hiển thị đánh lại 1..N theo thứ tự
+ * trái → phải, không sửa dữ liệu gốc. Tính trên toàn bộ danh sách nên
+ * người bị ẩn vẫn giữ chỗ, nhãn không nhảy số khi ẩn/hiện. Vợ giữ thứ
+ * vợ, Cụ Tổ/người không có bố giữ nguyên.
+ */
+export function normalizeSiblingThuTu(members: Member[]): Member[] {
+  const order = motherWifeOrder(members);
+  const thuTu = new Map<string, number>();
+  for (const kids of kidsByFather(members).values()) {
+    orderedKids(kids, order).forEach((m, i) => thuTu.set(m.id, i + 1));
+  }
+  if (thuTu.size === 0) return members;
+  let changed = false;
+  const next = members.map((m) => {
+    const t = thuTu.get(m.id);
+    if (t !== undefined && t !== m.thu_tu) {
+      changed = true;
+      return { ...m, thu_tu: t };
+    }
+    return m;
+  });
+  return changed ? next : members;
 }
 
 /** Con thuộc dãy thứ tự anh chị em (suất đinh/con gái nối theo id_bo). */
@@ -388,14 +502,14 @@ export function applySiblingOrderShift(
 
     // Giữ nguyên vị trí tương đối của anh chị em không chèn chủ động,
     // rồi chèn từng hàng chủ động vào đúng Thứ N (dịch người cũ +1).
-    // Hàng nền lấy bản cuối (id_me mới) và sắp theo nhóm mẹ (vợ cả trái,
-    // vợ hai phải) để đổi mẹ là tự sang đúng nhóm, thu_tu đánh lại khớp
-    // thứ tự hiển thị trái → phải.
-    const finalMotherOrder = motherWifeOrder([...nextById.values()]);
+    // Hàng nền lấy bản cuối (id_me mới) và sắp xét cả nhà như hiển thị
+    // (gán đủ mẹ gom theo mẹ, còn người chưa gán mẹ theo tuổi) để đổi mẹ
+    // là tự sang đúng chỗ, thu_tu đánh lại khớp trái → phải.
+    const bySiblingOrder = siblingComparator([...nextById.values()]);
     const ordered: Member[] = prevKids
       .filter((m) => finalIds.has(m.id) && !isExplicit(nextById.get(m.id)!))
       .map((m) => nextById.get(m.id)!)
-      .sort((a, b) => compareSiblings(a, b, finalMotherOrder));
+      .sort(bySiblingOrder);
     const explicit = finalKids
       .filter(isExplicit)
       .sort(
@@ -412,7 +526,7 @@ export function applySiblingOrderShift(
     const placed = new Set(ordered.map((m) => m.id));
     for (const kid of finalKids
       .filter((m) => !placed.has(m.id))
-      .sort((a, b) => compareSiblings(a, b, finalMotherOrder))) {
+      .sort(bySiblingOrder)) {
       ordered.push(kid);
     }
     ordered.forEach((m, i) => assignedThuTu.set(m.id, i + 1));
@@ -840,8 +954,8 @@ export function canAddMember(
 
 /**
  * Auto-sort siblings by age (back-end formula for the family rule "anh chị em
- * cùng bố mẹ xếp thứ tự theo tuổi"): children are first grouped by mother in
- * wife order (vợ cả's children left, vợ hai's right, unknown mother last),
+ * cùng bố mẹ xếp thứ tự theo tuổi"): when every child has a mother, children
+ * are grouped by mother in wife order (vợ cả's children left, vợ hai's right),
  * then within each mother thu_tu is assigned by birth year ascending (oldest
  * first). Children without a known birth year go last within their mother,
  * keeping their current relative order; same birth year keeps current order
@@ -863,6 +977,17 @@ export function reassignThuTuByAge(members: Member[]): Member[] {
   const newThuTu = new Map<string, number>();
   for (const kids of byFather.values()) {
     if (kids.length < 2) continue;
+    // Nhà còn người chưa gán mẹ: đánh Thứ theo tuổi cả hàng (khớp hiển
+    // thị), không gom mẹ dở dang. Cần ít nhất 2 năm sinh mới sắp tuổi,
+    // tránh 1 người có năm bị đẩy lên Thứ 1 không bằng chứng.
+    if (kids.some((k) => motherRank(k, order) === Number.MAX_SAFE_INTEGER)) {
+      const dated = kids.filter((k) => birthYearOf(k) !== null).length;
+      const sorted = dated >= 2
+        ? [...kids].sort(compareByAge)
+        : [...kids].sort((a, b) => (a.thu_tu || 999) - (b.thu_tu || 999) || a.id.localeCompare(b.id));
+      sorted.forEach((m, i) => newThuTu.set(m.id, i + 1));
+      continue;
+    }
     // A single known birth year cannot order siblings — it would promote
     // that child to #1 with no evidence (BÌNH 1868 is the only dated child
     // of THƠ, BẦU 1899 the only dated child of THƯ; the paper order puts

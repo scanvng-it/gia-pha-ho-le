@@ -1,4 +1,5 @@
 import type { Member } from '../types/genealogy';
+import { normalizeSiblingThuTu } from './genealogyRules';
 
 /** Mặc định mọi người đều hiện; chỉ false mới ẩn khỏi phả đồ online + file in. */
 export const isPrintVisible = (m: Pick<Member, 'hien_thi_in'>) => m.hien_thi_in !== false;
@@ -9,9 +10,14 @@ export const isPrintVisible = (m: Pick<Member, 'hien_thi_in'>) => m.hien_thi_in 
  *   giữ nguyên để còn hiện trong chi tiết quan hệ/danh sách ẩn.
  * - Con/cháu vẫn tích không bị mất: id_bo nối lên tổ tiên gần nhất còn hiện.
  * - Vợ vẫn tích nhưng chồng bị ẩn: thành ô con dâu riêng nối từ đời trước.
- * - Mẹ bị ẩn: bỏ id_me trong bản sao hiển thị, con vẫn nối theo bố/tổ tiên.
+ * - Mẹ bị ẩn: chỉ không vẽ ô của mẹ; id_me giữ nguyên và ghi hang_me
+ *   (thứ tự vợ của mẹ) vào bản sao hiển thị để con vẫn xếp đúng nhóm mẹ,
+ *   đúng thứ tự anh chị em trên cây online lẫn bản in (anh Hán 24/12/2026).
  */
-export function membersForDisplay(members: Member[]): Member[] {
+export function membersForDisplay(input: Member[]): Member[] {
+  // Nhãn Thứ khớp vị trí hàng con theo quy tắc chung (tính cả người ẩn
+  // để không nhảy số), dữ liệu gốc không sửa.
+  const members = normalizeSiblingThuTu(input);
   const byId = new Map(members.map((m) => [m.id, m]));
   const visible = new Set(members.filter(isPrintVisible).map((m) => m.id));
   const nearestVisibleAncestor = (startId: string): string => {
@@ -28,7 +34,14 @@ export function membersForDisplay(members: Member[]): Member[] {
     if (m.id_bo && !visible.has(m.id_bo)) {
       next = { ...next, id_bo: nearestVisibleAncestor(m.id_bo) };
     }
-    if (m.id_me && !visible.has(m.id_me)) next = { ...next, id_me: '' };
+    if (m.id_me && !visible.has(m.id_me)) {
+      // Mẹ ẩn: giữ quan hệ id_me; nếu mẹ là vợ của bố thì giữ luôn hạng
+      // vợ của mẹ để sắp anh chị em như khi mẹ còn hiện.
+      const mother = byId.get(m.id_me);
+      if (mother?.vai_tro === 'vo_dau' && String(mother.id_chong || '').trim() === String(m.id_bo || '').trim()) {
+        next = { ...next, hang_me: mother.thu_tu || 999 };
+      }
+    }
     if (m.vai_tro === 'vo_dau' && m.id_chong && !visible.has(m.id_chong)) {
       const husband = byId.get(m.id_chong);
       const anchor = husband?.id_bo ? nearestVisibleAncestor(husband.id_bo) : '';
