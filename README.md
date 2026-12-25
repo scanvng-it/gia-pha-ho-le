@@ -382,11 +382,12 @@ Vietcombank – 9973987261 – NGUYEN VAN HAN
 
 Không ủng hộ cũng không sao cả. Anh chị dùng app, giới thiệu cho dòng họ khác và báo lỗi giúp tác giả, như vậy là quý lắm rồi. Tác giả xin cảm ơn anh chị.
 
-## Hướng dẫn cài đặt giúp – gói 699k
+## Cần hỗ trợ khi cài đặt
 
-Không rành công nghệ mà muốn có người hướng dẫn cài đặt giúp và hướng dẫn
-trưởng họ sử dụng? Gói hướng dẫn cài đặt giúp: 699.000đ (chỉ gồm cài đặt;
-nhập liệu phả giấy tính riêng theo số người). Đăng ký tại form [Đăng ký cài đặt Gia phả dòng họ](https://forms.gle/jDpmctYAKMNSrrJ28).
+Phần mềm miễn phí, cài trên tài khoản của chính dòng họ bạn. Không rành
+công nghệ thì làm theo mục "Cài đặt từng bước" ở trên cùng một trợ lý AI
+dẫn từng bước; không gửi mật khẩu, khóa hay mã cho bất kỳ ai, kể cả tác giả.
+Báo lỗi hoặc góp ý: mục Issues của repo này.
 
 Nếu thấy hữu ích, hãy bấm Star cho repo.
 
