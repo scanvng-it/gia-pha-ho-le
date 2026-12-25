@@ -1,5 +1,16 @@
 # Nhật ký cập nhật
 
+## v1.6.0 — 25/12/2026 (Bản in 120×240 mới: file PDF nét, line gọn, ô ngang)
+- Hộp **In ấn** → mục 5 có thêm thẻ **Bản in 120×240 mới (file PDF nét)**: nút **Tải PDF in 120×240** cho file PDF đúng khổ 1200×2400mm, chữ và line là nét vector nên phóng to vẫn sắc, mang thẳng ra tiệm in (~1MB); nút **Tải ảnh xem trước** cho JPEG 4800×2400 để gửi Zalo. Có 2 ô Người lập, Người thu thập (để trống thì không in, lưu trên máy).
+- **Thẻ "Xuất bản in gia phả" (mục 1) đổi sang kiểu mới**, vẫn xuất JPEG 9600×4800 như trước. Không còn kiểu vẽ cũ. Thẻ "Xuất phả đồ trực quan" không đổi.
+- Kiểu mới: line nối con nằm sát đầu ô con, mỗi nhà một line dọc lên cha, ít đoạn dọc dài; suất đinh còn sống đời 5–6 được ô ngang khi còn chỗ (có con, có vợ, sinh trước được ưu tiên), từ đời 7 ô dọc; nhãn đời tròn to trong viền trái; ô chú thích tự tìm chỗ trống (ngày in dương và âm, người lập, tổng người, đã mất, liệt sỹ, chú giải màu chữ kèm số người); chữ tên nhỏ nhất không nhỏ hơn bản cũ.
+- Người đã mất chưa có năm mất: có ngày giỗ ghi "Giỗ 24/01"; có năm sinh mà không có ngày giỗ ghi "1937 – Đã mất"; không có gì ghi "Đã mất". Người có năm mất vẫn "1937 – 1995". Không sửa dữ liệu.
+- PDF in thử A4/A3 (mục 5) khi chọn bản in gia phả cũng ra kiểu mới.
+- Có file `public/images/print-frame-hd.jpg` (ảnh khung ≥9600px) thì bản in tự dùng cho viền và rồng nét hơn; chưa có thì dùng `print-frame.webp` như cũ.
+- Code mới nằm riêng ở `src/features/in-moi/ban-in-vr6/`; `posterRowLayout.ts` thêm 1 tham số tùy chọn (không truyền thì xếp như cũ), `printExport.ts` chỉ còn gọi sang module mới cho bản in gia phả.
+- Chỉ đổi code, **không có migration, không đổi dữ liệu, không thêm biến Vercel, không thêm gói npm**.
+- Nâng cấp từ v1.5.1: chỉ lấy code mới, Redeploy. Lần đầu mở bản in gia phả chờ thêm vài giây để xếp chỗ.
+
 ## v1.5.1 — 24/12/2026 (thứ tự anh chị em, màu vai trò, thêm con chọn mẹ, chặn đường dẫn ảnh)
 - **Ẩn mẹ vẫn giữ thứ tự con**: bỏ tích hiển thị cho mẹ thì con vợ cả không còn bị đẩy xuống cuối nhà, trên cây online lẫn bản in. Thứ tự vợ của mẹ chỉ giữ trong bản hiển thị, không lưu vào dữ liệu.
 - **Thứ tự anh chị em một quy tắc cho mọi nhà**: cả nhà đã gán mẹ thì gom con theo mẹ (con vợ cả trái, con vợ hai phải), trong cùng mẹ xếp từ lớn đến bé; còn người chưa gán mẹ thì cả hàng con xếp theo tuổi. Chỉ xếp theo tuổi khi nhà có từ 2 năm sinh trở lên, không thì giữ thứ tự giấy. Nhãn "Thứ N" khớp vị trí trái → phải trên phả đồ, bản in, bảng thông tin và Xem theo nhánh. **Bản in theo cùng quy tắc này.**

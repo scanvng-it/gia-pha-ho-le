@@ -265,8 +265,17 @@ Xuất ảnh in khổ 120×240 ra JPEG 9600×4800px chất lượng cao (khoản
 10MB), bấm tải ngay trên điện thoại được; máy yếu tự thử lại khổ nhỏ hơn
 để vẫn tải được.
 
+Bản in 120×240 mới (từ v1.6.0): mục 5 trong hộp **In ấn** có thẻ **Bản in
+120×240 mới (file PDF nét)**. **Tải PDF in 120×240** cho file PDF đúng khổ, chữ
+và line nét ở mọi cỡ, mang thẳng ra tiệm in; **Tải ảnh xem trước** cho JPEG
+4800×2400 để gửi Zalo. Thẻ "Xuất bản in gia phả" ở mục 1 cũng vẽ theo kiểu này
+(line gọn, ô ngang cho suất đinh còn sống đời 5–6, nhãn đời tròn, ô chú thích
+có ngày in dương và âm, người lập, số người), vẫn xuất JPEG. Người đã mất chưa
+có năm mất ghi "Giỗ dd/mm" nếu có ngày giỗ, còn không thì "Đã mất". Đặt ảnh
+khung ≥9600px tên `public/images/print-frame-hd.jpg` thì viền và rồng in nét hơn.
+
 Kiểu in mới (từ v1.4.0): mục 5 trong hộp **In ấn** là các lựa chọn in thêm,
-đứng riêng; hai lựa chọn in 120×240 ở mục 1 giữ nguyên.
+đứng riêng.
 - **Phả ký theo đời**: cả gia phả thành sách khổ A4 (bìa, mục lục, mỗi đời bắt
   đầu trang mới). Mỗi người ghi năm sinh, năm mất, ngày giỗ âm lịch, bố mẹ, vợ
   và các con (bấm tên để nhảy tới mục người đó); người thiếu thông tin có dòng
