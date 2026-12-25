@@ -240,7 +240,7 @@ export function thanhVienDeXep(members: Member[], daMat: Map<string, KieuDaMat>)
   return members.map((m) => (daMat.get(m.id) === 'khong_co_gi' ? { ...m, ngay_gio_am: MOC_GIU_CHO } : m));
 }
 
-/** Đổi chữ dòng năm trong layout: "1937 –" → "1937 – Đã mất", "24/01" → "Đã mất · giỗ 24/01" (chữ thường để dấu không chạm dòng trên). */
+/** Đổi chữ dòng năm trong layout: "1937 –" → "1937 – Đã mất", "24/01" → "Giỗ 24/01" (chữ thường để dấu không chạm dòng trên). */
 export function apDungDaMat(layout: RowLayout, daMat: Map<string, KieuDaMat>): void {
   for (const box of layout.boxes)
     for (const l of box.textLines) {
@@ -248,22 +248,26 @@ export function apDungDaMat(layout: RowLayout, daMat: Map<string, KieuDaMat>): v
       const k = daMat.get(l.memberId);
       if (!k) continue;
       if (k === 'co_nam_sinh' && /–\s*$/.test(l.text)) l.text = `${l.text} Đã mất`;
-      else if (k === 'co_gio' && /^\d{2}\/\d{2}$/.test(l.text)) l.text = `Đã mất · giỗ ${l.text}`;
+      // Anh Hán 25/12 "mất thì Giỗ + ngày mất. ko cần chữ Đã mất".
+      else if (k === 'co_gio' && /^\d{2}\/\d{2}$/.test(l.text)) l.text = `Giỗ ${l.text}`;
       else if (k === 'khong_co_gi' && l.text === MOC_GIU_CHO) l.text = "Đã mất";
     }
 }
 
 // ---------- Ô ngang cho suất đinh còn sống (anh Hán 25/12: "ưu tiên theo chỗ trống") ----------
-// Khổ 240cm không đủ ô ngang cho mọi suất đinh còn sống, nên mỗi đời (từ
-// đời 5, đời 1–4 vốn đã ô ngang) cho ô ngang lần lượt theo thứ tự ưu tiên:
+// Khổ 240cm không đủ ô ngang cho mọi suất đinh còn sống, nên mỗi đời (đời
+// 5–6, đời 1–4 vốn đã ô ngang, từ đời 7 để dọc hết) cho ô ngang lần lượt theo thứ tự ưu tiên:
 // người có con → người có vợ → người sinh trước → thứ tự anh em; thêm tới
 // khi hàng hết chỗ (vẫn vừa khổ, không chồng ô). Còn lại giữ ô dọc.
+// Anh Hán 25/12 "từ đời 7 để dọc hết em nhé": ô ngang chỉ cho đời 5–6.
+export const DOI_NGANG = { tu: 5, den: 6 } as const;
+
 export function thuTuUuTienNgang(members: Member[]): Member[] {
   const coCon = new Set(members.map((m) => m.id_bo).filter(Boolean) as string[]);
   const coVo = new Set(members.filter((m) => m.vai_tro === 'vo_dau' && m.id_chong).map((m) => m.id_chong as string));
   const nam = (m: Member) => Number(namCua(m.nam_sinh)) || 9999;
   return members
-    .filter((m) => m.vai_tro === 'xuat_dinh' && m.trang_thai === 'con_song' && m.doi >= 5)
+    .filter((m) => m.vai_tro === 'xuat_dinh' && m.trang_thai === 'con_song' && m.doi >= DOI_NGANG.tu && m.doi <= DOI_NGANG.den)
     .sort((a, b) =>
       a.doi - b.doi
       || Number(coCon.has(b.id)) - Number(coCon.has(a.id))
@@ -272,7 +276,9 @@ export function thuTuUuTienNgang(members: Member[]): Member[] {
       || a.thu_tu - b.thu_tu);
 }
 
-export const LINE_GON = { themLan: 2, themLech: 25 } as const;
+// themLan 3 (anh Hán 25/12: "đời 5 khoảng trống rộng vậy lại để dọc"): với 2,
+// ô ngang đời 5 làm khe đời 6–7 thêm 3 làn nên bị loại dù hàng còn chỗ.
+export const LINE_GON = { themLan: 3, themLech: 25 } as const;
 
 export function chonONgang(members: Member[], o: RowLayoutOptions): Set<string> {
   const uuTien = thuTuUuTienNgang(members);
@@ -318,15 +324,22 @@ export function xepBanInVr6(members: Member[]): { layout: RowLayout; daMat: Map<
   const tGiu = Math.max(1, Math.ceil(tMax * (capCu / capMax) * 100 + 1) / 100);
   const o = { ...oMax, textScale: Math.min(tMax, tGiu) };
   const oNgang = chonONgang(mx, o);
-  // Chọn xong ô ngang thì phóng chữ trở lại hết mức còn vừa khổ, không chồng ô.
+  // Chọn xong ô ngang thì phóng chữ trở lại hết mức còn vừa khổ, không chồng ô,
+  // và line không rối hơn lúc chọn (số làn mỗi khe, độ lệch con–cha). Số làn
+  // nhảy thất thường theo cỡ chữ (25/12: có cỡ khe đời 6–7 vọt 11 → 23 làn),
+  // nên dò từ cỡ lớn xuống từng bước nhỏ, không chia đôi.
+  const lChon = layoutRowPoster(mx, { ...o, stretch: false, wideIds: oNgang });
   const vua = (t: number) => {
     const l = layoutRowPoster(mx, { ...o, textScale: t, stretch: false, wideIds: oNgang });
-    return l.fits && !boxesOverlap(l);
+    if (!l.fits || boxesOverlap(l)) return false;
+    for (const [g, n] of Object.entries(l.tiersByGap)) if (n > (lChon.tiersByGap[+g] ?? 0) + 1) return false;
+    for (const [d, v] of Object.entries(l.deviation)) if (v.avg > (lChon.deviation[+d]?.avg ?? 0) + 10) return false;
+    return true;
   };
-  let lo = o.textScale ?? 1, hi = tMax;
-  if (hi > lo + 0.005) {
-    if (vua(hi)) lo = hi;
-    else for (let i = 0; i < 6; i++) { const mid = (lo + hi) / 2; if (vua(mid)) lo = mid; else hi = mid; }
+  const lo0 = o.textScale ?? 1;
+  let lo = lo0;
+  for (let t = Math.floor(tMax * 100) / 100; t > lo0 + 0.005; t = Math.round((t - 0.02) * 100) / 100) {
+    if (vua(t)) { lo = t; break; }
   }
   const layout = layoutRowPoster(mx, { ...o, textScale: Math.floor(lo * 100) / 100, wideIds: oNgang });
   apDungDaMat(layout, daMat);

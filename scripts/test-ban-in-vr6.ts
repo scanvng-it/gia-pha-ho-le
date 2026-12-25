@@ -94,13 +94,16 @@ check('người đã mất có năm sinh → co_nam_sinh', dmThu.get('T1') === '
 check('người còn sống không vào danh sách', !dmThu.has('T2'));
 const xv = xepBanInVr6(members);
 const lifeDm = xv.layout.boxes.flatMap((b) => b.textLines).filter((t) => t.kind === 'life' && daMat.has(t.memberId));
-check('mọi người đã mất chưa có năm mất đều có chữ Đã mất', lifeDm.length > 0 ? lifeDm.every((t) => t.text.includes('Đã mất')) : daMat.size === 0);
+check('người đã mất chưa có năm mất: có giỗ ghi "Giỗ dd/mm", còn lại ghi Đã mất', lifeDm.length > 0
+  ? lifeDm.every((t) => (daMat.get(t.memberId) === 'co_gio' ? /^Giỗ \d{2}\/\d{2}$/.test(t.text) : t.text.includes('Đã mất')))
+  : daMat.size === 0);
 
-// 4c. Ô ngang suất đinh còn sống: chỉ suất đinh còn sống đời 5+, vẫn vừa khổ,
+// 4c. Ô ngang suất đinh còn sống: chỉ suất đinh còn sống đời 5–6 (từ đời 7 dọc hết), vẫn vừa khổ,
 // không chồng ô, chữ không nhỏ hơn bản cũ; không truyền wideIds thì như cũ.
-check('ô ngang chỉ cho suất đinh còn sống đời 5+', [...xv.oNgang].every((id) => {
-  const m = members.find((x) => x.id === id)!; return m.vai_tro === 'xuat_dinh' && m.trang_thai === 'con_song' && m.doi >= 5;
+check('ô ngang chỉ cho suất đinh còn sống đời 5–6', [...xv.oNgang].every((id) => {
+  const m = members.find((x) => x.id === id)!; return m.vai_tro === 'xuat_dinh' && m.trang_thai === 'con_song' && m.doi >= 5 && m.doi <= 6;
 }));
+check('từ đời 7 không có ô ngang', [...xv.oNgang].every((id) => members.find((x) => x.id === id)!.doi < 7));
 check('bản mới (có ô ngang) vừa khổ', xv.layout.fits);
 let chong2 = false;
 for (let i = 0; i < xv.layout.boxes.length; i++) for (let j = i + 1; j < xv.layout.boxes.length; j++) if (cat(xv.layout.boxes[i], xv.layout.boxes[j])) chong2 = true;
