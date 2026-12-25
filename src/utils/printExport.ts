@@ -2,8 +2,7 @@ import { Member } from '../types/genealogy';
 import { layoutPoster, measurePoster, posterChosenOptions, POSTER_MM, KHUNG_IN_CO_SAN_CHU, type PosterLayoutOptions } from './posterLayout';
 import { POSTER_FONTS } from './posterFonts';
 import { drawPoster } from './posterDraw';
-import { layoutRowPoster, measureRowPoster, type RowLayoutOptions } from './posterRowLayout';
-import { drawRowPoster } from './posterRowDraw';
+import { measureRowPoster, type RowLayoutOptions } from './posterRowLayout';
 import { membersForPrint } from './printVisibility';
 import {
   AVATAR_PRIMARY_PX,
@@ -1161,44 +1160,9 @@ export function hardPrintPlanInfo(allMembers: Member[]): string {
   return `Xuất bản in gia phả • Chữ: ${family} • chữ nhỏ nhất: tên cao ${cm(row.minMainCap)}mm, dòng phụ cao ${cm(row.minSubCap)}mm • ${row.crossings} chỗ cắt line (khác màu)`;
 }
 
+// Anh Hán 25/12 "Sửa thẳng thẻ cũ", "bản cũ xấu. làm như bản mới em": thẻ này
+// vẽ theo kiểu Bản in 120×240 mới (module in-moi/ban-in-vr6), vẫn xuất JPEG.
 export async function renderHardPrintCanvas(allMembers: Member[], opts?: PosterOptions) {
-  const members = membersForPrint(allMembers);
-  const PX = POSTER_MM.pxPerMm; // 4px/mm
-  const W = POSTER_MM.w * PX; // 9600
-  const H = POSTER_MM.h * PX; // 4800
-  const scale = opts?.targetWidth ? opts.targetWidth / W : 1;
-  const layout = layoutRowPoster(members, chooseRowOptions(members));
-  const fontSpec = POSTER_FONTS[layout.font];
-  // Font chưa tải được thì báo lỗi, không vẽ font dự phòng (lệnh 012 bước 6).
-  try {
-    const loaded = await document.fonts.load(`${fontSpec.weight} 40px "${fontSpec.family}"`);
-    const loadedBe = await document.fonts.load(`700 40px "Be Vietnam Pro"`);
-    // Tiêu đề cuộn thư vẽ Barlow Semi Condensed (posterDraw) nên nạp luôn.
-    const loadedTitle = await document.fonts.load(`600 40px "Barlow Semi Condensed"`);
-    if (
-      loaded.length === 0 || loadedBe.length === 0 || loadedTitle.length === 0 ||
-      !document.fonts.check(`${fontSpec.weight} 40px "${fontSpec.family}"`) ||
-      !document.fonts.check(`700 40px "Be Vietnam Pro"`)
-    ) {
-      throw new Error('Chưa tải được font in, thử lại');
-    }
-  } catch {
-    throw new Error('Chưa tải được font in, thử lại');
-  }
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.ceil(W * scale);
-  canvas.height = Math.ceil(H * scale);
-  const ctx = canvas.getContext('2d')!;
-  ctx.scale(scale * PX, scale * PX); // từ đây vẽ theo mm
-  ctx.fillStyle = COLORS.parchment;
-  ctx.fillRect(0, 0, POSTER_MM.w, POSTER_MM.h);
-  const frameImg = await new Promise<HTMLImageElement | null>((resolve) => {
-    const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = () => resolve(null);
-    img.src = '/images/print-frame.webp';
-  });
-  if (frameImg) ctx.drawImage(frameImg, 0, 0, POSTER_MM.w, POSTER_MM.h);
-  drawRowPoster(ctx, layout, members, frameImg, new Date().toLocaleDateString('vi-VN'), { ...opts, khungCoSanChu: khungInCoSanChu() });
-  return { canvas, label: 'Xuất bản in gia phả (hàng ngang, khổ 120×240)' };
+  const { veAnhBanInGiaPha } = await import('../features/in-moi/ban-in-vr6/xuatAnhVr6');
+  return veAnhBanInGiaPha(allMembers, opts);
 }

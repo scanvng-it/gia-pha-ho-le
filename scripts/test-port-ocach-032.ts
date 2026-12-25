@@ -52,7 +52,9 @@ check('vùng chữ in sẵn khung Gemini đủ 2 cột, đáy y 373',
 const pe = readFileSync('src/utils/printExport.ts', 'utf8');
 check('printExport đọc VITE_KHUNG_IN_CO_SAN_CHU', pe.includes('VITE_KHUNG_IN_CO_SAN_CHU'));
 check('bản phả đồ truyền khungCoSanChu', /drawPoster\([^;]*khungCoSanChu/.test(pe));
-check('bản in nhà thờ truyền khungCoSanChu', /drawRowPoster\([^;]*khungCoSanChu/.test(pe));
+// Lệnh 056: thẻ bản in nhà thờ vẽ theo kiểu mới (in-moi/ban-in-vr6/xuatAnhVr6.ts).
+const anhMoi = readFileSync('src/features/in-moi/ban-in-vr6/xuatAnhVr6.ts', 'utf8');
+check('bản in nhà thờ truyền khungCoSanChu', pe.includes("import('../features/in-moi/ban-in-vr6/xuatAnhVr6')") && /khungCoSanChu: KHUNG_IN_CO_SAN_CHU/.test(anhMoi));
 
 const app = readFileSync('src/App.tsx', 'utf8');
 check('huy hiệu đọc VITE_CHU_HUY_HIEU', app.includes('VITE_CHU_HUY_HIEU'));
