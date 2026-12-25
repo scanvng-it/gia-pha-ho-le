@@ -11,7 +11,7 @@
 import type { Member } from '../types/genealogy';
 import {
   POSTER_ZONES, POSTER_TITLE_ZONE, POSTER_COUPLET_ZONE, PAD_MM, boxHeightMm, boxWidthMm, buildPosterTree,
-  fontMainMm, fontSubMm, isStandaloneDau, personTextLines, stdBoxWidth5,
+  fontMainMm, fontSubMm, isStandaloneDau, personTextLines, posterLifeText, stdBoxWidth5,
   textWidthMm, treeZone, GEN_LABEL, genLabelHits, genLabelCx, KHUNG_IN_CO_SAN_CHU, POSTER_KHUNG_GEMINI_CAM, growText,
   type PosterBox, type PosterLabel, type PosterLayoutOptions, type PosterTextLine,
 } from './posterLayout';
@@ -31,6 +31,10 @@ export interface RowLayoutOptions extends PosterLayoutOptions {
   ungroupCapMm?: number;
   /** Số mũ trọng số lệch khi lặp xếp (0 = bình phương đều). Nội bộ/thử. */
   deviationWeightPower?: number;
+  /** Lệnh 054 (Bản in Vr6, kiểu in mới): người đời 5+ được ô ngang riêng
+   *  (tên một dòng, rộng theo chữ, không gom khối). Mặc định không có: hai
+   *  kiểu in cũ không truyền tham số này nên xếp y như trước. */
+  wideIds?: ReadonlySet<string>;
 }
 
 export const ROW_GAPS = {
@@ -175,6 +179,15 @@ function pava(groups: Group[], zoneX: number, zoneW: number, houseGap: number = 
   for (const b of blocks) for (const i of b.idx) groups[i].cx = b.value + prefix[i];
 }
 
+/** Lệnh 054: bề rộng ô ngang đời 5+ — tên, tên vợ, dòng năm mỗi thứ một dòng. */
+function wideBoxWidthMm(m: Member, wives: Member[], stdW: number, o: RowLayoutOptions): number {
+  const fm = fontMainMm(m.doi, o), fs = fontSubMm(m.doi, o);
+  let inner = Math.max(textWidthMm(m.ho_ten.toUpperCase(), fm, o), textWidthMm(posterLifeText(m, true), fs, o));
+  for (const w of wives)
+    inner = Math.max(inner, textWidthMm(w.ho_ten.toUpperCase(), fs, o), textWidthMm(posterLifeText(w, true), fs, o));
+  return Math.max(stdW, Math.ceil((inner + 2 * (o.padMm ?? PAD_MM)) * 2) / 2);
+}
+
 function layoutOnce(members: Member[], o: RowLayoutOptions): RowLayout {
   const zone = treeZone();
   const { main, wivesOf, childrenOf, roots } = buildPosterTree(members);
@@ -185,7 +198,7 @@ function layoutOnce(members: Member[], o: RowLayoutOptions): RowLayout {
   const personH = new Map<string, number>();
   for (const m of main) {
     const wives = wivesOf.get(m.id) ?? [];
-    const w = boxWidthMm(m, wives, stdW, o);
+    const w = o.wideIds?.has(m.id) && m.doi >= 5 ? wideBoxWidthMm(m, wives, stdW, o) : boxWidthMm(m, wives, stdW, o);
     personW.set(m.id, w);
     personH.set(m.id, boxHeightMm(m, wives, w, o));
   }
@@ -256,9 +269,10 @@ function layoutOnce(members: Member[], o: RowLayoutOptions): RowLayout {
           // Hàng gom là đời đông (7): giữ gom anh em không con như chuẩn
           // 012; suất đinh đời trên không ở hàng này. Con dâu chưa rõ
           // chồng không gom: ô riêng cuối (chuẩn 13/12).
-          if (!isStandaloneDau(g[i]) && !hasKids(g[i])) {
+          const gom = (m: Member) => !isStandaloneDau(m) && !hasKids(m) && !o.wideIds?.has(m.id);
+          if (gom(g[i])) {
             let j = i;
-            while (j < g.length && !isStandaloneDau(g[j]) && !hasKids(g[j])) j++;
+            while (j < g.length && gom(g[j])) j++;
             let chunk: Member[] = [];
             let chunkH = 0;
             for (const m of g.slice(i, j)) {

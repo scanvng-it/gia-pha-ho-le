@@ -3,6 +3,7 @@
 // cục, cách vẽ hay nút của 2 lựa chọn cũ (lời anh 24/12: "ra bản mới theo
 // hướng học hỏi thôi. còn 2 option in hiện tại ko động gì cả", "các hướng in
 // mới thì ra option thêm"). Hộp In ấn chỉ thêm một dòng gắn module này.
+// 25/12: thêm thẻ Bản in Vr6 (thư mục ban-in-vr6), chỉ gắn một dòng ở đây.
 //
 // Gồm: (a) Phả ký theo đời — sách A4; (b) PDF in thử A4/A3 — cắt một trong 2
 // bản in hiện có thành nhiều tờ để in máy in gia đình, soát chữ trước khi ra
@@ -23,6 +24,7 @@ import {
 import { PhaKyBook } from './PhaKyBook';
 import { KHO_GIAY_MM, TI_LE_IN, keHoachChiaTo, taoPdfChiaTo, type KhoGiay, type TiLeIn } from './pdfChiaTo';
 import { KHO_VE_THU, canvasCoNet, giaiPhongCanvas } from './veAnToan';
+import { BanInVr6 } from './ban-in-vr6/BanInVr6';
 
 type BanCat = 'hard' | 'poster';
 const BAN_CAT: { id: BanCat; ten: string; tenFile: string }[] = [
@@ -115,7 +117,7 @@ export function CacKieuInMoi({ members, settings, scope, calligraphyLeft, callig
         <BookOpen className="w-4 h-4 text-red-800" /> 5. Kiểu in mới (lựa chọn thêm)
       </h3>
       <p className="text-sm text-stone-600 mb-3">
-        Hai kiểu in thêm, đứng riêng. Hai lựa chọn in 120×240 ở mục 1 giữ nguyên như cũ.
+        Các kiểu in thêm, đứng riêng. Hai lựa chọn in 120×240 ở mục 1 giữ nguyên như cũ.
       </p>
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="rounded-xl border border-stone-200 bg-white p-3 flex flex-col">
@@ -196,6 +198,7 @@ export function CacKieuInMoi({ members, settings, scope, calligraphyLeft, callig
           </button>
           {msg && <div className="text-sm text-stone-700 mt-2">{msg}</div>}
         </div>
+        <BanInVr6 members={members} settings={settings} scope={scope} calligraphyLeft={calligraphyLeft} calligraphyRight={calligraphyRight} />
       </div>
     </section>
   );
