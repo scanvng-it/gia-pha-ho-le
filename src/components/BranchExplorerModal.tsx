@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ArrowUp, GitBranch, Info, Network, Users, X } from 'lucide-react';
 import type { Member } from '../types/genealogy';
-import { compareSiblings } from '../utils/genealogyRules';
+import { compareSiblings, isStandaloneDaughterInLaw } from '../utils/genealogyRules';
 
 interface Props {
   members: Member[];
@@ -22,7 +22,7 @@ function yearText(member: Member): string {
 
 function personChildren(members: Member[], id: string): Member[] {
   return members
-    .filter((item) => item.id_bo === id && item.vai_tro !== 'vo_dau')
+    .filter((item) => item.id_bo === id && (item.vai_tro !== 'vo_dau' || isStandaloneDaughterInLaw(item)))
     .slice()
     .sort(compareSiblings);
 }
