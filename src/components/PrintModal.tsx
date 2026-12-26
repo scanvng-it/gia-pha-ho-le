@@ -5,6 +5,8 @@ import { checkStatsConsistency, computeDataStats } from '../utils/dataRules.mjs'
 import { supabase } from '../lib/supabase';
 import { FinalExportSection, type FinalExportReason } from './FinalExportSection';
 import { PhaKyBook } from './PhaKyBook';
+import { KHO_GIAY_MM, TI_LE_IN, keHoachChiaTo, taoPdfChiaTo, type KhoGiay, type TiLeIn } from '../utils/pdfChiaTo';
+import { KHO_VE_THU, canvasCoNet, giaiPhongCanvas } from '../utils/veAnToan';
 import { isMobileOrIOS, MOBILE_EXPORT_WARNING } from '../utils/device';
 import {
   canvasToJpegBlob,
@@ -82,6 +84,11 @@ export function PrintModal({ open, onClose, members, settings, avatarUrls, isAdm
   const [scopeKind] = useState<PrintScopeKind>('poster');
   const [printChoice, setPrintChoice] = useState<PrintChoice>('hard');
   const [phaKyOpen, setPhaKyOpen] = useState(false);
+  const [pdfPaper, setPdfPaper] = useState<KhoGiay>('A4');
+  const [pdfScale, setPdfScale] = useState<TiLeIn>(0.25);
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const [pdfMessage, setPdfMessage] = useState('');
+  const pdfPlan = useMemo(() => keHoachChiaTo(pdfPaper, pdfScale), [pdfPaper, pdfScale]);
   const [branchRootId, setBranchRootId] = useState<string>('');
   const [oneGenDoi, setOneGenDoi] = useState<number>(6);
   const [calligraphyLeft, setCalligraphyLeft] = useState(
@@ -276,6 +283,35 @@ export function PrintModal({ open, onClose, members, settings, avatarUrls, isAdm
   };
 
 
+  // PDF in thử: chỉ đọc danh sách thành viên hiện có, không ghi Supabase.
+  const handleTestPdf = async () => {
+    setPdfBusy(true); setPdfMessage('');
+    let canvas: HTMLCanvasElement | null = null;
+    try {
+      const scopeMembers = filterMembersForScope(members, scope);
+      const stats = computeDataStats(scopeMembers);
+      const issues = checkStatsConsistency(members, { total: scopeCount, alive: stats.alive, dead: stats.dead }, scopeMembers);
+      if (issues.length) { setPdfMessage(`Chặn tạo PDF: ${issues.map((i) => i.message).join(' ')} Hãy tải lại trang.`); return; }
+      let blob: Blob | null = null, lastError: unknown, usedWidth = 0;
+      const render = printChoice === 'hard' ? renderHardPrintCanvas : renderPosterCanvas;
+      for (const targetWidth of KHO_VE_THU) {
+        try {
+          const rendered = await render(scopeMembers, { targetWidth, calligraphyLeft, calligraphyRight, ten_ho: settings?.ten_ho, cau_doi_trai: settings?.cau_doi_trai, cau_doi_phai: settings?.cau_doi_phai });
+          canvas = rendered.canvas;
+          if (!canvasCoNet(canvas)) throw new Error('Ảnh sơ đồ bị trắng ở kích thước này.');
+          blob = await taoPdfChiaTo(canvas, pdfPlan, (done, total) => setPdfMessage(`Đang tạo PDF: ${done}/${total} tờ…`));
+          usedWidth = canvas.width; break;
+        } catch (error) { lastError = error; }
+        finally { giaiPhongCanvas(canvas); canvas = null; }
+      }
+      if (!blob) throw lastError instanceof Error ? lastError : new Error('Không vẽ được sơ đồ để chia tờ.');
+      const fileName = `gia-pha-in-thu-${printChoice}-${pdfPaper}-${Math.round(pdfPlan.tiLe * 100)}.pdf`;
+      downloadBlob(blob, fileName);
+      setPdfMessage(`Đã tạo ${fileName}: ${pdfPlan.to.length} tờ ${pdfPaper}, ${formatMb(blob.size)}.${usedWidth < KHO_VE_THU[0] ? ' Máy đã tự giảm độ nét để tránh lỗi canvas.' : ''}`);
+    } catch (error) { setPdfMessage(`Không tạo được PDF: ${error instanceof Error ? error.message : 'lỗi không rõ.'}`); }
+    finally { giaiPhongCanvas(canvas); setPdfBusy(false); }
+  };
+
   // Mục 4: xuất bản cuối = JPEG đủ đời qua cổng xác nhận (lý do từng
   // người chưa xác nhận ghi vào nhật ký + exports trước khi tải ảnh).
   const handleFinalExport = async (reasons: FinalExportReason[]) => {
@@ -430,6 +466,28 @@ export function PrintModal({ open, onClose, members, settings, avatarUrls, isAdm
           </section>
 
 
+
+          <section className="rounded-xl border border-stone-200 bg-white p-4">
+            <h3 className="font-bold text-stone-800 mb-1">PDF in thử tại nhà (A4/A3)</h3>
+            <p className="text-sm text-stone-600 mb-3">Chia kiểu sơ đồ đang chọn thành nhiều tờ để in thử và ghép lại. Có lề máy in, đường dán chồng 10mm và nhãn hàng/cột. Chỉ tải PDF, không sửa dữ liệu.</p>
+            <div className="flex flex-wrap items-center gap-3 text-sm">
+              <label className="flex items-center gap-2">Giấy
+                <select value={pdfPaper} onChange={(e) => setPdfPaper(e.target.value as KhoGiay)} className="rounded-lg border border-stone-300 px-2 py-1">
+                  {(Object.keys(KHO_GIAY_MM) as KhoGiay[]).map((paper) => <option key={paper} value={paper}>{paper}</option>)}
+                </select>
+              </label>
+              <label className="flex items-center gap-2">Tỉ lệ
+                <select value={pdfScale} onChange={(e) => setPdfScale(Number(e.target.value) as TiLeIn)} className="rounded-lg border border-stone-300 px-2 py-1">
+                  {TI_LE_IN.map((scale) => <option key={scale} value={scale}>{Math.round(scale * 100)}%</option>)}
+                </select>
+              </label>
+            </div>
+            <p className="text-sm text-stone-700 mt-2">Dự kiến: <b>{pdfPlan.to.length} tờ</b> ({pdfPlan.soHang} hàng × {pdfPlan.soCot} cột, giấy {pdfPlan.huong}). Sơ đồ: {choiceInfo.title}.</p>
+            <button type="button" onClick={handleTestPdf} disabled={pdfBusy} className="mt-3 px-4 py-2 rounded-xl border-2 border-red-800 text-red-800 hover:bg-red-50 disabled:opacity-50 text-sm font-bold cursor-pointer">
+              {pdfBusy ? 'Đang tạo PDF…' : `Tải PDF in thử — ${pdfPaper} (${pdfPlan.to.length} tờ)`}
+            </button>
+            {pdfMessage && <p className="text-sm text-stone-700 mt-2">{pdfMessage}</p>}
+          </section>
 
           {isAdmin && onEditorNameChange && (
             <FinalExportSection
