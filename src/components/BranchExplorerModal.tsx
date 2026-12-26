@@ -92,10 +92,17 @@ function PersonCard({
 export function BranchExplorerModal({ members, startId, avatarUrls, onClose, onOpenMember }: Props) {
   const [topId, setTopId] = useState(startId);
   const [depth, setDepth] = useState<2 | 3 | 4>(4);
+  const resolvedStartId = useMemo(() => {
+    const selected = members.find((member) => member.id === startId);
+    if (selected?.vai_tro === 'vo_dau' && selected.id_chong && members.some((member) => member.id === selected.id_chong)) {
+      return selected.id_chong;
+    }
+    return startId;
+  }, [members, startId]);
 
   useEffect(() => {
-    setTopId(startId);
-  }, [startId]);
+    setTopId(resolvedStartId);
+  }, [resolvedStartId]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
