@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { Printer, X } from 'lucide-react';
 import type { Member } from '../types/genealogy';
-import { buildPhaKy, dongNam, type PhaKyLienKet, type PhaKyMuc, type PhaKyNguoi } from './phaKy';
+import { buildPhaKy, dongNam, type PhaKyLienKet, type PhaKyMuc, type PhaKyNguoi } from '../utils/phaKy';
 import './PhaKyBook.css';
 
 // Lệnh 046 — Phả ký theo đời: xem trên màn hình, bấm In để in hoặc lưu PDF
