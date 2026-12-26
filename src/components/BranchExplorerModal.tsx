@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ArrowUp, GitBranch, Info, Network, Users, X } from 'lucide-react';
 import type { Member } from '../types/genealogy';
 import { compareSiblings } from '../utils/genealogyRules';
@@ -121,7 +121,7 @@ export function BranchExplorerModal({ members, startId, avatarUrls, onClose, onO
     return result.reverse();
   }, [top, byId]);
 
-  const renderDescendants = (parent: Member, level: number, seen: Set<string>): React.ReactNode => {
+  const renderDescendants = (parent: Member, level: number, seen: Set<string>): ReactNode => {
     if (level >= depth) return null;
     const children = personChildren(members, parent.id).filter((child) => !seen.has(child.id));
     if (children.length === 0) return null;
