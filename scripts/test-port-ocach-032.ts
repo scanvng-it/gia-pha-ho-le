@@ -56,7 +56,9 @@ check('vùng chữ in sẵn khung Gemini đủ 2 cột, đáy y 373',
 const pe = readFileSync('src/utils/printExport.ts', 'utf8');
 check('printExport đọc VITE_KHUNG_IN_CO_SAN_CHU', pe.includes('VITE_KHUNG_IN_CO_SAN_CHU'));
 check('bản phả đồ truyền khungCoSanChu', /drawPoster\([^;]*khungCoSanChu/.test(pe));
-check('bản in nhà thờ truyền khungCoSanChu', /drawRowPoster\([^;]*khungCoSanChu/.test(pe));
+const vr6 = readFileSync('src/features/in-moi/ban-in-vr6/xuatAnhVr6.ts', 'utf8');
+const veVr6 = readFileSync('src/features/in-moi/ban-in-vr6/veVr6.ts', 'utf8');
+check('bản in nhà thờ Vr6 truyền khungCoSanChu', vr6.includes('khungCoSanChu: KHUNG_IN_CO_SAN_CHU') && veVr6.includes('drawPosterTitle(ctx, members, text)'));
 
 const app = readFileSync('src/App.tsx', 'utf8');
 check('huy hiệu giao diện chính dùng logo nhà thờ họ', app.includes('/images/logo-nha-tho-ho-le.png'));
