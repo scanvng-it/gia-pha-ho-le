@@ -20,9 +20,13 @@ function yearText(member: Member): string {
   return '';
 }
 
-function personChildren(members: Member[], id: string): Member[] {
+function personChildren(members: Member[], parent: Member): Member[] {
+  // Con nối theo mẹ (id_me) phải hiện đúng dưới hồ sơ mẹ; các nhánh còn lại
+  // theo id_bo, đồng thời giữ con dâu chưa rõ chồng ở nhánh đời trước.
   return members
-    .filter((item) => item.id_bo === id && (item.vai_tro !== 'vo_dau' || isStandaloneDaughterInLaw(item)))
+    .filter((item) => parent.vai_tro === 'vo_dau'
+      ? item.id_me === parent.id && item.vai_tro !== 'vo_dau'
+      : item.id_bo === parent.id && (item.vai_tro !== 'vo_dau' || isStandaloneDaughterInLaw(item)))
     .slice()
     .sort(compareSiblings);
 }
@@ -51,7 +55,7 @@ function PersonCard({
 }) {
   const avatar = avatarUrls?.get(member.id);
   const wives = member.vai_tro === 'xuat_dinh' ? personWives(members, member.id) : [];
-  const childrenCount = personChildren(members, member.id).length;
+  const childrenCount = personChildren(members, member).length;
   return (
     <article className={`min-w-0 rounded-xl border border-stone-200 bg-white shadow-sm ${compact ? 'p-2' : 'p-3'}`}>
       <div className="flex items-center gap-2 min-w-0">
@@ -130,7 +134,7 @@ export function BranchExplorerModal({ members, startId, avatarUrls, onClose, onO
 
   const renderDescendants = (parent: Member, level: number, seen: Set<string>): ReactNode => {
     if (level >= depth) return null;
-    const children = personChildren(members, parent.id).filter((child) => !seen.has(child.id));
+    const children = personChildren(members, parent).filter((child) => !seen.has(child.id));
     if (children.length === 0) return null;
     return (
       <div className="ml-3 border-l-2 border-amber-200 pl-3 sm:ml-5 sm:pl-4">
@@ -194,7 +198,7 @@ export function BranchExplorerModal({ members, startId, avatarUrls, onClose, onO
           <div className="mx-auto max-w-md">
             <PersonCard member={top} members={members} avatarUrls={avatarUrls} onChoose={setTopId} onOpenMember={onOpenMember} />
           </div>
-          {personChildren(members, top.id).length > 0 ? (
+          {personChildren(members, top).length > 0 ? (
             <section className="space-y-2">
               <div className="flex items-center gap-2 text-sm font-bold text-stone-800"><Users className="h-4 w-4" /> Con cháu trong nhánh</div>
               {renderDescendants(top, 1, seen)}
