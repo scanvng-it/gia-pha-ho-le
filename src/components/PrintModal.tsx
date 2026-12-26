@@ -4,6 +4,7 @@ import type { AppSettings, Member } from '../types/genealogy';
 import { checkStatsConsistency, computeDataStats } from '../utils/dataRules.mjs';
 import { supabase } from '../lib/supabase';
 import { FinalExportSection, type FinalExportReason } from './FinalExportSection';
+import { PhaKyBook } from './PhaKyBook';
 import { isMobileOrIOS, MOBILE_EXPORT_WARNING } from '../utils/device';
 import {
   canvasToJpegBlob,
@@ -80,6 +81,7 @@ function formatMb(bytes: number): string {
 export function PrintModal({ open, onClose, members, settings, avatarUrls, isAdmin, editorName = '', onEditorNameChange, onLogFinalExport }: Props) {
   const [scopeKind] = useState<PrintScopeKind>('poster');
   const [printChoice, setPrintChoice] = useState<PrintChoice>('hard');
+  const [phaKyOpen, setPhaKyOpen] = useState(false);
   const [branchRootId, setBranchRootId] = useState<string>('');
   const [oneGenDoi, setOneGenDoi] = useState<number>(6);
   const [calligraphyLeft, setCalligraphyLeft] = useState(
@@ -314,9 +316,12 @@ export function PrintModal({ open, onClose, members, settings, avatarUrls, isAdm
     [tabooSearched, members],
   );
 
-  if (!open) return null;
+  if (!open && !phaKyOpen) return null;
 
   return (
+    <>
+      {phaKyOpen && <PhaKyBook members={members} tenHo={settings?.ten_ho} onClose={() => setPhaKyOpen(false)} />}
+      {!open ? null : (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3"
       onClick={onClose}
@@ -340,6 +345,11 @@ export function PrintModal({ open, onClose, members, settings, avatarUrls, isAdm
         </div>
 
         <div className="p-5 space-y-6">
+          <section className="rounded-xl border border-red-200 bg-red-50/60 p-4">
+            <h3 className="font-bold text-stone-800 mb-1">Sách Gia phả khổ A4</h3>
+            <p className="text-sm text-stone-600 mb-3">Phả ký theo từng đời, có bìa, mục lục và quan hệ bố mẹ, vợ chồng, con cái. Có thể in giấy hoặc lưu thành PDF; không thay đổi dữ liệu.</p>
+            <button type="button" onClick={() => setPhaKyOpen(true)} className="px-4 py-2 rounded-xl bg-red-800 hover:bg-red-900 text-white text-sm font-bold cursor-pointer">Mở sách Gia phả A4</button>
+          </section>
           {/* B1 — Chọn phạm vi + xem trước + tải ảnh */}
           <section>
             <h3 className="font-bold text-stone-800 mb-2 flex items-center gap-2">
@@ -526,5 +536,7 @@ export function PrintModal({ open, onClose, members, settings, avatarUrls, isAdm
         </div>
       </div>
     </div>
+      )}
+    </>
   );
 }
