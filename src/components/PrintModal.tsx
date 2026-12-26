@@ -5,6 +5,7 @@ import { checkStatsConsistency, computeDataStats } from '../utils/dataRules.mjs'
 import { supabase } from '../lib/supabase';
 import { FinalExportSection, type FinalExportReason } from './FinalExportSection';
 import { PhaKyBook } from './PhaKyBook';
+import { BanInVr6 } from '../features/in-moi/ban-in-vr6/BanInVr6';
 import { KHO_GIAY_MM, TI_LE_IN, keHoachChiaTo, taoPdfChiaTo, type KhoGiay, type TiLeIn } from '../utils/pdfChiaTo';
 import { KHO_VE_THU, canvasCoNet, giaiPhongCanvas } from '../utils/veAnToan';
 import { isMobileOrIOS, MOBILE_EXPORT_WARNING } from '../utils/device';
@@ -466,6 +467,8 @@ export function PrintModal({ open, onClose, members, settings, avatarUrls, isAdm
           </section>
 
 
+
+          <BanInVr6 members={members} settings={settings} scope={scope} calligraphyLeft={calligraphyLeft} calligraphyRight={calligraphyRight} />
 
           <section className="rounded-xl border border-stone-200 bg-white p-4">
             <h3 className="font-bold text-stone-800 mb-1">PDF in thử tại nhà (A4/A3)</h3>
