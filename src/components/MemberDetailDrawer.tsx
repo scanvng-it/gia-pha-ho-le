@@ -55,6 +55,7 @@ interface Props {
   onClose: () => void;
   onNavigateToMember: (m: Member) => void;
   onFocusSubtree: (id: string) => void;
+  onOpenBranchExplorer?: (id: string) => void;
   onOpenProposalModal: (member: Member, mode?: 'edit' | 'add_child' | 'add_spouse') => void;
   onOpenDirectAdminEdit: (member: Member) => void;
   onOpenKinshipFromMember: (member: Member) => void;
@@ -100,6 +101,7 @@ export function MemberDetailDrawer({
   onClose,
   onNavigateToMember,
   onFocusSubtree,
+  onOpenBranchExplorer,
   onOpenProposalModal,
   onOpenDirectAdminEdit,
   onOpenKinshipFromMember,
@@ -922,6 +924,18 @@ export function MemberDetailDrawer({
             >
               <GitBranch className="w-3.5 h-3.5" /> Xem riêng nhánh
             </button>
+            {onOpenBranchExplorer && (
+              <button
+                type="button"
+                className="px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-300 hover:bg-amber-100 text-sm font-bold flex items-center gap-1 cursor-pointer text-amber-950"
+                onClick={() => {
+                  onClose();
+                  onOpenBranchExplorer(member.id);
+                }}
+              >
+                <GitBranch className="w-3.5 h-3.5" /> Xem gia phả theo nhánh
+              </button>
+            )}
           </div>
           )}
         </div>
