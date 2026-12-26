@@ -38,6 +38,7 @@ import {
 import { KinshipModal } from './components/KinshipModal';
 import { LunarCalendarModal } from './components/LunarCalendarModal';
 import { MemberDetailDrawer } from './components/MemberDetailDrawer';
+import { BranchExplorerModal } from './components/BranchExplorerModal';
 import { ChangeHistoryModal, formatChangeTime } from './components/ChangeHistory';
 // Lệnh 032: giữ bảng "Tiến độ xác nhận" của bản họ Nguyễn Ô Cách (anh Hán chọn giữ).
 import { ConfirmationProgressModal } from './components/ConfirmationProgressModal';
@@ -122,6 +123,7 @@ export function App() {
 
   // Selected / Focused states on Org Chart
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
+  const [branchExplorerId, setBranchExplorerId] = useState<string | null>(null);
   const [highlightedMemberId, setHighlightedMemberId] = useState<string | null>(null);
   const [focusedRootId, setFocusedRootId] = useState<string | null>(null);
   const [focusRequest, setFocusRequest] = useState<{ memberId: string; nonce: number } | null>(
@@ -1486,6 +1488,7 @@ export function App() {
         onClose={() => setSelectedMemberId(null)}
         onNavigateToMember={(m) => jumpAndFocusMember(m, true)}
         onFocusSubtree={(id) => setFocusedRootId(id)}
+        onOpenBranchExplorer={(id) => setBranchExplorerId(id)}
         onOpenProposalModal={(member, mode = 'edit') =>
           setProposalState({ open: true, member, mode })
         }
@@ -1497,6 +1500,20 @@ export function App() {
           setKinshipModalOpen(true);
         }}
       />
+
+      {branchExplorerId && (
+        <BranchExplorerModal
+          key={branchExplorerId}
+          members={store.members}
+          startId={branchExplorerId}
+          avatarUrls={store.avatarUrls}
+          onClose={() => setBranchExplorerId(null)}
+          onOpenMember={(member) => {
+            setBranchExplorerId(null);
+            jumpAndFocusMember(member, true);
+          }}
+        />
+      )}
 
       {/* Modals */}
       <LunarCalendarModal
