@@ -41,6 +41,7 @@ const tsTests = [
   'scripts/test-vach-chia-ngan.ts',
   'scripts/test-line-vr5.ts',
   'scripts/test-ban-in-vr6.ts',
+  'scripts/test-pha-ky.ts',
   // .mjs nhưng import thẳng file .ts nên đóng gói qua esbuild như test .ts.
   'scripts/test-thu-tu.mjs',
 ];
