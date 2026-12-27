@@ -1,4 +1,5 @@
 import { Member } from '../types/genealogy';
+import { membersForPrint } from './printVisibility';
 import { layoutPoster, measurePoster, posterChosenOptions, POSTER_MM, KHUNG_IN_CO_SAN_CHU, type PosterLayoutOptions } from './posterLayout';
 import { POSTER_FONTS } from './posterFonts';
 import { drawPoster } from './posterDraw';
