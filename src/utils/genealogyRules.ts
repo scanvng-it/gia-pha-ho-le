@@ -538,6 +538,65 @@ export function applySiblingOrderShift(
   return { members, changedRows: [...changedById.values()] };
 }
 
+/**
+ * Sắp xếp thứ tự vợ (anh Hán 16/12/2026): vợ có id_chong dùng thu_tu làm
+ * thứ vợ. Khi một vợ đổi thu_tu/chồng, chèn vợ đó vào vị trí mới và dịch
+ * các vợ còn lại, chuẩn hoá 1..N, không trùng/hở, không đổi ID/id_me.
+ */
+export function applyWifeOrderShift(
+  prevMembers: Member[],
+  updatedRows: Member[],
+): SiblingOrderShiftResult {
+  const prevById = new Map(prevMembers.map((m) => [m.id, m]));
+  const updatedById = new Map(updatedRows.map((m) => [m.id, m]));
+  const nextById = new Map<string, Member>();
+  for (const m of prevMembers) nextById.set(m.id, updatedById.get(m.id) ?? m);
+  for (const m of updatedRows) nextById.set(m.id, m);
+  const husbands = new Set<string>();
+  const note = (m?: Member) => {
+    if (m?.vai_tro === 'vo_dau' && String(m.id_chong || '').trim()) husbands.add(String(m.id_chong).trim());
+  };
+  for (const row of updatedRows) { note(prevById.get(row.id)); note(row); }
+  const assigned = new Map<string, number>();
+  for (const husbandId of husbands) {
+    const prevWives = prevMembers
+      .filter((m) => m.vai_tro === 'vo_dau' && String(m.id_chong || '').trim() === husbandId)
+      .sort((a, b) => a.thu_tu - b.thu_tu || a.id.localeCompare(b.id));
+    const finalWives = [...nextById.values()].filter(
+      (m) => m.vai_tro === 'vo_dau' && String(m.id_chong || '').trim() === husbandId,
+    );
+    const finalIds = new Set(finalWives.map((m) => m.id));
+    const isExplicit = (m: Member) => {
+      if (!updatedById.has(m.id)) return false;
+      const prev = prevById.get(m.id);
+      return !prev || prev.thu_tu !== m.thu_tu || String(prev.id_chong || '') !== String(m.id_chong || '') || prev.vai_tro !== m.vai_tro;
+    };
+    const ordered = prevWives.filter((m) => finalIds.has(m.id) && !isExplicit(nextById.get(m.id)!));
+    const explicit = finalWives.filter(isExplicit).sort((a, b) => a.thu_tu - b.thu_tu || a.id.localeCompare(b.id));
+    for (const wife of explicit) {
+      const pos = Math.min(Math.max(Math.trunc(wife.thu_tu) || ordered.length + 1, 1), ordered.length + 1);
+      ordered.splice(pos - 1, 0, wife);
+    }
+    const placed = new Set(ordered.map((m) => m.id));
+    for (const wife of finalWives.filter((m) => !placed.has(m.id)).sort((a, b) => a.thu_tu - b.thu_tu || a.id.localeCompare(b.id))) ordered.push(wife);
+    ordered.forEach((m, i) => assigned.set(m.id, i + 1));
+  }
+  const changedById = new Map<string, Member>();
+  const members: Member[] = [];
+  const seen = new Set<string>();
+  const push = (m: Member) => {
+    if (seen.has(m.id)) return;
+    seen.add(m.id);
+    const a = assigned.get(m.id);
+    const final = a !== undefined && a !== m.thu_tu ? { ...m, thu_tu: a } : m;
+    members.push(final);
+    if (updatedById.has(m.id) || final !== m) changedById.set(m.id, final);
+  };
+  for (const m of prevMembers) push(nextById.get(m.id) ?? m);
+  for (const m of updatedRows) push(nextById.get(m.id) ?? m);
+  return { members, changedRows: [...changedById.values()] };
+}
+
 // ---------------------------------------------------------------------------
 // Ký hiệu gia phả (chốt 11/12/2026, theo đề xuất của cháu trong họ; anh sửa
 // 11/12 13:45: bỏ chữ "Đã mất" trên thẻ, thay bằng M cho mọi người đã mất;
