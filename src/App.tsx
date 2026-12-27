@@ -131,6 +131,7 @@ export function App() {
   const [focusRequest, setFocusRequest] = useState<{ memberId: string; nonce: number } | null>(
     null
   );
+  const [relationshipPathIds, setRelationshipPathIds] = useState<string[] | null>(null);
 
   // Modals state
   const [loginModalOpen, setLoginModalOpen] = useState(false);
@@ -1341,6 +1342,7 @@ export function App() {
           pendingTargetIds={pendingTargetIds}
           warningMemberIds={warningMemberIds}
           focusRequest={focusRequest}
+          relationshipPathIds={relationshipPathIds}
           avatarUrls={store.avatarUrls}
           hideLegendBar
           onRegisterTreeControls={registerTreeControls}
@@ -1608,6 +1610,14 @@ export function App() {
         open={kinshipModalOpen}
         members={store.members}
         initialMemberA={kinshipInitialMember}
+        onShowPath={(memberA, memberB) => {
+          setRelationshipPathIds([memberA.id, memberB.id]);
+          setFocusedRootId(null);
+          setActiveTab('ORG_CHART');
+          setKinshipModalOpen(false);
+          setHighlightedMemberId(memberB.id);
+          setFocusRequest({ memberId: memberB.id, nonce: Date.now() });
+        }}
         onClose={() => setKinshipModalOpen(false)}
       />
 
