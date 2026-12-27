@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { BookOpen, ChevronDown, ChevronUp, Clock3, FileImage, FileText, Eye, XCircle } from 'lucide-react';
 import type { CsvColumnKey, Member, MemberMedia, MemberStoryProposal, PendingRequest } from '../types/genealogy';
 import { FIELD_LABELS } from '../types/genealogy';
+import { decodeWifeOrder, WIFE_ORDER_CHANGE_FIELD, WIFE_ORDER_REQUEST_TYPE } from '../utils/wifeOrder';
 
 type Props = {
   requests: PendingRequest[];
@@ -135,6 +136,10 @@ export function MemberPendingProposals({ requests, media, members, editorName, o
             const member = members.find((candidate) => candidate.id === request.target_id);
             const changes = Object.entries(request.changes || {}).filter(([key]) => !key.startsWith('_'));
             const createsMember = request.changes?._action?.new === 'CREATE_MEMBER';
+            const isWifeOrderChange = request.type === WIFE_ORDER_REQUEST_TYPE;
+            const wifeOrderNames = (side: 'old' | 'new') =>
+              decodeWifeOrder(request.changes?.[WIFE_ORDER_CHANGE_FIELD]?.[side])
+                .map((id) => members.find((candidate) => candidate.id === id)?.ho_ten || 'Người trong gia phả');
             // Người mới chưa được duyệt nên chưa có hồ sơ để mở; mở hồ sơ cha/mẹ liên quan thay thế.
             const relatedMemberId = createsMember
               ? String(
@@ -166,8 +171,20 @@ export function MemberPendingProposals({ requests, media, members, editorName, o
               <article key={'request-' + request.req_id} className="rounded-lg border border-stone-100 bg-stone-50 p-2.5">
                 <p className="flex items-center gap-1.5 text-xs font-bold text-stone-900">
                   <FileText className="h-3.5 w-3.5 text-amber-700" />
-                  {isChildProposal ? 'Đề xuất thêm con' : isWifeProposal ? 'Đề xuất thêm vợ' : createsMember ? 'Đề xuất thêm người' : 'Đề xuất cập nhật'} · {member?.ho_ten || (createsMember ? displayValue(request.changes?.ho_ten?.new) : 'Hồ sơ thành viên')}
+                  {isWifeOrderChange ? 'Đề xuất đổi thứ tự vợ' : isChildProposal ? 'Đề xuất thêm con' : isWifeProposal ? 'Đề xuất thêm vợ' : createsMember ? 'Đề xuất thêm người' : 'Đề xuất cập nhật'} · {member?.ho_ten || (createsMember ? displayValue(request.changes?.ho_ten?.new) : 'Hồ sơ thành viên')}
                 </p>
+                {isWifeOrderChange && (
+                  <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                    {(['old', 'new'] as const).map((side) => (
+                      <div key={side} className={`rounded-lg border p-2 text-[11px] ${side === 'new' ? 'border-emerald-200 bg-emerald-50' : 'border-stone-200 bg-white'}`}>
+                        <strong>{side === 'new' ? 'Thứ tự mới đề xuất' : 'Thứ tự hiện tại'}</strong>
+                        <ol className="mt-1 list-decimal pl-4">
+                          {wifeOrderNames(side).map((name, index) => <li key={side + index}>{name}</li>)}
+                        </ol>
+                      </div>
+                    ))}
+                  </div>
+                )}
                 {(isChildProposal || isWifeProposal) && <p className="mt-1 text-[11px] text-stone-600">Quan hệ với: {relationText || 'Chưa xác định được họ tên bố/mẹ'}</p>}
                 <div className="mt-1 space-y-1">
                   {changes.slice(0, 4).map(([key, delta]) => (
@@ -179,14 +196,14 @@ export function MemberPendingProposals({ requests, media, members, editorName, o
                   {changes.length > 4 && <p className="text-[10px] text-stone-500">Và {changes.length - 4} thay đổi khác…</p>}
                 </div>
                 {request.note?.trim() && <p className="mt-1 text-[11px] text-stone-600">Ghi chú: {request.note}</p>}
-                <p className="mt-1 text-[10px] text-stone-400">{displayTime(request.ts || request.created_at)}</p>
+                <p className="mt-1 text-[10px] text-stone-500">Người đề xuất: <strong>{request.by || 'Chưa rõ'}</strong> · {displayTime(request.ts || request.created_at)}</p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {member ? (
                     <button type="button" onClick={() => onOpenMember(member)} className="inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-[11px] font-bold text-sky-800"><Eye className="h-3.5 w-3.5" /> Xem hồ sơ</button>
                   ) : createsMember && relatedMember ? (
                     <button type="button" onClick={() => onOpenMember(relatedMember)} className="inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-[11px] font-bold text-sky-800"><Eye className="h-3.5 w-3.5" /> Xem hồ sơ cha/mẹ liên quan</button>
                   ) : null}
-                  {String(request.changes?._changed_by?.new ?? '').trim().toLocaleLowerCase('vi') === editorName.trim().toLocaleLowerCase('vi') && <button type="button" disabled={busyId === 'request-' + request.req_id} onClick={() => runCancel('request-' + request.req_id, member?.ho_ten || displayValue(request.changes?.ho_ten?.new), () => onCancelRequest(request))} className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] font-bold text-rose-700 disabled:opacity-50"><XCircle className="h-3.5 w-3.5" /> {busyId === 'request-' + request.req_id ? 'Đang hủy…' : 'Hủy đề xuất'}</button>}
+                  {[request.changes?._changed_by?.new, request.by].some((name) => String(name ?? '').trim().toLocaleLowerCase('vi') === editorName.trim().toLocaleLowerCase('vi')) && <button type="button" disabled={busyId === 'request-' + request.req_id} onClick={() => runCancel('request-' + request.req_id, member?.ho_ten || displayValue(request.changes?.ho_ten?.new), () => onCancelRequest(request))} className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] font-bold text-rose-700 disabled:opacity-50"><XCircle className="h-3.5 w-3.5" /> {busyId === 'request-' + request.req_id ? 'Đang hủy…' : 'Hủy đề xuất'}</button>}
                 </div>
               </article>
             );
