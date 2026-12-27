@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { ArrowUp, GitBranch, Info, Network, Users, X } from 'lucide-react';
+import { ArrowLeft, ArrowUp, Check, GitBranch, Info, Link2, Network, Users, X } from 'lucide-react';
 import type { Member } from '../types/genealogy';
-import { compareSiblings, isStandaloneDaughterInLaw } from '../utils/genealogyRules';
+import { calculateVietnameseKinship, compareSiblings, isStandaloneDaughterInLaw } from '../utils/genealogyRules';
 
 interface Props {
   members: Member[];
@@ -96,6 +96,10 @@ function PersonCard({
 export function BranchExplorerModal({ members, startId, avatarUrls, onClose, onOpenMember }: Props) {
   const [topId, setTopId] = useState(startId);
   const [depth, setDepth] = useState<2 | 3 | 4>(4);
+  const [history, setHistory] = useState<string[]>([]);
+  const [toiLaAiId, setToiLaAiId] = useState<string | null>(() => {
+    try { return localStorage.getItem('gia_pha_toi_la_ai'); } catch { return null; }
+  });
   const resolvedStartId = useMemo(() => {
     const selected = members.find((member) => member.id === startId);
     if (selected?.vai_tro === 'vo_dau' && selected.id_chong && members.some((member) => member.id === selected.id_chong)) {
@@ -118,6 +122,44 @@ export function BranchExplorerModal({ members, startId, avatarUrls, onClose, onO
 
   const byId = useMemo(() => new Map(members.map((member) => [member.id, member])), [members]);
   const top = byId.get(topId) ?? null;
+  const toiLaAi = toiLaAiId ? byId.get(toiLaAiId) ?? null : null;
+  const xungHo = toiLaAi && top && toiLaAi.id !== top.id
+    ? calculateVietnameseKinship(toiLaAi, top, members)
+    : null;
+  const chooseTop = (id: string) => {
+    if (!id || id === topId) return;
+    setHistory((items) => [...items.slice(-29), topId]);
+    setTopId(id);
+  };
+  const goBack = () => {
+    const previous = history[history.length - 1];
+    if (!previous) return;
+    setHistory((items) => items.slice(0, -1));
+    setTopId(previous);
+  };
+  const chooseMe = () => {
+    try {
+      if (toiLaAiId === topId) {
+        localStorage.removeItem('gia_pha_toi_la_ai');
+        setToiLaAiId(null);
+      } else {
+        localStorage.setItem('gia_pha_toi_la_ai', topId);
+        setToiLaAiId(topId);
+      }
+    } catch {
+      setToiLaAiId(toiLaAiId === topId ? null : topId);
+    }
+  };
+  const copyPersonLink = async () => {
+    const url = new URL(window.location.href);
+    url.hash = `nguoi=${encodeURIComponent(topId)}`;
+    try {
+      await navigator.clipboard.writeText(url.toString());
+      window.alert('Đã sao chép link người này. Người nhận cần đăng nhập để xem.');
+    } catch {
+      window.prompt('Sao chép link này:', url.toString());
+    }
+  };
   const father = top?.id_bo ? byId.get(top.id_bo) ?? null : null;
   const lineage = useMemo(() => {
     if (!top) return [];
@@ -144,7 +186,7 @@ export function BranchExplorerModal({ members, startId, avatarUrls, onClose, onO
             nextSeen.add(child.id);
             return (
               <div key={child.id} className="min-w-0">
-                <PersonCard member={child} members={members} avatarUrls={avatarUrls} onChoose={setTopId} onOpenMember={onOpenMember} compact={level > 1} />
+                <PersonCard member={child} members={members} avatarUrls={avatarUrls} onChoose={chooseTop} onOpenMember={onOpenMember} compact={level > 1} />
                 {renderDescendants(child, level + 1, nextSeen)}
               </div>
             );
@@ -160,6 +202,9 @@ export function BranchExplorerModal({ members, startId, avatarUrls, onClose, onO
     <div className="fixed inset-0 z-[75] flex flex-col bg-stone-100" role="dialog" aria-modal="true" aria-label="Xem gia phả theo nhánh">
       <header className="shrink-0 border-b border-stone-200 bg-white shadow-sm">
         <div className="mx-auto flex max-w-6xl items-center gap-2 px-3 py-3">
+          <button type="button" onClick={goBack} disabled={history.length === 0} aria-label="Quay lại người vừa xem" title="Quay lại người vừa xem" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-stone-200 disabled:opacity-30">
+            <ArrowLeft className="h-4 w-4" />
+          </button>
           <Network className="h-5 w-5 shrink-0 text-red-800" />
           <div className="min-w-0 flex-1">
             <div className="font-bold text-red-900">Xem gia phả theo nhánh</div>
@@ -172,6 +217,9 @@ export function BranchExplorerModal({ members, startId, avatarUrls, onClose, onO
               </button>
             ))}
           </div>
+          <button type="button" onClick={onClose} aria-label="Về cây gia phả" title="Về cây gia phả" className="shrink-0 rounded-lg bg-red-800 px-2.5 py-2 text-xs font-bold text-white hover:bg-red-900">
+            Về cây
+          </button>
           <button type="button" onClick={onClose} aria-label="Đóng" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg hover:bg-stone-100">
             <X className="h-5 w-5" />
           </button>
@@ -195,8 +243,42 @@ export function BranchExplorerModal({ members, startId, avatarUrls, onClose, onO
             <div className="text-sm font-semibold text-stone-700">{father ? `Cha: ${father.ho_ten}` : 'Đang ở đầu nhánh hoặc chưa có thông tin cha'}</div>
             {father && <button type="button" onClick={() => setTopId(father.id)} className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm font-bold text-stone-700 hover:bg-stone-50"><ArrowUp className="mr-1 inline h-4 w-4" /> Lên đời cha</button>}
           </div>
-          <div className="mx-auto max-w-md">
-            <PersonCard member={top} members={members} avatarUrls={avatarUrls} onChoose={setTopId} onOpenMember={onOpenMember} />
+          <div className="mx-auto max-w-md space-y-2">
+            <PersonCard member={top} members={members} avatarUrls={avatarUrls} onChoose={chooseTop} onOpenMember={onOpenMember} />
+            <div className="rounded-xl border border-sky-200 bg-sky-50 p-3">
+              {toiLaAi ? (
+                <>
+                  {toiLaAi.id === top.id ? (
+                    <div className="text-sm font-semibold text-sky-950">Đây là bạn (đã chọn trên thiết bị này).</div>
+                  ) : xungHo ? (
+                    <div className="text-sm text-sky-950">
+                      Bạn gọi người này là <b className="text-red-800">{xungHo.aCallsB}</b>.
+                      <span className="text-sky-700"> Người này gọi bạn là </span><b>{xungHo.bCallsA}</b>.
+                    </div>
+                  ) : (
+                    <div className="text-sm text-sky-900">Chưa tính được xưng hô; cần kiểm tra liên kết cha, mẹ hoặc vợ/chồng.</div>
+                  )}
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <button type="button" onClick={chooseMe} className="rounded-lg border border-sky-300 bg-white px-3 py-1.5 text-xs font-bold text-sky-900">Đổi tôi là ai</button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="text-sm text-sky-950">Đây có phải là bạn? Chọn để xem cách xưng hô với mọi người trong gia phả. Chỉ lưu trên thiết bị này.</div>
+                  <button type="button" onClick={chooseMe} className="mt-2 inline-flex items-center gap-1 rounded-lg bg-sky-700 px-3 py-1.5 text-xs font-bold text-white">
+                    <Check className="h-3.5 w-3.5" /> Đây là tôi
+                  </button>
+                </>
+              )}
+            </div>
+            <div className="flex flex-wrap justify-center gap-2">
+              <button type="button" onClick={() => onOpenMember(top)} className="inline-flex items-center gap-1 rounded-xl border border-stone-300 bg-white px-3 py-1.5 text-sm font-bold text-stone-700">
+                <Info className="h-3.5 w-3.5" /> Xem chi tiết
+              </button>
+              <button type="button" onClick={copyPersonLink} className="inline-flex items-center gap-1 rounded-xl border border-stone-300 bg-white px-3 py-1.5 text-sm font-bold text-stone-700">
+                <Link2 className="h-3.5 w-3.5" /> Sao chép link
+              </button>
+            </div>
           </div>
           {personChildren(members, top).length > 0 ? (
             <section className="space-y-2">
