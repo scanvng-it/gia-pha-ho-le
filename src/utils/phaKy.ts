@@ -141,10 +141,17 @@ export function buildPhaKy(allMembers: Member[], opts?: { tenHo?: string }): Pha
       voCua.set(m.id_chong, list);
       continue;
     }
-    if (m.id_bo && byId.has(m.id_bo)) {
-      const list = conCua.get(m.id_bo) ?? [];
-      list.push(m);
-      conCua.set(m.id_bo, list);
+    // Ưu tiên nối con theo bố như trước; nếu hồ sơ chỉ có mã mẹ thì
+    // vẫn đưa con vào đúng nhánh của mẹ (không làm mất nhánh ngoại).
+    const parentId = m.id_bo && byId.has(m.id_bo)
+      ? m.id_bo
+      : m.id_me && byId.has(m.id_me)
+        ? m.id_me
+        : '';
+    if (parentId) {
+      const list = conCua.get(parentId) ?? [];
+      if (!list.some((child) => child.id === m.id)) list.push(m);
+      conCua.set(parentId, list);
     }
   }
   for (const list of conCua.values()) list.sort(bySibling);
