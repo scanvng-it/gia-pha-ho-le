@@ -75,6 +75,8 @@ export interface Member {
   chua_xac_minh: boolean;
   /** Mã mẹ (id_me): vợ của bố, hoặc mẹ con_gai trong trường hợp nối theo mẹ. Trống = chưa gán/chưa rõ. */
   id_me: string;
+  /** Thứ tự nhóm mẹ chỉ dùng trên bản sao hiển thị khi mẹ bị ẩn. */
+  hang_me?: number;
   /** Lệnh 013: tên thường gọi / tên tự / tên ở nhà. Tìm kiếm được. */
   biet_danh: string;
   /** Lệnh 013: nơi an táng (người đã mất). */
