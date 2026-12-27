@@ -1,0 +1,248 @@
+-- Họ Lê: ZIP backup/restore (chỉ tạo hàm; không tự chạy khôi phục).
+-- Backup gồm toàn bộ bảng ứng dụng public và danh sách đường dẫn Storage.
+-- Tệp nhị phân trong bucket gia-pha-media được đóng gói ở phía trình duyệt.
+-- Restore chỉ chạy khi Admin xác nhận đúng số hồ sơ hiện có; toàn bộ DB restore
+-- nằm trong một transaction. Tài khoản Supabase Auth/API keys không nằm trong ZIP.
+
+create or replace function public._ho_le_zip_tables()
+returns text[]
+language sql immutable
+set search_path = ''
+as $$
+  select array[
+    'members',
+    'member_editor_identities',
+    'pending_requests',
+    'app_settings',
+    'print_editions',
+    'member_media',
+    'member_stories',
+    'member_changes',
+    'exports',
+    'member_confirmations',
+    'device_notifications',
+    'member_story_proposals',
+    'family_chat_messages',
+    'announcement_read_receipts',
+    'admin_contact_settings',
+    'member_login_events',
+    'member_app_open_events',
+    'member_real_name_change_requests',
+    'member_editor_identity_change_requests'
+  ]::text[];
+$$;
+
+create or replace function public._ho_le_zip_checksum(p_rows jsonb)
+returns text
+language sql immutable
+set search_path = ''
+as $$
+  select md5(coalesce(string_agg(e.value::text, '|' order by e.value::text), ''))
+  from jsonb_array_elements(coalesce(p_rows, '[]'::jsonb)) e;
+$$;
+
+create or replace function public.sao_luu_zip_ho_le()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_table text;
+  v_rows jsonb;
+  v_count bigint;
+  v_tables jsonb := '{}'::jsonb;
+  v_storage jsonb;
+begin
+  if coalesce(public.current_role_name(), '') <> 'admin' then
+    raise exception 'Chi Admin duoc sao luu du lieu';
+  end if;
+
+  foreach v_table in array public._ho_le_zip_tables() loop
+    execute format(
+      'select coalesce(jsonb_agg(row_data order by row_data::text), ''[]''::jsonb), count(*) ' ||
+      'from (select to_jsonb(t) as row_data from public.%I t) s',
+      v_table
+    ) into v_rows, v_count;
+
+    v_tables := v_tables || jsonb_build_object(
+      v_table,
+      jsonb_build_object(
+        'so_dong', v_count,
+        'md5', public._ho_le_zip_checksum(v_rows),
+        'rows', v_rows
+      )
+    );
+  end loop;
+
+  select coalesce(
+    jsonb_agg(
+      jsonb_build_object(
+        'path', o.name,
+        'size', coalesce((o.metadata->>'size')::bigint, 0),
+        'mimetype', o.metadata->>'mimetype'
+      ) order by o.name
+    ),
+    '[]'::jsonb
+  )
+  into v_storage
+  from storage.objects o
+  where o.bucket_id = 'gia-pha-media'
+    and coalesce(o.is_delete_marker, false) = false;
+
+  return jsonb_build_object(
+    'format', 'gia-pha-ho-le-zip',
+    'format_version', 1,
+    'created_at', now(),
+    'project_ref', (select split_part(current_database(), '-', 1)),
+    'tables', v_tables,
+    'storage_objects', v_storage,
+    'notes', jsonb_build_array(
+      'Khong bao gom mat khau, API key hoac tai khoan Supabase Auth.',
+      'Anh va tep nhi phan nam trong thu muc media/ cua file ZIP.',
+      'Khoi phuc chi danh cho cung project Supabase; tai khoan Auth phai con ton tai.'
+    )
+  );
+end;
+$$;
+
+create or replace function public.khoi_phuc_zip_ho_le(
+  p_backup jsonb,
+  p_xac_nhan text
+)
+returns jsonb
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_table text;
+  v_rows jsonb;
+  v_expected_count bigint;
+  v_actual_count bigint;
+  v_cols text;
+  v_member_count bigint;
+  v_result jsonb := '{}'::jsonb;
+begin
+  if coalesce(public.current_role_name(), '') <> 'admin' then
+    raise exception 'Chi Admin duoc khoi phuc du lieu';
+  end if;
+
+  if p_backup is null
+     or p_backup->>'format' is distinct from 'gia-pha-ho-le-zip'
+     or (p_backup->>'format_version')::integer is distinct from 1 then
+    raise exception 'File khong dung dinh dang sao luu Gia Pha Ho Le';
+  end if;
+
+  -- Kiểm tra đủ toàn bộ bảng và checksum trước khi đụng dữ liệu hiện tại.
+  foreach v_table in array public._ho_le_zip_tables() loop
+    v_rows := p_backup->'tables'->v_table->'rows';
+    if jsonb_typeof(v_rows) is distinct from 'array' then
+      raise exception 'File thieu bang %', v_table;
+    end if;
+
+    v_expected_count := (p_backup->'tables'->v_table->>'so_dong')::bigint;
+    if jsonb_array_length(v_rows) <> v_expected_count then
+      raise exception 'Bang % khong du so dong', v_table;
+    end if;
+
+    if public._ho_le_zip_checksum(v_rows)
+       is distinct from p_backup->'tables'->v_table->>'md5' then
+      raise exception 'Bang % sai checksum; huy khoi phuc', v_table;
+    end if;
+  end loop;
+
+  select count(*) into v_member_count from public.members;
+  if v_member_count > 0
+     and coalesce(trim(p_xac_nhan), '') <> 'KHOI PHUC TOAN BO ' || v_member_count then
+    raise exception 'Can go dung: KHOI PHUC TOAN BO %', v_member_count;
+  end if;
+
+  -- Chỉ chấp nhận danh sách media đã được tải lên bucket trước đó.
+  if jsonb_typeof(p_backup->'storage_objects') is distinct from 'array' then
+    raise exception 'File thieu danh sach anh va tep media';
+  end if;
+
+  -- Tắt trigger ghi lịch sử tự động trên members trong lúc phục hồi snapshot;
+  -- bảng member_changes trong file sẽ được phục hồi nguyên trạng.
+  alter table public.members disable trigger user;
+
+  execute 'truncate table
+    public.announcement_read_receipts,
+    public.member_app_open_events,
+    public.member_login_events,
+    public.member_editor_identity_change_requests,
+    public.member_real_name_change_requests,
+    public.member_story_proposals,
+    public.member_confirmations,
+    public.device_notifications,
+    public.member_media,
+    public.member_stories,
+    public.member_changes,
+    public.pending_requests,
+    public.print_editions,
+    public.exports,
+    public.family_chat_messages,
+    public.admin_contact_settings,
+    public.app_settings,
+    public.members,
+    public.member_editor_identities
+    restart identity';
+
+  -- Identity tables are restored only within the same Supabase project,
+  -- because their auth_user_id values refer to existing auth.users rows.
+  foreach v_table in array public._ho_le_zip_tables() loop
+    v_rows := p_backup->'tables'->v_table->'rows';
+    if jsonb_array_length(v_rows) > 0 then
+      select string_agg(format('%I', c.column_name), ', ' order by c.ordinal_position)
+      into v_cols
+      from information_schema.columns c
+      where c.table_schema = 'public'
+        and c.table_name = v_table
+        and c.is_generated = 'NEVER'
+        and exists (
+          select 1 from jsonb_array_elements(v_rows) e
+          where e ? c.column_name
+        );
+
+      if v_cols is not null then
+        execute format(
+          'insert into public.%I (%s) overriding system value ' ||
+          'select %s from jsonb_populate_recordset(null::public.%I, $1)',
+          v_table, v_cols, v_cols, v_table
+        ) using v_rows;
+      end if;
+    end if;
+
+    execute format('select count(*) from public.%I', v_table)
+      into v_actual_count;
+    if v_actual_count <> jsonb_array_length(v_rows) then
+      raise exception 'Bang % phuc hoi sai so dong', v_table;
+    end if;
+    v_result := v_result || jsonb_build_object(v_table, v_actual_count);
+  end loop;
+
+  alter table public.members enable trigger user;
+
+  return jsonb_build_object(
+    'restored', v_result,
+    'media_files_expected', jsonb_array_length(p_backup->'storage_objects'),
+    'current_members_before_restore', v_member_count,
+    'warning', 'Tai khoan Supabase Auth khong nam trong ban sao luu.'
+  );
+exception
+  when others then
+    -- PostgreSQL tự rollback toàn bộ transaction; trigger state cũng rollback.
+    raise;
+end;
+$$;
+
+revoke execute on function public.sao_luu_zip_ho_le() from public, anon;
+revoke execute on function public.khoi_phuc_zip_ho_le(jsonb, text) from public, anon;
+grant execute on function public.sao_luu_zip_ho_le() to authenticated;
+grant execute on function public.khoi_phuc_zip_ho_le(jsonb, text) to authenticated;
+
+revoke execute on function public._ho_le_zip_tables() from public, anon, authenticated;
+revoke execute on function public._ho_le_zip_checksum(jsonb) from public, anon, authenticated;
