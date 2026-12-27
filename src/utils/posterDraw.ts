@@ -47,7 +47,7 @@ export function drawPosterTitle(ctx: Ctx, members: Member[], text?: PosterTextSe
   // Chỉ bổ sung họ ở dải trống phía dưới chữ có sẵn trên cuộn thư;
   // tuyệt đối không vẽ lại tiêu đề/câu đối để tránh chồng nét.
   if (text?.khungCoSanChu) {
-    const configuredSurname = text?.ten_ho?.trim() ?? '';
+    const configuredSurname = (text?.ten_ho?.trim() ?? '').replace(/^họ\\s+/i, '').trim();
     const rootSurname = root?.ho_ten?.trim().split(/\\s+/)[0] ?? '';
     const surname = (configuredSurname || rootSurname).toLocaleUpperCase('vi-VN');
     if (surname) {
