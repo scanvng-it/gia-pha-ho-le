@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { X, Users, Calendar, MapPin, Phone, ShieldCheck, Cake, Heart, Info, AlertTriangle, Clock, GitBranch, Pencil, UserPlus, HeartHandshake, Facebook } from 'lucide-react';
 import type { Member, MemberChange, MemberMedia, MemberStory, MemberStoryProposal, PendingRequest, UserRole } from '../types/genealogy';
 import { MemberMediaSections } from './MemberMediaSections';
@@ -55,7 +55,8 @@ interface Props {
   onClose: () => void;
   onNavigateToMember: (m: Member) => void;
   onFocusSubtree: (id: string) => void;
-  onOpenBranchExplorer?: (id: string) => void;
+  /** Các phần giao diện Xem cây do module tác giả cung cấp. */
+  phanThem?: (member: Member) => { giua?: ReactNode; nut?: ReactNode };
   onOpenProposalModal: (member: Member, mode?: 'edit' | 'add_child' | 'add_spouse') => void;
   onOpenDirectAdminEdit: (member: Member) => void;
   onTogglePrintVisibility?: (member: Member, visible: boolean) => Promise<void>;
@@ -102,7 +103,7 @@ export function MemberDetailDrawer({
   onClose,
   onNavigateToMember,
   onFocusSubtree,
-  onOpenBranchExplorer,
+  phanThem,
   onOpenProposalModal,
   onOpenDirectAdminEdit,
   onTogglePrintVisibility,
@@ -327,7 +328,7 @@ export function MemberDetailDrawer({
         </div>
 
         <div data-vung="giua" className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
-        <div className="p-5 space-y-5 text-sm">
+        <div className="p-5 space-y-5 text-sm">\n          {phanThem?.(member).giua}
           {memberPendingCount > 0 && (
             <div className="rounded-xl border border-amber-300 bg-amber-50 p-3">
               <div className="flex items-center gap-1.5 font-bold text-amber-900">
@@ -937,18 +938,7 @@ export function MemberDetailDrawer({
             >
               <GitBranch className="w-3.5 h-3.5" /> Xem riêng nhánh
             </button>
-            {onOpenBranchExplorer && (
-              <button
-                type="button"
-                className="px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-300 hover:bg-amber-100 text-sm font-bold flex items-center gap-1 cursor-pointer text-amber-950"
-                onClick={() => {
-                  onClose();
-                  onOpenBranchExplorer(member.id);
-                }}
-              >
-                <GitBranch className="w-3.5 h-3.5" /> Xem gia phả theo nhánh
-              </button>
-            )}
+            {phanThem?.(member).nut}
           </div>
           )}
         </div>
