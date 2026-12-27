@@ -2343,11 +2343,15 @@ export function useGenealogyStore() {
       requestsRef.current = nextReqs;
       // Mục 4: đề xuất mới có thể tạo tranh chấp (2 giá trị khác nhau cùng
       // một ô) — tính lại trạng thái xác nhận của người đó ngay.
-      await reevaluateConfirmation(params.targetId, {
-        changedBy: String(normalizedChanges._changed_by?.new ?? '').trim(),
-        confirmedBy: `Đề xuất sửa của ${params.by.trim()} — ${params.note.trim()}`,
-        requests: nextReqs,
-      });
+      // Đổi thứ tự vợ chỉ thay đổi thu_tu của các hồ sơ vợ; không phải đề xuất
+      // sửa nội dung xác nhận cả họ, nên không chạy bộ đánh giá xác nhận ở đây.
+      if (params.type !== WIFE_ORDER_REQUEST_TYPE) {
+        await reevaluateConfirmation(params.targetId, {
+          changedBy: String(normalizedChanges._changed_by?.new ?? '').trim(),
+          confirmedBy: `Đề xuất sửa của ${params.by.trim()} — ${params.note.trim()}`,
+          requests: nextReqs,
+        });
+      }
 
       showToast('Đã gửi đề xuất vào hàng chờ Admin phê duyệt!', 'success');
       return req;
