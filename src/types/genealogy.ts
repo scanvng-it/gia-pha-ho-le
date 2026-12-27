@@ -84,7 +84,7 @@ export interface Member {
   /** Liên kết Facebook / Messenger; không lưu nội dung tin nhắn. */
   lien_he_facebook?: string;
   /** Mặc định true; false chỉ ẩn khỏi phả đồ và bản in, không xóa hồ sơ/quan hệ. */
-  hien_thi_in: boolean;
+  hien_thi_in?: boolean;
   /** Mục 4: xác nhận cả họ. Khác chua_xac_minh (dấu "?" trên cây/in). */
   xac_nhan: XacNhanStatus;
   /** Admin đã duyệt da_xac_nhan (trống nếu chưa). */
