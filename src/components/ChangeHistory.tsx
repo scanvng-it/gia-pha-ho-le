@@ -18,6 +18,7 @@ import {
   formatChangeValue,
 } from '../utils/changeLog';
 import type { MemberChangesResult } from '../hooks/useGenealogyStore';
+import { decodeWifeOrder, WIFE_ORDER_CHANGE_FIELD, WIFE_ORDER_REQUEST_TYPE } from '../utils/wifeOrder';
 
 export function formatChangeTime(iso: string): string {
   const d = new Date(iso);
@@ -65,6 +66,26 @@ function fieldLabel(field: string): string {
 
 function RequestFieldSummary({ request, members }: { request: PendingRequest; members: Member[] }) {
   const changes = request.changes ?? {};
+  if (request.type === WIFE_ORDER_REQUEST_TYPE) {
+    const husband = members.find((member) => member.id === request.target_id);
+    const names = (side: 'old' | 'new') => decodeWifeOrder(changes[WIFE_ORDER_CHANGE_FIELD]?.[side])
+      .map((id) => members.find((member) => member.id === id)?.ho_ten || 'Người trong gia phả');
+    return (
+      <div className="space-y-1.5 text-stone-700">
+        <p><strong>Đổi thứ tự vợ của:</strong> {husband?.ho_ten || request.target_id}</p>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {(['old', 'new'] as const).map((side) => (
+            <div key={side} className={`rounded-lg border p-2 ${side === 'new' ? 'border-emerald-200 bg-emerald-50' : 'border-stone-200 bg-stone-50'}`}>
+              <strong>{side === 'new' ? 'Thứ tự mới' : 'Thứ tự cũ'}</strong>
+              <ol className="mt-1 list-decimal pl-4">
+                {names(side).map((name, index) => <li key={side + index}>{name}</li>)}
+              </ol>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
   const isAdd = request.type === 'THEM_NGUOI' || changes._action?.new === 'CREATE_MEMBER';
   const role = String(changes.vai_tro?.new ?? '');
   const relationLabel = role === 'vo_dau' ? 'vợ' : 'con';
@@ -537,9 +558,11 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
                     ? 'Thành viên hủy đề xuất'
                     : entry.event === 'reviewed'
                       ? (entry.request.status === 'APPROVED' ? 'Admin duyệt đề xuất' : 'Admin từ chối đề xuất')
+                      : entry.request.type === WIFE_ORDER_REQUEST_TYPE
+                        ? (entry.event === 'submitted' ? 'Đề xuất đổi thứ tự vợ' : entry.request.status === 'APPROVED' ? 'Admin đã duyệt đổi thứ tự vợ' : 'Admin đã từ chối đổi thứ tự vợ')
                       : entry.request.type === 'THEM_NGUOI'
-                      ? (entry.request.changes?.vai_tro?.new === 'vo_dau' ? 'Đề xuất thêm vợ' : 'Đề xuất thêm con')
-                      : 'Đề xuất cập nhật'}
+                        ? (entry.request.changes?.vai_tro?.new === 'vo_dau' ? 'Đề xuất thêm vợ' : 'Đề xuất thêm con')
+                        : 'Đề xuất cập nhật'}
                 </strong>
                 <span className={entry.event === 'cancelled'
                   ? 'rounded bg-stone-200 px-1.5 py-0.5 font-bold text-stone-700'
@@ -559,6 +582,7 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
               {entry.event === 'reviewed' && entry.request.reviewed_by && (
                 <p className="text-stone-600">Người xử lý: <strong>Admin ({entry.request.reviewed_by})</strong></p>
               )}
+              {entry.request.type === WIFE_ORDER_REQUEST_TYPE && <RequestFieldSummary request={entry.request} members={members} />}
               {Object.entries(entry.request.changes || {}).filter(([field]) => !field.startsWith('_')).map(([field, delta]) => (
                 <p key={field} className="break-words text-stone-600"><strong>{fieldLabel(field)}</strong>: {entry.request.type === 'THEM_NGUOI' ? <strong>{String(delta.new ?? '(trống)')}</strong> : <>{String(delta.old ?? '(trống)')} → <strong>{String(delta.new ?? '(trống)')}</strong></>}</p>
               ))}
