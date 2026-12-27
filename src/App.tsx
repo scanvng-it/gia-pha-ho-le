@@ -38,6 +38,8 @@ import {
 import { KinshipModal } from './components/KinshipModal';
 import { LunarCalendarModal } from './components/LunarCalendarModal';
 import { MemberDetailDrawer } from './components/MemberDetailDrawer';
+import { AdminHiddenMembersModal } from './components/AdminHiddenMembersModal';
+import { membersForTree } from './utils/printVisibility';
 import { BranchExplorerModal } from './components/BranchExplorerModal';
 import { ChangeHistoryModal, formatChangeTime } from './components/ChangeHistory';
 // Lệnh 032: giữ bảng "Tiến độ xác nhận" của bản họ Nguyễn Ô Cách (anh Hán chọn giữ).
@@ -133,6 +135,7 @@ export function App() {
   // Modals state
   const [loginModalOpen, setLoginModalOpen] = useState(false);
   const [backupModalOpen, setBackupModalOpen] = useState(false);
+  const [hiddenMembersOpen, setHiddenMembersOpen] = useState(false);
   const [confirmationProgressOpen, setConfirmationProgressOpen] = useState(false);
   const [lunarModalOpen, setLunarModalOpen] = useState(false);
   const [statsModalOpen, setStatsModalOpen] = useState(false);
@@ -200,6 +203,8 @@ export function App() {
     document.addEventListener('mousedown', handleOutside);
     return () => document.removeEventListener('mousedown', handleOutside);
   }, []);
+
+  const visibleTreeMembers = useMemo(() => membersForTree(store.members), [store.members]);
 
   const selectedMember = useMemo(
     () => (selectedMemberId ? store.members.find((m) => m.id === selectedMemberId) ?? null : null),
@@ -497,7 +502,15 @@ export function App() {
             Mật khẩu do trưởng họ giữ. Đăng xuất sẽ khóa lại phả đồ.
           </p>
         </div>
-        <LoginModal
+        {store.role === 'admin' && <AdminHiddenMembersModal
+        open={hiddenMembersOpen}
+        members={store.members}
+        onClose={() => setHiddenMembersOpen(false)}
+        onToggle={async (member, visible) => {
+          await store.adminUpdateMembers([{ ...member, hien_thi_in: visible }], `${visible ? 'Khôi phục hiển thị' : 'Ẩn'} ${member.ho_ten}`, false, { changedBy: store.editorName.trim(), confirmedBy: store.editorName.trim() });
+        }}
+      />}
+      <LoginModal
           open={loginModalOpen}
           currentRole={store.role}
           onLogin={store.loginWithPassword}
@@ -1001,6 +1014,11 @@ export function App() {
                 </span>
               )}
             </button>
+            {store.role === 'admin' && (
+              <button type="button" onClick={() => setHiddenMembersOpen(true)} className="px-3 py-1 rounded-lg bg-amber-300 text-red-950 font-bold text-xs cursor-pointer">
+                Người đang ẩn ({store.members.filter((m) => m.hien_thi_in === false).length})
+              </button>
+            )}
           </div>
         )}
       </header>
@@ -1320,7 +1338,7 @@ export function App() {
       <ErrorBoundary resetKeys={[activeTab]} onReset={() => setActiveTab('ORG_CHART')}>
       {activeTab === 'ORG_CHART' ? (
         <OrgChartCanvas
-          members={store.members}
+          members={visibleTreeMembers}
           dataLoading={store.loading}
           selectedMemberId={selectedMemberId}
           highlightedMemberId={highlightedMemberId}
@@ -1492,6 +1510,9 @@ export function App() {
         onOpenProposalModal={(member, mode = 'edit') =>
           setProposalState({ open: true, member, mode })
         }
+        onTogglePrintVisibility={store.role === 'admin' ? async (member, visible) => {
+          await store.adminUpdateMembers([{ ...member, hien_thi_in: visible }], `${visible ? 'Hiện lại' : 'Ẩn'} ${member.ho_ten}`, false, { changedBy: store.editorName.trim(), confirmedBy: store.editorName.trim() });
+        } : undefined}
         onOpenDirectAdminEdit={(member) =>
           setDirectEditState({ open: true, member, isNew: false })
         }
