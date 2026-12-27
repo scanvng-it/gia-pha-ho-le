@@ -9,6 +9,7 @@ interface Props {
   avatarUrls?: Map<string, string>;
   onClose: () => void;
   onOpenMember: (member: Member) => void;
+  onBackToTree?: (member: Member) => void;
 }
 
 function yearText(member: Member): string {
@@ -93,7 +94,7 @@ function PersonCard({
   );
 }
 
-export function BranchExplorerModal({ members, startId, avatarUrls, onClose, onOpenMember }: Props) {
+export function BranchExplorerModal({ members, startId, avatarUrls, onClose, onOpenMember, onBackToTree }: Props) {
   const [topId, setTopId] = useState(startId);
   const [depth, setDepth] = useState<2 | 3 | 4>(4);
   const [history, setHistory] = useState<string[]>([]);
@@ -217,7 +218,7 @@ export function BranchExplorerModal({ members, startId, avatarUrls, onClose, onO
               </button>
             ))}
           </div>
-          <button type="button" onClick={onClose} aria-label="Về cây gia phả" title="Về cây gia phả" className="shrink-0 rounded-lg bg-red-800 px-2.5 py-2 text-xs font-bold text-white hover:bg-red-900">
+          <button type="button" onClick={() => top && onBackToTree ? onBackToTree(top) : onClose()} aria-label="Về cây gia phả" title="Về cây gia phả" className="shrink-0 rounded-lg bg-red-800 px-2.5 py-2 text-xs font-bold text-white hover:bg-red-900">
             Về cây
           </button>
           <button type="button" onClick={onClose} aria-label="Đóng" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg hover:bg-stone-100">
