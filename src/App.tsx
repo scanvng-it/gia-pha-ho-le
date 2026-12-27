@@ -65,6 +65,7 @@ import { CsvColumnKey, Member, MemberChange } from './types/genealogy';
 import { detectDataWarnings, hasOcrWarningText, rankMemberSearch } from './utils/genealogyRules';
 import { UpdateGuide } from './components/UpdateGuide';
 import { motherConfirmNote } from './utils/motherProposal';
+import { encodeWifeOrder, WIFE_ORDER_CHANGE_FIELD, WIFE_ORDER_REQUEST_TYPE, wivesOfHusband } from './utils/wifeOrder';
 import { daysLeftLabel, upcomingAnniversaries } from './utils/lunar';
 
 export function App() {
@@ -1448,6 +1449,25 @@ export function App() {
           selectedMember ? store.gioSelectedIds.includes(selectedMember.id) : false
         }
         onToggleGioSelected={store.toggleGioSelected}
+        onReorderWife={async (wife, newOrder) => {
+          await store.adminUpdateMembers([{ ...wife, thu_tu: newOrder }], `Sắp xếp thứ tự vợ ${wife.ho_ten} thành vợ thứ ${newOrder}`);
+        }}
+        onProposeWifeOrder={async (husband, orderedWives, byName) => {
+          const current = wivesOfHusband(store.members, husband.id);
+          await store.submitPendingRequest({
+            targetId: husband.id,
+            baseVersion: husband.version || 1,
+            type: WIFE_ORDER_REQUEST_TYPE,
+            note: `Đề xuất thứ tự vợ của ${husband.ho_ten}: ${orderedWives.map((w, i) => `Vợ thứ ${i + 1}: ${w.ho_ten}`).join('; ')}`,
+            by: byName,
+            changes: {
+              [WIFE_ORDER_CHANGE_FIELD]: {
+                old: encodeWifeOrder(current.map((w) => w.id)),
+                new: encodeWifeOrder(orderedWives.map((w) => w.id)),
+              },
+            },
+          });
+        }}
         fetchMemberChanges={store.fetchMemberChanges}
         onRestoreChange={async (member, change: MemberChange) => {
           // Ký ức là bản ghi riêng, khôi phục bằng RPC riêng; không ghi vào members.
