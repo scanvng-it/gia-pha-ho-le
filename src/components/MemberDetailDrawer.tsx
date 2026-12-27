@@ -10,7 +10,7 @@ import { canRemindGio } from '../utils/gioReminder';
 import { confirmationStatusBadgeClass } from './ConfirmationPage';
 import { chiNam, computeEldestSonIds, getFamilyRelations, getPersonSymbols } from '../utils/genealogyRules';
 import { safeFacebookLink } from '../utils/lineage';
-import { moveWifeInOrder } from '../utils/wifeOrder';
+import { decodeWifeOrder, moveWifeInOrder, WIFE_ORDER_CHANGE_FIELD, WIFE_ORDER_REQUEST_TYPE } from '../utils/wifeOrder';
 import { roleColors } from '../utils/roleColors';
 import { SymbolBadges } from './SymbolBadges';
 import { MemberHistorySection } from './ChangeHistory';
@@ -205,6 +205,12 @@ export function MemberDetailDrawer({
     ...memberPendingPhotos.map((item) => String((item as typeof item & { xoa_de_sua_boi?: string }).xoa_de_sua_boi ?? '').trim()),
     ...memberPendingStories.map((proposal) => String((proposal as typeof proposal & { changed_by?: string; editor_name?: string }).changed_by ?? (proposal as typeof proposal & { editor_name?: string }).editor_name ?? '').trim()),
   ].filter(Boolean);
+  const wifeOrderPendingRequests = memberPendingRequests.filter(
+    (request) => request.type === WIFE_ORDER_REQUEST_TYPE,
+  );
+  const wifeOrderNames = (request: PendingRequest, side: 'old' | 'new') =>
+    decodeWifeOrder(request.changes?.[WIFE_ORDER_CHANGE_FIELD]?.[side])
+      .map((id) => allMembers.find((candidate) => candidate.id === id)?.ho_ten || 'Người trong gia phả');
 
   // Ký hiệu gia phả của người này (M / hoa / sao / ?).
   const { eldestSonIds, directGrandsonIds } = computeEldestSonIds(allMembers);
@@ -404,6 +410,23 @@ export function MemberDetailDrawer({
                   memberPendingStories.length ? `${memberPendingStories.length} đề xuất ký ức` : '',
                 ].filter(Boolean).join(' · ')}.
               </p>
+              {wifeOrderPendingRequests.map((request) => (
+                <div key={request.req_id} className="mt-2 rounded-lg border border-amber-200 bg-white p-2.5 text-xs">
+                  <p className="font-bold text-amber-950">Đề xuất đổi thứ tự vợ</p>
+                  <p className="mt-0.5 text-stone-600">Người đề xuất: <strong>{request.by || 'Chưa rõ'}</strong> · {new Date(request.created_at || request.ts).toLocaleString('vi-VN')}</p>
+                  <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                    {(['old', 'new'] as const).map((side) => (
+                      <div key={side} className={`rounded-md border p-2 ${side === 'new' ? 'border-emerald-200 bg-emerald-50' : 'border-stone-200 bg-stone-50'}`}>
+                        <strong>{side === 'new' ? 'Thứ tự đề xuất' : 'Thứ tự hiện tại'}</strong>
+                        <ol className="mt-1 list-decimal pl-4">
+                          {wifeOrderNames(request, side).map((name, index) => <li key={side + index}>{name}</li>)}
+                        </ol>
+                      </div>
+                    ))}
+                  </div>
+                  {request.note?.trim() && <p className="mt-1 text-stone-600">Ghi chú: {request.note}</p>}
+                </div>
+              ))}
             </div>
           )}
 
