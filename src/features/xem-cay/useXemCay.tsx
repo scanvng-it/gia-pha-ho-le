@@ -21,6 +21,8 @@ export interface XemCayDauVao {
   moChiTiet: (memberId: string | null) => void;
   /** Về cây đầy đủ, phóng tới một người (đóng bảng thông tin và hộp xưng hô). */
   veCayTaiNguoi: (memberId: string) => void;
+  /** Đồng bộ cặp người cần tô đường nối trên cây chính. */
+  onRelationshipPath?: (ids: string[] | null) => void;
 }
 
 export interface PhanThemChiTiet {
@@ -117,6 +119,7 @@ export function useXemCay(v: XemCayDauVao) {
     setTheoNhanhId(null);
     ghiHash('');
     setPathPair({ a: aId, b: bId });
+    v.onRelationshipPath?.([aId, bId]);
     v.veCayTaiNguoi(bId);
   };
 
@@ -150,7 +153,7 @@ export function useXemCay(v: XemCayDauVao) {
         <ThanhBaoXemCay
           tenA={pathPair ? ten(pathPair.a) : null}
           tenB={pathPair ? ten(pathPair.b) : null}
-          onTatDuongNoi={() => setPathPair(null)}
+          onTatDuongNoi={() => { setPathPair(null); v.onRelationshipPath?.(null); }}
           hienNhacToiLaAi={!toiLaAiId && !anNhac}
           onAnNhac={anLoiNhac}
         />
