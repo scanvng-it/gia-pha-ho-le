@@ -1,5 +1,5 @@
 import { Member } from '../types/genealogy';
-import { compareSiblings, computeEldestSonIds, getPersonSymbols, isStandaloneDaughterInLaw } from './genealogyRules';
+import { siblingComparator, computeEldestSonIds, getPersonSymbols, isStandaloneDaughterInLaw } from './genealogyRules';
 
 export const CARD_WIDTH = 204;
 // Family card height is computed per card (see familyCardHeight): the header bar,
@@ -313,6 +313,7 @@ export function buildOrgTreeLayout(
   }
 
   const byId = new Map<string, Member>(members.map((m) => [m.id, m]));
+  const compareFamilySiblings = siblingComparator(members);
   const wivesByHusband = new Map<string, Member[]>();
   const childrenByFather = new Map<string, Member[]>();
 
@@ -368,7 +369,7 @@ export function buildOrgTreeLayout(
 
   // Sort children by thu_tu ascending (left -> right: oldest child on left, youngest on right)
   for (const list of childrenByFather.values()) {
-    list.sort(compareSiblings); // con dâu chưa rõ chồng xếp cuối anh chị em
+    list.sort(compareFamilySiblings); // theo mẹ, tuổi và thứ tự ổn định như tác giả
   }
   roots.sort((a, b) => a.thu_tu - b.thu_tu || a.id.localeCompare(b.id));
 
@@ -394,7 +395,7 @@ export function buildOrgTreeLayout(
     pool.sort((a, b) => {
       const oa = treeOrder.get(a.id) ?? Number.MAX_SAFE_INTEGER;
       const ob = treeOrder.get(b.id) ?? Number.MAX_SAFE_INTEGER;
-      return oa - ob || compareSiblings(a, b);
+      return oa - ob || compareFamilySiblings(a, b);
     });
     activeRoots = pool;
   } else
