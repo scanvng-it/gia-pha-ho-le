@@ -66,12 +66,19 @@ export function membersForDisplay(input: Member[]): Member[] {
         next = { ...next, hang_me: mother.thu_tu || 999 };
       }
     }
-    if (m.vai_tro === 'vo_dau' && m.id_chong && !visible.has(m.id_chong)) {
-      const husband = byId.get(m.id_chong);
-      const anchor = husband?.id_bo ? nearestVisibleAncestor(husband.id_bo) : '';
-      next = anchor
-        ? { ...next, id_chong: '', id_bo: anchor }
-        : { ...next, vai_tro: 'con_gai', id_chong: '', id_bo: '', hien_thi_goc: true };
+    if (m.vai_tro === 'vo_dau') {
+      const husband = m.id_chong ? byId.get(m.id_chong) : undefined;
+      const husbandIsVisible = Boolean(husband && visible.has(husband.id));
+      if (!husbandIsVisible) {
+        // Vợ vẫn phải có ô riêng khi chồng bị ẩn, hoặc hồ sơ cũ chưa có
+        // id_chong. Ưu tiên nối vào nhánh cha của chồng; nếu không có thì
+        // giữ người vợ làm gốc hiển thị tạm thời. Không đổi dữ liệu gốc.
+        const parentId = husband?.id_bo || m.id_bo;
+        const anchor = parentId ? nearestVisibleAncestor(parentId) : '';
+        next = anchor
+          ? { ...next, id_chong: '', id_bo: anchor }
+          : { ...next, vai_tro: 'con_gai', id_chong: '', id_bo: '', hien_thi_goc: true };
+      }
     }
     return next;
   });
