@@ -87,6 +87,8 @@ export interface Member {
   lien_he_facebook?: string;
   /** Mặc định true; false chỉ ẩn khỏi phả đồ và bản in, không xóa hồ sơ/quan hệ. */
   hien_thi_in?: boolean;
+  /** Cờ tạm trên bản sao hiển thị: cho phép nhánh còn lại làm gốc khi tổ tiên bị ẩn. Không lưu DB. */
+  hien_thi_goc?: boolean;
   /** Mục 4: xác nhận cả họ. Khác chua_xac_minh (dấu "?" trên cây/in). */
   xac_nhan: XacNhanStatus;
   /** Admin đã duyệt da_xac_nhan (trống nếu chưa). */
