@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ArrowLeftRight, Users, X } from 'lucide-react';
 import { Member } from '../types/genealogy';
 import { calculateVietnameseKinship } from '../utils/genealogyRules';
-import { docToiLaAi, luuToiLaAi } from '../features/xem-cay/xemCay';
+import { docToiLaAi } from '../features/xem-cay/xemCay';
 
 interface KinshipModalProps {
   open: boolean;
@@ -118,7 +118,7 @@ export const KinshipModal: React.FC<KinshipModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {/* Person A */}
             <div className="bg-white p-3 rounded-xl border border-stone-200 space-y-2">
-              <div className="flex items-center justify-between gap-2"><div className="text-xs font-bold text-red-900">Thành viên thứ nhất (A) · Tôi</div><button type="button" onClick={() => { if (memberA) luuToiLaAi(memberA.id); }} className="text-[11px] px-2 py-1 rounded-lg bg-amber-100 text-amber-900 border border-amber-300 font-semibold">Đây là tôi</button></div>
+              <div className="text-xs font-bold text-red-900">Thành viên thứ nhất (A)</div>
               <input
                 type="text"
                 value={filterA}
