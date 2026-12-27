@@ -628,7 +628,6 @@ export function PrintModal({ open, onClose, members, settings, avatarUrls, isAdm
               <BanInVr6 members={printableMembers} settings={settings} scope={scope} calligraphyLeft={calligraphyLeft} calligraphyRight={calligraphyRight} />
             </div>
           </section>
-          </section>
         </div>
       </div>
     </div>
