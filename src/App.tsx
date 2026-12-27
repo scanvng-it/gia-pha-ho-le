@@ -502,14 +502,6 @@ export function App() {
             Mật khẩu do trưởng họ giữ. Đăng xuất sẽ khóa lại phả đồ.
           </p>
         </div>
-        {store.role === 'admin' && <AdminHiddenMembersModal
-        open={hiddenMembersOpen}
-        members={store.members}
-        onClose={() => setHiddenMembersOpen(false)}
-        onToggle={async (member, visible) => {
-          await store.adminUpdateMembers([{ ...member, hien_thi_in: visible }], `${visible ? 'Khôi phục hiển thị' : 'Ẩn'} ${member.ho_ten}`, false, { changedBy: store.editorName.trim(), confirmedBy: store.editorName.trim() });
-        }}
-      />}
       <LoginModal
           open={loginModalOpen}
           currentRole={store.role}
@@ -1728,6 +1720,14 @@ export function App() {
           />
         </>
       )}
+        {store.role === 'admin' && <AdminHiddenMembersModal
+        open={hiddenMembersOpen}
+        members={store.members}
+        onClose={() => setHiddenMembersOpen(false)}
+        onToggle={async (member, visible) => {
+          await store.adminUpdateMembers([{ ...member, hien_thi_in: visible }], `${visible ? 'Khôi phục hiển thị' : 'Ẩn'} ${member.ho_ten}`, false, { changedBy: store.editorName.trim(), confirmedBy: store.editorName.trim() });
+        }}
+      />}
       <LoginModal
         open={loginModalOpen}
         currentRole={store.role}
