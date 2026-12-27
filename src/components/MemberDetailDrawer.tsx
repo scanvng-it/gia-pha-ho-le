@@ -58,6 +58,7 @@ interface Props {
   onOpenBranchExplorer?: (id: string) => void;
   onOpenProposalModal: (member: Member, mode?: 'edit' | 'add_child' | 'add_spouse') => void;
   onOpenDirectAdminEdit: (member: Member) => void;
+  onTogglePrintVisibility?: (member: Member, visible: boolean) => Promise<void>;
   onOpenKinshipFromMember: (member: Member) => void;
   /** Nhật ký sửa: đọc lịch sử của người này + Admin khôi phục giá trị cũ. */
   fetchMemberChanges?: (memberId: string) => Promise<MemberChangesResult>;
@@ -104,6 +105,7 @@ export function MemberDetailDrawer({
   onOpenBranchExplorer,
   onOpenProposalModal,
   onOpenDirectAdminEdit,
+  onTogglePrintVisibility,
   onOpenKinshipFromMember,
   fetchMemberChanges,
   onRestoreChange,
@@ -768,6 +770,17 @@ export function MemberDetailDrawer({
           data-vung="chan"
           className="shrink-0 border-t border-stone-200 bg-white px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] space-y-2 max-h-[45dvh] overflow-y-auto overscroll-contain shadow-[0_-4px_10px_rgba(0,0,0,0.06)]"
         >
+          {role === 'admin' && onTogglePrintVisibility && (
+            <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="font-bold text-amber-950">Hiển thị trên phả đồ và bản in</div>
+                <p className="text-xs text-stone-600">Ẩn chỉ giấu khỏi sơ đồ và bản in; hồ sơ, ảnh, ký ức và quan hệ vẫn được giữ.</p>
+              </div>
+              <button type="button" onClick={() => void onTogglePrintVisibility(member, member.hien_thi_in === false)} className="shrink-0 px-3 py-2 rounded-lg bg-red-800 text-white text-xs font-bold">
+                {member.hien_thi_in === false ? 'Hiện lại' : 'Ẩn thành viên'}
+              </button>
+            </div>
+          )}
           {role === 'admin' && (
             <div className="flex justify-end">
               <button
