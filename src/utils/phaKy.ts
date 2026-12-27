@@ -9,7 +9,8 @@
 // File này chỉ tính toán (không React), test chạy thẳng bằng Node.
 
 import type { Member } from '../types/genealogy';
-import { chiNam, compareSiblings } from '../utils/genealogyRules';
+import { chiNam, siblingComparator } from '../utils/genealogyRules';
+import { membersForPrint } from './printVisibility';
 
 export interface PhaKyNguoi {
   id: string;
@@ -128,9 +129,9 @@ export function tenHoPhaKy(members: Member[], tenHoCaiDat?: string): string {
  * để con cùng một nhà đứng liền nhau; người chưa nối bố xếp cuối đời.
  */
 export function buildPhaKy(allMembers: Member[], opts?: { tenHo?: string }): PhaKy {
-  const members = allMembers;
+  const members = membersForPrint(allMembers);
   const byId = new Map(members.map((m) => [m.id, m]));
-  const bySibling = compareSiblings;
+  const bySibling = siblingComparator(members);
 
   const conCua = new Map<string, Member[]>();
   const voCua = new Map<string, Member[]>();
