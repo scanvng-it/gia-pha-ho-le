@@ -72,12 +72,12 @@ export function XemTheoNguoi({
   const vuotRef = useRef<number | null>(null);
 
   const top = useMemo(() => members.find((m) => m.id === topId) ?? null, [members, topId]);
-  const dong = useMemo(() => (top ? dongTrucHe(members, top.id) : []), [members, top]);
+  const dong = useMemo(() => (top ? dongTrucHe(members, top.id) : []), [members, top, allMembers]);
   const bo = dong.length > 1 ? dong[dong.length - 2] : null;
   const con = useMemo(() => (top ? conCua(members, top.id, allMembers) : []), [members, top]);
   const vo = useMemo(() => (top && top.gioi_tinh !== 'Nu' ? voCua(members, top.id) : []), [members, top]);
   const coCon = (id: string) => conCua(members, id, allMembers).length > 0;
-  const nhomCon = useMemo(() => groupChildrenForMerge(con, coCon, CON_GAI_MOT_O_ONLINE), [con, members]); // eslint-disable-line react-hooks/exhaustive-deps
+  const nhomCon = useMemo(() => groupChildrenForMerge(con, coCon, CON_GAI_MOT_O_ONLINE), [con, members, allMembers]); // eslint-disable-line react-hooks/exhaustive-deps
   const nhomHien = hienHet ? nhomCon : nhomCon.slice(0, SO_CON_HIEN);
   const toi = toiLaAiId ? allMembers.find((m) => m.id === toiLaAiId) ?? null : null;
   const xungHo = toi && top && toi.id !== top.id ? calculateVietnameseKinship(toi, top, allMembers) : null;
@@ -359,7 +359,7 @@ export function XemTheoNguoi({
                               </div>
                             ) : nhomG.map((g) => {
                               const chat = doSau >= 4 ? conCua(members, g.id, allMembers) : [];
-                              const soChat = conCua(members, g.id).length;
+                              const soChat = conCua(members, g.id, allMembers).length;
                               return (
                                 <div key={g.id} className="w-[4.5rem] flex flex-col items-center">
                                   <button type="button" onClick={() => chon(g.id)} className="flex flex-col items-center cursor-pointer" title="Đưa lên trên cùng">
