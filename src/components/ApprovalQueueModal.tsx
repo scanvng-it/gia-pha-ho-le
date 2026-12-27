@@ -346,7 +346,7 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
                     entries.some(([field]) => /(^|_)(avatar|anh_dai_dien)(_|$)/i.test(field)) ||
                     /avatar|ảnh đại diện|anh dai dien/i.test(`${req.type ?? ''} ${req.note ?? ''}`);
                   const reqResolutions = resolutions[req.req_id] ?? {};
-                  const disputeCells = disputesForMember(pendingList, req.target_id);
+                  const disputeCells = isWifeOrderRequest ? [] : disputesForMember(pendingList, req.target_id);
                   const isDisputed = disputeCells.length > 0;
                   const disputeReason = disputeReasons[req.target_id] ?? '';
                   // Giá trị thắng Admin đã chọn cho từng ô tranh chấp; duyệt
