@@ -126,6 +126,19 @@ export function App() {
   // Selected / Focused states on Org Chart
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
   const [branchExplorerId, setBranchExplorerId] = useState<string | null>(null);
+
+  // Deep link to a person/branch: /#nguoi=<member-id>, compatible with author v1.5.1.
+  useEffect(() => {
+    const openLinkedMember = () => {
+      const raw = new URLSearchParams(window.location.hash.replace(/^#/, '')).get('nguoi');
+      if (!raw || store.members.length === 0) return;
+      const id = raw.trim();
+      if (store.members.some((member) => member.id === id)) setBranchExplorerId(id);
+    };
+    openLinkedMember();
+    window.addEventListener('hashchange', openLinkedMember);
+    return () => window.removeEventListener('hashchange', openLinkedMember);
+  }, [store.members]);
   const [highlightedMemberId, setHighlightedMemberId] = useState<string | null>(null);
   const [focusedRootId, setFocusedRootId] = useState<string | null>(null);
   const [focusRequest, setFocusRequest] = useState<{ memberId: string; nonce: number } | null>(
