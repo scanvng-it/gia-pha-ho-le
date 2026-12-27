@@ -40,7 +40,6 @@ import { LunarCalendarModal } from './components/LunarCalendarModal';
 import { MemberDetailDrawer } from './components/MemberDetailDrawer';
 import { AdminHiddenMembersModal } from './components/AdminHiddenMembersModal';
 import { membersForTree } from './utils/printVisibility';
-import { BranchExplorerModal } from './components/BranchExplorerModal';
 import { ChangeHistoryModal, formatChangeTime } from './components/ChangeHistory';
 // Lệnh 032: giữ bảng "Tiến độ xác nhận" của bản họ Nguyễn Ô Cách (anh Hán chọn giữ).
 import { ConfirmationProgressModal } from './components/ConfirmationProgressModal';
@@ -61,6 +60,7 @@ import type { FinalExportReason } from './components/FinalExportSection';
 import { SymbolLegend } from './components/SymbolBadges';
 import { TreeControlActions, TreeDisplayControls } from './components/TreeDisplayControls';
 import { useGenealogyStore } from './hooks/useGenealogyStore';
+import { useXemCay } from './features/xem-cay/useXemCay';
 import { CsvColumnKey, Member, MemberChange } from './types/genealogy';
 import { detectDataWarnings, hasOcrWarningText, rankMemberSearch } from './utils/genealogyRules';
 import { UpdateGuide } from './components/UpdateGuide';
@@ -125,20 +125,7 @@ export function App() {
 
   // Selected / Focused states on Org Chart
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
-  const [branchExplorerId, setBranchExplorerId] = useState<string | null>(null);
 
-  // Deep link to a person/branch: /#nguoi=<member-id>, compatible with author v1.5.1.
-  useEffect(() => {
-    const openLinkedMember = () => {
-      const raw = new URLSearchParams(window.location.hash.replace(/^#/, '')).get('nguoi');
-      if (!raw || store.members.length === 0) return;
-      const id = raw.trim();
-      if (store.members.some((member) => member.id === id)) setBranchExplorerId(id);
-    };
-    openLinkedMember();
-    window.addEventListener('hashchange', openLinkedMember);
-    return () => window.removeEventListener('hashchange', openLinkedMember);
-  }, [store.members]);
   const [highlightedMemberId, setHighlightedMemberId] = useState<string | null>(null);
   const [focusedRootId, setFocusedRootId] = useState<string | null>(null);
   const [focusRequest, setFocusRequest] = useState<{ memberId: string; nonce: number } | null>(
@@ -219,6 +206,25 @@ export function App() {
   }, []);
 
   const visibleTreeMembers = useMemo(() => membersForTree(store.members), [store.members]);
+
+  // Lệnh 047: dùng nguyên luồng Xem cây của tác giả v1.5.1; chỉ nối callback
+  // về trạng thái cây/Hồ sơ hiện có của Họ Lê, không ghi dữ liệu lên Supabase.
+  const xemCay = useXemCay({
+    members: store.members,
+    treeMembers: visibleTreeMembers,
+    avatarUrls: store.avatarUrls,
+    dangOCay: activeTab === 'ORG_CHART',
+    showToast: store.showToast,
+    moChiTiet: setSelectedMemberId,
+    onRelationshipPath: setRelationshipPathIds,
+    veCayTaiNguoi: (id) => {
+      setKinshipModalOpen(false);
+      setFocusedRootId(null);
+      setSelectedMemberId(null);
+      setActiveTab('ORG_CHART');
+      setFocusRequest({ memberId: id, nonce: Date.now() });
+    },
+  });
 
   const selectedMember = useMemo(
     () => (selectedMemberId ? store.members.find((m) => m.id === selectedMemberId) ?? null : null),
@@ -1513,7 +1519,6 @@ export function App() {
         onClose={() => setSelectedMemberId(null)}
         onNavigateToMember={(m) => jumpAndFocusMember(m, true)}
         onFocusSubtree={(id) => setFocusedRootId(id)}
-        onOpenBranchExplorer={(id) => setBranchExplorerId(id)}
         onOpenProposalModal={(member, mode = 'edit') =>
           setProposalState({ open: true, member, mode })
         }
@@ -1527,30 +1532,9 @@ export function App() {
           setKinshipInitialMember(member);
           setKinshipModalOpen(true);
         }}
+        phanThem={xemCay.phanThemChiTiet}
       />
-
-      {branchExplorerId && (
-        <BranchExplorerModal
-          key={branchExplorerId}
-          members={store.members}
-          startId={branchExplorerId}
-          avatarUrls={store.avatarUrls}
-          onClose={() => {
-            setBranchExplorerId(null);
-            window.history.replaceState(null, '', window.location.pathname + window.location.search);
-          }}
-          onBackToTree={(member) => {
-            setBranchExplorerId(null);
-            window.history.replaceState(null, '', window.location.pathname + window.location.search);
-            setFocusedRootId(member.id);
-          }}
-          onOpenMember={(member) => {
-            setBranchExplorerId(null);
-            window.history.replaceState(null, '', window.location.pathname + window.location.search);
-            jumpAndFocusMember(member, true);
-          }}
-        />
-      )}
+      {xemCay.hienThiThem}
 
       {/* Modals */}
       <LunarCalendarModal
@@ -1632,14 +1616,7 @@ export function App() {
         open={kinshipModalOpen}
         members={store.members}
         initialMemberA={kinshipInitialMember}
-        onShowPath={(memberA, memberB) => {
-          setRelationshipPathIds([memberA.id, memberB.id]);
-          setFocusedRootId(null);
-          setActiveTab('ORG_CHART');
-          setKinshipModalOpen(false);
-          setHighlightedMemberId(memberB.id);
-          setFocusRequest({ memberId: memberB.id, nonce: Date.now() });
-        }}
+        phanThem={xemCay.phanThemXungHo}
         onClose={() => setKinshipModalOpen(false)}
       />
 
