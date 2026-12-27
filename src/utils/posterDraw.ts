@@ -58,9 +58,11 @@ export function drawPosterTitle(ctx: Ctx, members: Member[], text?: PosterTextSe
       ctx.font = '700 25px "Barlow Semi Condensed", "Be Vietnam Pro", serif';
       ctx.shadowColor = 'rgba(255, 239, 190, 0.85)';
       ctx.shadowBlur = 2;
-      // Khổ 2400×1200mm, tâm cuộn thư ở x=1200mm.
-      // Dòng họ nằm thấp hơn tiêu đề in sẵn, vẫn trong lòng cuộn thư.
-      ctx.fillText(`HỌ ${surname}`, 1200 * 4, 188 * 4, 300 * 4);
+      // drawPoster chạy trong hệ tọa độ mm (ctx đã scale 4px/mm ở printExport).
+      // Dùng đúng vùng tiêu đề đã đo trên ảnh nền: tâm ngang 1210mm,
+      // dòng họ ở y=180mm, giới hạn rộng 190mm để nằm gọn trong cuộn thư.
+      const titleCx = (POSTER_TITLE_ZONE.x0 + POSTER_TITLE_ZONE.x1) / 2;
+      ctx.fillText(`HỌ ${surname}`, titleCx, POSTER_TITLE_ZONE.line2Y, POSTER_TITLE_ZONE.maxTextW);
       ctx.restore();
     }
     return;
