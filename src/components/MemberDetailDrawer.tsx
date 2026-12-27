@@ -851,6 +851,7 @@ export function MemberDetailDrawer({
           {fetchMemberChanges && (
             <MemberHistorySection
               member={member}
+              members={allMembers}
               role={role}
               fetchMemberChanges={fetchMemberChanges}
               pendingRequests={pendingRequests}
