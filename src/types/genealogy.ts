@@ -27,10 +27,11 @@ export const CSV_COLUMNS = [
   'noi_an_tang',
   'link_ban_do',
   'lien_he_facebook',
+  'hien_thi_in',
 ] as const;
 
 /** Lệnh 013: các cột mới, file cũ thiếu vẫn nhập được (để trống). */
-export const OPTIONAL_CSV_COLUMNS = ['id_me', 'biet_danh', 'noi_an_tang', 'link_ban_do', 'lien_he_facebook'] as const;
+export const OPTIONAL_CSV_COLUMNS = ['id_me', 'biet_danh', 'noi_an_tang', 'link_ban_do', 'lien_he_facebook', 'hien_thi_in'] as const;
 
 export type CsvColumnKey = (typeof CSV_COLUMNS)[number];
 
@@ -82,6 +83,8 @@ export interface Member {
   link_ban_do: string;
   /** Liên kết Facebook / Messenger; không lưu nội dung tin nhắn. */
   lien_he_facebook?: string;
+  /** Mặc định true; false chỉ ẩn khỏi phả đồ và bản in, không xóa hồ sơ/quan hệ. */
+  hien_thi_in: boolean;
   /** Mục 4: xác nhận cả họ. Khác chua_xac_minh (dấu "?" trên cây/in). */
   xac_nhan: XacNhanStatus;
   /** Admin đã duyệt da_xac_nhan (trống nếu chưa). */
@@ -119,6 +122,7 @@ export interface NewMemberInput {
   noi_an_tang?: string;
   link_ban_do?: string;
   lien_he_facebook?: string;
+  hien_thi_in?: boolean;
 }
 
 export interface ImportResult {
