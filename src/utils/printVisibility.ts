@@ -32,7 +32,31 @@ export function membersForDisplay(input: Member[]): Member[] {
   return members.filter(isPrintVisible).map((m) => {
     let next = m;
     if (m.id_bo && !visible.has(m.id_bo)) {
-      next = { ...next, id_bo: nearestVisibleAncestor(m.id_bo) };
+      const anchor = nearestVisibleAncestor(m.id_bo);
+      if (anchor) {
+        next = { ...next, id_bo: anchor };
+      } else {
+        // Không còn tổ tiên hiển thị: nếu đã biết mẹ và mẹ là vợ của bố,
+        // nối theo mẹ trên bản sao hiển thị; nếu chưa rõ mẹ thì đánh dấu
+        // chính người con làm gốc hiển thị để nhánh của họ không biến mất.
+        const mother = m.id_me ? byId.get(m.id_me) : undefined;
+        const visibleWives = members.filter((w) =>
+          w.vai_tro === 'vo_dau' &&
+          w.id_chong === m.id_bo &&
+          visible.has(w.id) &&
+          w.id_chong !== ''
+        );
+        const motherIsWife =
+          mother?.vai_tro === 'vo_dau' &&
+          String(mother.id_chong || '').trim() === String(m.id_bo || '').trim();
+        const onlyVisibleWife = visibleWives.length === 1 ? visibleWives[0] : undefined;
+        const parentWoman = motherIsWife && mother && visible.has(mother.id)
+          ? mother
+          : !m.id_me ? onlyVisibleWife : undefined;
+        next = parentWoman
+          ? { ...next, id_bo: parentWoman.id }
+          : { ...next, id_bo: '', hien_thi_goc: true };
+      }
     }
     if (m.id_me && !visible.has(m.id_me)) {
       // Mẹ ẩn: giữ quan hệ id_me; nếu mẹ là vợ của bố thì giữ luôn hạng
