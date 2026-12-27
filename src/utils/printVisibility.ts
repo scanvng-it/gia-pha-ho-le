@@ -71,7 +71,7 @@ export function membersForDisplay(input: Member[]): Member[] {
       const anchor = husband?.id_bo ? nearestVisibleAncestor(husband.id_bo) : '';
       next = anchor
         ? { ...next, id_chong: '', id_bo: anchor }
-        : { ...next, vai_tro: 'con_gai', id_chong: '', id_bo: '' };
+        : { ...next, vai_tro: 'con_gai', id_chong: '', id_bo: '', hien_thi_goc: true };
     }
     return next;
   });
