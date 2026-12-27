@@ -55,14 +55,21 @@ export function drawPosterTitle(ctx: Ctx, members: Member[], text?: PosterTextSe
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = '#6f1717';
-      ctx.font = '700 25px "Barlow Semi Condensed", "Be Vietnam Pro", serif';
+      // Chữ HỌ ... lấy trực tiếp từ cài đặt "Tên họ" (ví dụ LÊ).
+      // Cuộn thư đã có sẵn dòng GIA PHẢ DÒNG TỘC; dòng họ được đặt lớn
+      // ở phần lòng trống phía dưới, tự co nếu họ dài để không tràn mép.
+      const titleCx = (POSTER_TITLE_ZONE.x0 + POSTER_TITLE_ZONE.x1) / 2;
+      let titleSize = 44;
+      const titleText = `HỌ ${surname}`;
+      const maxTitleWidth = POSTER_TITLE_ZONE.maxTextW;
+      do {
+        ctx.font = `700 ${titleSize}px "Barlow Semi Condensed", "Be Vietnam Pro", serif`;
+        if (ctx.measureText(titleText).width <= maxTitleWidth || titleSize <= 28) break;
+        titleSize -= 2;
+      } while (titleSize > 28);
       ctx.shadowColor = 'rgba(255, 239, 190, 0.85)';
       ctx.shadowBlur = 2;
-      // drawPoster chạy trong hệ tọa độ mm (ctx đã scale 4px/mm ở printExport).
-      // Dùng đúng vùng tiêu đề đã đo trên ảnh nền: tâm ngang 1210mm,
-      // dòng họ ở y=180mm, giới hạn rộng 190mm để nằm gọn trong cuộn thư.
-      const titleCx = (POSTER_TITLE_ZONE.x0 + POSTER_TITLE_ZONE.x1) / 2;
-      ctx.fillText(`HỌ ${surname}`, titleCx, POSTER_TITLE_ZONE.line2Y, POSTER_TITLE_ZONE.maxTextW);
+      ctx.fillText(titleText, titleCx, POSTER_TITLE_ZONE.line2Y, maxTitleWidth);
       ctx.restore();
     }
     return;
