@@ -141,6 +141,8 @@ export function parseCSVToMembers(content: string): {
       noi_an_tang: colIdx.noi_an_tang >= 0 ? get('noi_an_tang') : '',
       link_ban_do: colIdx.link_ban_do >= 0 ? safeLink(get('link_ban_do')) : '',
       lien_he_facebook: colIdx.lien_he_facebook >= 0 ? get('lien_he_facebook') : '',
+      // File cũ không có cột này: mặc định hiện để không làm mất người.
+      hien_thi_in: colIdx.hien_thi_in >= 0 ? !['0', 'false', 'no'].includes(get('hien_thi_in').toLowerCase()) : true,
       // CSV 23 cột không mang trạng thái xác nhận cả họ (mục 4) — mặc định
       // 'chua'; khi nhập file, app giữ nguyên trạng thái hiện tại theo ID.
       xac_nhan: 'chua',
