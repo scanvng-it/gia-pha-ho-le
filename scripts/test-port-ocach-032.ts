@@ -40,6 +40,10 @@ drawPosterTitle(a2.ctx, members);
 check('để trống tên họ thì lấy họ từ Cụ Tổ', a2.texts.includes('HỌ NGUYỄN'));
 check('mặc định vẫn vẽ câu đối', a.texts.length > 10, `số chữ ${a.texts.length}`);
 
+const le = fakeCtx();
+drawPosterTitle(le.ctx, members, { ten_ho: 'Họ Lê', khungCoSanChu: true });
+check('tên họ đã có tiền tố Họ không bị lặp chữ', le.texts.length === 1 && le.texts[0] === 'HỌ LÊ', `nội dung ${le.texts.join('|')}`);
+
 const b = fakeCtx();
 drawPosterTitle(b.ctx, members, { ten_ho: 'Nguyễn', khungCoSanChu: true });
 check('khung có sẵn chữ: chỉ bổ sung tên họ, không vẽ lại tiêu đề/câu đối', b.texts.length === 1 && b.texts[0] === 'HỌ NGUYỄN', `nội dung ${b.texts.join('|')}`);
