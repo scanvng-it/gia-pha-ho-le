@@ -58,11 +58,13 @@ export function useXemCay(v: XemCayDauVao) {
 
   const moTheoNhanh = (id: string) => {
     setPathPair(null);
+    v.onRelationshipPath?.(null);
     setTheoNhanhId(id);
     setLanMo((n) => n + 1);
   };
   const dongTheoNhanh = () => {
     setTheoNhanhId(null);
+    v.onRelationshipPath?.(null);
     ghiHash('');
   };
 
