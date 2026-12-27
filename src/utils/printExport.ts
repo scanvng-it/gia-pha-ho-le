@@ -118,6 +118,7 @@ export function getScopeLabel(scope: PrintScope, members: Member[]): string {
 }
 
 export function filterMembersForScope(members: Member[], scope: PrintScope): Member[] {
+  members = membersForPrint(members);
   if (scope.kind === 'all' || scope.kind === 'poster') return members;
   const maxDoi = Math.max(...members.map((m) => m.doi));
   if (scope.kind === 'recent3') return members.filter((m) => m.doi >= maxDoi - 2);
