@@ -21,6 +21,7 @@ import {
   REQUEST_TYPE_LABELS,
 } from '../types/genealogy';
 import { disputesForMember } from '../utils/confirmation';
+import { decodeWifeOrder, WIFE_ORDER_CHANGE_FIELD, WIFE_ORDER_REQUEST_TYPE } from '../utils/wifeOrder';
 import type { DoiMatKhauTarget } from '../utils/matKhau';
 import { DoiMatKhauForm } from './DoiMatKhauForm';
 import { AdminEditorIdentityRequests } from './AdminEditorIdentityRequests';
@@ -338,6 +339,7 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
                     firstReqIdForTarget !== undefined && firstReqIdForTarget !== req.req_id;
 
                   const entries = Object.entries(req.changes).filter(([k]) => !k.startsWith('_'));
+                  const isWifeOrderRequest = req.type === WIFE_ORDER_REQUEST_TYPE;
                   // Nhận diện ảnh đại diện theo các tên trường có thể gặp trong đề xuất,
                   // đồng thời theo loại/ghi chú nếu nguồn đề xuất không gửi delta avatar_url.
                   const isAvatarChange =
@@ -553,6 +555,22 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
                               duyệt đề xuất kia.
                             </p>
                           )}
+                        </div>
+                      )}
+
+                      {isWifeOrderRequest && (
+                        <div className="p-4 space-y-2">
+                          <div className="text-[11px] font-bold uppercase tracking-wider text-stone-500">Thứ tự vợ đề xuất</div>
+                          {(['old', 'new'] as const).map((side) => (
+                            <div key={side} className={`p-2.5 rounded-lg border text-xs ${side === 'new' ? 'bg-emerald-50/70 border-emerald-200' : 'bg-stone-50 border-stone-200'}`}>
+                              <div className="font-bold text-stone-900">{side === 'new' ? 'Thứ tự mới' : 'Thứ tự lúc gửi'}</div>
+                              <ol className="mt-1 space-y-0.5 text-stone-800">
+                                {decodeWifeOrder(req.changes[WIFE_ORDER_CHANGE_FIELD]?.[side]).map((id, i) => (
+                                  <li key={id}>Vợ thứ {i + 1}: <strong>{byId.get(id)?.ho_ten ?? 'Người trong gia phả'}</strong></li>
+                                ))}
+                              </ol>
+                            </div>
+                          ))}
                         </div>
                       )}
 
