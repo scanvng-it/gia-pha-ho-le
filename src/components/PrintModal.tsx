@@ -385,11 +385,6 @@ export function PrintModal({ open, onClose, members, settings, avatarUrls, isAdm
         </div>
 
         <div className="p-5 space-y-6">
-          <section className="rounded-xl border border-red-200 bg-red-50/60 p-4">
-            <h3 className="font-bold text-stone-800 mb-1">Sách Gia phả khổ A4</h3>
-            <p className="text-sm text-stone-600 mb-3">Phả ký theo từng đời, có bìa, mục lục và quan hệ bố mẹ, vợ chồng, con cái. Có thể in giấy hoặc lưu thành PDF; không thay đổi dữ liệu.</p>
-            <button type="button" onClick={() => setPhaKyOpen(true)} className="px-4 py-2 rounded-xl bg-red-800 hover:bg-red-900 text-white text-sm font-bold cursor-pointer">Mở sách Gia phả A4</button>
-          </section>
           {/* B1 — Chọn phạm vi + xem trước + tải ảnh */}
           <section>
             <h3 className="font-bold text-stone-800 mb-2 flex items-center gap-2">
@@ -471,29 +466,9 @@ export function PrintModal({ open, onClose, members, settings, avatarUrls, isAdm
 
 
 
-          <BanInVr6 members={printableMembers} settings={settings} scope={scope} calligraphyLeft={calligraphyLeft} calligraphyRight={calligraphyRight} />
 
-          <section className="rounded-xl border border-stone-200 bg-white p-4">
-            <h3 className="font-bold text-stone-800 mb-1">PDF in thử tại nhà (A4/A3)</h3>
-            <p className="text-sm text-stone-600 mb-3">Chia kiểu sơ đồ đang chọn thành nhiều tờ để in thử và ghép lại. Có lề máy in, đường dán chồng 10mm và nhãn hàng/cột. Chỉ tải PDF, không sửa dữ liệu.</p>
-            <div className="flex flex-wrap items-center gap-3 text-sm">
-              <label className="flex items-center gap-2">Giấy
-                <select value={pdfPaper} onChange={(e) => setPdfPaper(e.target.value as KhoGiay)} className="rounded-lg border border-stone-300 px-2 py-1">
-                  {(Object.keys(KHO_GIAY_MM) as KhoGiay[]).map((paper) => <option key={paper} value={paper}>{paper}</option>)}
-                </select>
-              </label>
-              <label className="flex items-center gap-2">Tỉ lệ
-                <select value={pdfScale} onChange={(e) => setPdfScale(Number(e.target.value) as TiLeIn)} className="rounded-lg border border-stone-300 px-2 py-1">
-                  {TI_LE_IN.map((scale) => <option key={scale} value={scale}>{Math.round(scale * 100)}%</option>)}
-                </select>
-              </label>
-            </div>
-            <p className="text-sm text-stone-700 mt-2">Dự kiến: <b>{pdfPlan.to.length} tờ</b> ({pdfPlan.soHang} hàng × {pdfPlan.soCot} cột, giấy {pdfPlan.huong}). Sơ đồ: {choiceInfo.title}.</p>
-            <button type="button" onClick={handleTestPdf} disabled={pdfBusy} className="mt-3 px-4 py-2 rounded-xl border-2 border-red-800 text-red-800 hover:bg-red-50 disabled:opacity-50 text-sm font-bold cursor-pointer">
-              {pdfBusy ? 'Đang tạo PDF…' : `Tải PDF in thử — ${pdfPaper} (${pdfPlan.to.length} tờ)`}
-            </button>
-            {pdfMessage && <p className="text-sm text-stone-700 mt-2">{pdfMessage}</p>}
-          </section>
+
+
 
           {isAdmin && onEditorNameChange && (
             <FinalExportSection
@@ -596,6 +571,38 @@ export function PrintModal({ open, onClose, members, settings, avatarUrls, isAdm
                 )}
               </div>
             )}
+          </section>
+
+
+          {/* Các lựa chọn bổ sung của riêng Họ Lê; giữ sau các mục theo bố cục tác giả. */}
+          <BanInVr6 members={printableMembers} settings={settings} scope={scope} calligraphyLeft={calligraphyLeft} calligraphyRight={calligraphyRight} />
+
+          <section className="rounded-xl border border-stone-200 bg-white p-4">
+            <h3 className="font-bold text-stone-800 mb-1">PDF in thử tại nhà (A4/A3)</h3>
+            <p className="text-sm text-stone-600 mb-3">Chia kiểu sơ đồ đang chọn thành nhiều tờ để in thử và ghép lại. Có lề máy in, đường dán chồng 10mm và nhãn hàng/cột. Chỉ tải PDF, không sửa dữ liệu.</p>
+            <div className="flex flex-wrap items-center gap-3 text-sm">
+              <label className="flex items-center gap-2">Giấy
+                <select value={pdfPaper} onChange={(e) => setPdfPaper(e.target.value as KhoGiay)} className="rounded-lg border border-stone-300 px-2 py-1">
+                  {(Object.keys(KHO_GIAY_MM) as KhoGiay[]).map((paper) => <option key={paper} value={paper}>{paper}</option>)}
+                </select>
+              </label>
+              <label className="flex items-center gap-2">Tỉ lệ
+                <select value={pdfScale} onChange={(e) => setPdfScale(Number(e.target.value) as TiLeIn)} className="rounded-lg border border-stone-300 px-2 py-1">
+                  {TI_LE_IN.map((scale) => <option key={scale} value={scale}>{Math.round(scale * 100)}%</option>)}
+                </select>
+              </label>
+            </div>
+            <p className="text-sm text-stone-700 mt-2">Dự kiến: <b>{pdfPlan.to.length} tờ</b> ({pdfPlan.soHang} hàng × {pdfPlan.soCot} cột, giấy {pdfPlan.huong}). Sơ đồ: {choiceInfo.title}.</p>
+            <button type="button" onClick={handleTestPdf} disabled={pdfBusy} className="mt-3 px-4 py-2 rounded-xl border-2 border-red-800 text-red-800 hover:bg-red-50 disabled:opacity-50 text-sm font-bold cursor-pointer">
+              {pdfBusy ? 'Đang tạo PDF…' : `Tải PDF in thử — ${pdfPaper} (${pdfPlan.to.length} tờ)`}
+            </button>
+            {pdfMessage && <p className="text-sm text-stone-700 mt-2">{pdfMessage}</p>}
+          </section>
+
+          <section className="rounded-xl border border-red-200 bg-red-50/60 p-4">
+            <h3 className="font-bold text-stone-800 mb-1">Sách Gia phả khổ A4</h3>
+            <p className="text-sm text-stone-600 mb-3">Phả ký theo từng đời, có bìa, mục lục và quan hệ bố mẹ, vợ chồng, con cái. Có thể in giấy hoặc lưu thành PDF; không thay đổi dữ liệu.</p>
+            <button type="button" onClick={() => setPhaKyOpen(true)} className="px-4 py-2 rounded-xl bg-red-800 hover:bg-red-900 text-white text-sm font-bold cursor-pointer">Mở sách Gia phả A4</button>
           </section>
         </div>
       </div>
