@@ -2,6 +2,7 @@
 // Chỉ đổi cách xem; mọi trạng thái cá nhân lưu trên thiết bị, không ghi Supabase.
 import type { Member } from '../../types/genealogy';
 import { descendantIds } from '../../utils/confirmation';
+import { normalizeSiblingThuTu, siblingComparator } from '../../utils/genealogyRules';
 
 // Link trực tiếp tới một người qua phần hash, không gửi mã người lên máy chủ.
 const KHOA_LINK = 'nguoi';
@@ -49,85 +50,15 @@ export function dongTrucHe(members: Member[], memberId: string): Member[] {
   return chain.reverse();
 }
 
-// Giữ đúng quy tắc tác giả: đủ mẹ thì gom theo thứ tự vợ; trong từng mẹ
-// xếp tuổi; nếu còn người chưa rõ mẹ thì cả hàng xếp theo tuổi, không gom mẹ.
-type MotherOrder = Map<string, { husbandId: string; thuTu: number }>;
-function birthYear(m: Member): number | null {
-  const match = /(\d{4})/.exec(m.nam_sinh ?? '');
-  return match ? Number(match[1]) : null;
-}
-function isStandaloneDaughterInLaw(m: Member): boolean {
-  return m.vai_tro === 'vo_dau' && !String(m.id_chong || '').trim();
-}
-function motherOrder(members: Member[]): MotherOrder {
-  const out: MotherOrder = new Map();
-  for (const m of members) if (m.vai_tro === 'vo_dau' && String(m.id_chong || '').trim()) {
-    out.set(m.id, { husbandId: String(m.id_chong).trim(), thuTu: m.thu_tu || 999 });
-  }
-  return out;
-}
-function motherRank(m: Member, order: MotherOrder): number {
-  if (!m.id_me) return Number.MAX_SAFE_INTEGER;
-  const wife = order.get(m.id_me);
-  if (!wife || wife.husbandId !== String(m.id_bo || '').trim()) return Number.MAX_SAFE_INTEGER;
-  return wife.thuTu;
-}
-function compareAge(a: Member, b: Member): number {
-  const ya = birthYear(a), yb = birthYear(b);
-  if (ya !== null && yb !== null && ya !== yb) return ya - yb;
-  if (ya !== null && yb === null) return -1;
-  if (ya === null && yb !== null) return 1;
-  return (a.thu_tu || 999) - (b.thu_tu || 999) || a.id.localeCompare(b.id);
-}
-function byPaperOrder(a: Member, b: Member): number {
-  return (a.thu_tu || 999) - (b.thu_tu || 999) || a.id.localeCompare(b.id);
-}
-function sortByAgeIfDated(kids: Member[]): Member[] {
-  const dated = kids.filter((k) => birthYear(k) !== null).length;
-  return [...kids].sort(dated >= 2 ? compareAge : byPaperOrder);
-}
-function orderedKids(kids: Member[], order: MotherOrder): Member[] {
-  const numbered = kids.filter((m) => m.vai_tro === 'xuat_dinh' || m.vai_tro === 'con_gai');
-  const standalone = kids.filter(isStandaloneDaughterInLaw).sort(byPaperOrder);
-  const unknownMother = numbered.some((m) => motherRank(m, order) === Number.MAX_SAFE_INTEGER);
-  if (unknownMother) return [...sortByAgeIfDated(numbered), ...standalone];
-  const groups = new Map<string, Member[]>();
-  for (const k of numbered) {
-    const key = `${motherRank(k, order)}|${k.id_me}`;
-    const list = groups.get(key) ?? []; list.push(k); groups.set(key, list);
-  }
-  const sorted = [...groups.entries()]
-    .sort((a, b) => Number(a[0].split('|')[0]) - Number(b[0].split('|')[0]) || a[0].localeCompare(b[0]))
-    .flatMap(([, group]) => sortByAgeIfDated(group));
-  return [...sorted, ...standalone];
-}
-function kidsByFather(members: Member[]): Map<string, Member[]> {
-  const out = new Map<string, Member[]>();
-  for (const m of members) if (String(m.id_bo || '').trim()) {
-    const key = String(m.id_bo).trim(), list = out.get(key) ?? [];
-    list.push(m); out.set(key, list);
-  }
-  return out;
-}
-function orderedSiblingPositions(members: Member[]): Map<string, number> {
-  const order = motherOrder(members), pos = new Map<string, number>();
-  for (const kids of kidsByFather(members).values()) orderedKids(kids, order).forEach((m, i) => pos.set(m.id, i));
-  return pos;
-}
-function normalizeSiblingThuTu(members: Member[]): Member[] {
-  const nextOrder = new Map<string, number>();
-  for (const kids of kidsByFather(members).values()) orderedKids(kids, motherOrder(members)).forEach((m, i) => nextOrder.set(m.id, i + 1));
-  if (!nextOrder.size) return members;
-  return members.map((m) => nextOrder.has(m.id) && m.thu_tu !== nextOrder.get(m.id) ? { ...m, thu_tu: nextOrder.get(m.id)! } : m);
-}
+// Dùng đúng bộ quy tắc sắp xếp chung của tác giả.
+// allMembers giữ cả người đang ẩn khỏi cây để thứ tự anh chị em không bị đổi.
 export function conCua(members: Member[], memberId: string, allMembers: Member[] = members): Member[] {
   const normalizedAll = normalizeSiblingThuTu(allMembers);
-  const positions = orderedSiblingPositions(normalizedAll);
-  const displayById = new Map(normalizedAll.map((m) => [m.id, m]));
-  return members.filter((m) => m.id_bo === memberId && m.vai_tro !== 'vo_dau')
-    .sort((a, b) => (positions.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (positions.get(b.id) ?? Number.MAX_SAFE_INTEGER)
-      || (displayById.get(a.id)?.thu_tu ?? 999) - (displayById.get(b.id)?.thu_tu ?? 999)
-      || a.id.localeCompare(b.id));
+  const byId = new Map(normalizedAll.map((m) => [m.id, m]));
+  const compare = siblingComparator(normalizedAll);
+  return members
+    .filter((m) => m.id_bo === memberId && m.vai_tro !== 'vo_dau')
+    .sort((a, b) => compare(byId.get(a.id) ?? a, byId.get(b.id) ?? b));
 }
 export function voCua(members: Member[], memberId: string): Member[] {
   return members.filter((m) => m.vai_tro === 'vo_dau' && m.id_chong === memberId)
