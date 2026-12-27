@@ -72,9 +72,9 @@ export function XemTheoNguoi({
   const vuotRef = useRef<number | null>(null);
 
   const top = useMemo(() => members.find((m) => m.id === topId) ?? null, [members, topId]);
-  const dong = useMemo(() => (top ? dongTrucHe(members, top.id) : []), [members, top, allMembers]);
+  const dong = useMemo(() => (top ? dongTrucHe(members, top.id) : []), [members, top]);
   const bo = dong.length > 1 ? dong[dong.length - 2] : null;
-  const con = useMemo(() => (top ? conCua(members, top.id, allMembers) : []), [members, top]);
+  const con = useMemo(() => (top ? conCua(members, top.id, allMembers) : []), [members, top, allMembers]);
   const vo = useMemo(() => (top && top.gioi_tinh !== 'Nu' ? voCua(members, top.id) : []), [members, top]);
   const coCon = (id: string) => conCua(members, id, allMembers).length > 0;
   const nhomCon = useMemo(() => groupChildrenForMerge(con, coCon, CON_GAI_MOT_O_ONLINE), [con, members, allMembers]); // eslint-disable-line react-hooks/exhaustive-deps
