@@ -32,13 +32,17 @@ const members = [{ id: 'D1', ho_ten: 'Nguyễn Văn A', doi: 1 } as unknown as M
 
 const a = fakeCtx();
 drawPosterTitle(a.ctx, members, { ten_ho: 'Nguyễn' });
-check('mặc định vẫn vẽ tiêu đề cuộn thư', a.texts.includes('GIA PHẢ DÒNG TỘC'));
+check('khung có sẵn chữ: mặc định không vẽ đè tiêu đề', KHUNG_IN_CO_SAN_CHU
+  ? !a.texts.includes('GIA PHẢ DÒNG TỘC')
+  : a.texts.includes('GIA PHẢ DÒNG TỘC'));
 check('tên họ Admin nhập được dùng trên cuộn thư', a.texts.includes('HỌ NGUYỄN'));
 
 const a2 = fakeCtx();
 drawPosterTitle(a2.ctx, members);
 check('để trống tên họ thì lấy họ từ Cụ Tổ', a2.texts.includes('HỌ NGUYỄN'));
-check('mặc định vẫn vẽ câu đối', a.texts.length > 10, `số chữ ${a.texts.length}`);
+check('câu đối chỉ vẽ khi dùng khung nền trống chữ', KHUNG_IN_CO_SAN_CHU
+  ? a.texts.length === 1
+  : a.texts.length > 10, `số chữ ${a.texts.length}`);
 
 const le = fakeCtx();
 drawPosterTitle(le.ctx, members, { ten_ho: 'Họ Lê', khungCoSanChu: true });
