@@ -360,7 +360,7 @@ export function PrintModal({ open, onClose, members, settings, avatarUrls, isAdm
 
   return (
     <>
-      {phaKyOpen && <PhaKyBook printableMembers={printableMembers} tenHo={settings?.ten_ho} onClose={() => setPhaKyOpen(false)} />}
+      {phaKyOpen && <PhaKyBook members={printableMembers} tenHo={settings?.ten_ho} onClose={() => setPhaKyOpen(false)} />}
       {!open ? null : (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3"
@@ -471,7 +471,7 @@ export function PrintModal({ open, onClose, members, settings, avatarUrls, isAdm
 
 
 
-          <BanInVr6 printableMembers={printableMembers} settings={settings} scope={scope} calligraphyLeft={calligraphyLeft} calligraphyRight={calligraphyRight} />
+          <BanInVr6 members={printableMembers} settings={settings} scope={scope} calligraphyLeft={calligraphyLeft} calligraphyRight={calligraphyRight} />
 
           <section className="rounded-xl border border-stone-200 bg-white p-4">
             <h3 className="font-bold text-stone-800 mb-1">PDF in thử tại nhà (A4/A3)</h3>
@@ -497,7 +497,7 @@ export function PrintModal({ open, onClose, members, settings, avatarUrls, isAdm
 
           {isAdmin && onEditorNameChange && (
             <FinalExportSection
-              printableMembers={printableMembers}
+              members={printableMembers}
               buttonLabel="Xuất bản cuối (JPEG đủ đời)"
               editorName={editorName}
               onEditorNameChange={onEditorNameChange}
