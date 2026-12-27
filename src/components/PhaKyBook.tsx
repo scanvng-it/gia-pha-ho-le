@@ -132,7 +132,9 @@ export function PhaKyBook({ members, tenHo, onClose }: Props) {
           {sach.tong} người · {sach.soDoi} đời · {sach.conSong} còn sống · {sach.daMat} đã mất
         </div>
         <div className="pha-ky-bia-ngay">In ngày {ngayIn}</div>
+      </div>
 
+      <div className="pha-ky-trang pha-ky-muc-luc-trang">
         <h2 className="pha-ky-muc-luc-tieu-de">Mục lục</h2>
         <ol className="pha-ky-muc-luc">
           {sach.cacDoi.map((d) => (
@@ -145,7 +147,8 @@ export function PhaKyBook({ members, tenHo, onClose }: Props) {
           ))}
         </ol>
         <p className="pha-ky-chu-thich">
-          Sách chỉ ghi năm sinh, năm mất và ngày giỗ âm lịch. Dòng “Còn thiếu” là thông tin con cháu cần bổ sung.
+          Sách ghi năm sinh, năm mất, ngày giỗ âm lịch và quan hệ bố mẹ, vợ, con.
+          Dòng “Còn thiếu” chỉ rõ thông tin gia đình cần bổ sung.
         </p>
       </div>
 
