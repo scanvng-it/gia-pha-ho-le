@@ -9,6 +9,7 @@ import { BanInVr6 } from '../features/in-moi/ban-in-vr6/BanInVr6';
 import { KHO_GIAY_MM, TI_LE_IN, keHoachChiaTo, taoPdfChiaTo, type KhoGiay, type TiLeIn } from '../utils/pdfChiaTo';
 import { KHO_VE_THU, canvasCoNet, giaiPhongCanvas } from '../utils/veAnToan';
 import { isMobileOrIOS, MOBILE_EXPORT_WARNING } from '../utils/device';
+import { membersForPrint } from '../utils/printVisibility';
 import {
   canvasToJpegBlob,
   countScopeMembers,
@@ -82,6 +83,8 @@ function formatMb(bytes: number): string {
 }
 
 export function PrintModal({ open, onClose, members, settings, avatarUrls, isAdmin, editorName = '', onEditorNameChange, onLogFinalExport }: Props) {
+  // Mọi nhánh xuất bản in đều loại người được Admin ẩn; hồ sơ gốc vẫn giữ nguyên.
+  const printableMembers = useMemo(() => membersForPrint(members), [members]);
   const [scopeKind] = useState<PrintScopeKind>('poster');
   const [printChoice, setPrintChoice] = useState<PrintChoice>('hard');
   const [phaKyOpen, setPhaKyOpen] = useState(false);
@@ -122,11 +125,11 @@ export function PrintModal({ open, onClose, members, settings, avatarUrls, isAdm
 
   // Các tổ có thể làm gốc chi: người có con (không phải vợ), xếp theo đời rồi thứ tự.
   const branchRoots = useMemo(() => {
-    const hasKids = new Set(members.filter((m) => m.id_bo).map((m) => m.id_bo));
-    return members
+    const hasKids = new Set(printableMembers.filter((m) => m.id_bo).map((m) => m.id_bo));
+    return printableMembers
       .filter((m) => m.vai_tro !== 'vo_dau' && hasKids.has(m.id))
       .sort((a, b) => a.doi - b.doi || a.thu_tu - b.thu_tu);
-  }, [members]);
+  }, [printableMembers]);
 
   useEffect(() => {
     if (!open) return;
@@ -136,12 +139,12 @@ export function PrintModal({ open, onClose, members, settings, avatarUrls, isAdm
   }, [open, scopeKind, branchRootId, branchRoots]);
 
   const scopeCount = useMemo(
-    () => (open ? countScopeMembers(members, scope) : 0),
-    [open, members, scope],
+    () => (open ? countScopeMembers(printableMembers, scope) : 0),
+    [open, printableMembers, scope],
   );
   const planInfo = useMemo(
-    () => (open ? (printChoice === 'hard' ? hardPrintPlanInfo(members) : posterPlanInfo(members)) : ''),
-    [open, printChoice, members],
+    () => (open ? (printChoice === 'hard' ? hardPrintPlanInfo(printableMembers) : posterPlanInfo(printableMembers)) : ''),
+    [open, printChoice, printableMembers],
   );
   const choiceInfo = PRINT_CHOICES.find((c) => c.id === printChoice)!;
 
@@ -175,13 +178,13 @@ export function PrintModal({ open, onClose, members, settings, avatarUrls, isAdm
     setPreviewState({ kind: 'loading' });
     let cancelled = false;
     (printChoice === 'hard' ? renderHardPrintCanvas : renderPosterCanvas)(
-      filterMembersForScope(members, scope),
+      filterMembersForScope(printableMembers, scope),
       { targetWidth: 1200, calligraphyLeft, calligraphyRight , ten_ho: settings?.ten_ho, cau_doi_trai: settings?.cau_doi_trai, cau_doi_phai: settings?.cau_doi_phai },
     ).then((r) => ({
       canvas: r.canvas,
       width: r.canvas.width,
       height: r.canvas.height,
-      peopleCount: filterMembersForScope(members, scope).length,
+      peopleCount: filterMembersForScope(printableMembers, scope).length,
     }))
       .then((res) => {
         if (cancelled || token !== renderToken.current) return;
@@ -204,7 +207,7 @@ export function PrintModal({ open, onClose, members, settings, avatarUrls, isAdm
     return () => {
       cancelled = true;
     };
-  }, [open, scope, scopeKind, branchRootId, members, avatarUrls, calligraphyLeft, calligraphyRight, printChoice]);
+  }, [open, scope, scopeKind, branchRootId, printableMembers, avatarUrls, calligraphyLeft, calligraphyRight, printChoice]);
 
 
   // Anh Hán 16/12/2026: điện thoại và máy tính đều xuất khổ đầy đủ
@@ -238,11 +241,11 @@ export function PrintModal({ open, onClose, members, settings, avatarUrls, isAdm
     setDownloading(true);
     setDownloadMsg('');
     try {
-      // R8: số liệu sắp in phải khớp members tại lúc in; lệch thì chặn in.
-      const scopeMembers = filterMembersForScope(members, scope);
+      // R8: số liệu sắp in phải khớp printableMembers tại lúc in; lệch thì chặn in.
+      const scopeMembers = filterMembersForScope(printableMembers, scope);
       const scopeStats = computeDataStats(scopeMembers);
       const r8Issues = checkStatsConsistency(
-        members,
+        printableMembers,
         { total: scopeCount, alive: scopeStats.alive, dead: scopeStats.dead },
         scopeMembers,
       );
@@ -289,9 +292,9 @@ export function PrintModal({ open, onClose, members, settings, avatarUrls, isAdm
     setPdfBusy(true); setPdfMessage('');
     let canvas: HTMLCanvasElement | null = null;
     try {
-      const scopeMembers = filterMembersForScope(members, scope);
+      const scopeMembers = filterMembersForScope(printableMembers, scope);
       const stats = computeDataStats(scopeMembers);
-      const issues = checkStatsConsistency(members, { total: scopeCount, alive: stats.alive, dead: stats.dead }, scopeMembers);
+      const issues = checkStatsConsistency(printableMembers, { total: scopeCount, alive: stats.alive, dead: stats.dead }, scopeMembers);
       if (issues.length) { setPdfMessage(`Chặn tạo PDF: ${issues.map((i) => i.message).join(' ')} Hãy tải lại trang.`); return; }
       let blob: Blob | null = null, lastError: unknown, usedWidth = 0;
       const render = printChoice === 'hard' ? renderHardPrintCanvas : renderPosterCanvas;
@@ -317,10 +320,10 @@ export function PrintModal({ open, onClose, members, settings, avatarUrls, isAdm
   // người chưa xác nhận ghi vào nhật ký + exports trước khi tải ảnh).
   const handleFinalExport = async (reasons: FinalExportReason[]) => {
     const finalScope: PrintScope = { kind: 'all' };
-    const scopeMembers = filterMembersForScope(members, finalScope);
+    const scopeMembers = filterMembersForScope(printableMembers, finalScope);
     const scopeStats = computeDataStats(scopeMembers);
     const r8Issues = checkStatsConsistency(
-      members,
+      printableMembers,
       { total: scopeMembers.length, alive: scopeStats.alive, dead: scopeStats.dead },
       scopeMembers,
     );
@@ -349,15 +352,15 @@ export function PrintModal({ open, onClose, members, settings, avatarUrls, isAdm
   };
 
   const tabooResults = useMemo(
-    () => (tabooSearched ? findNameMatches(members, tabooSearched) : []),
-    [tabooSearched, members],
+    () => (tabooSearched ? findNameMatches(printableMembers, tabooSearched) : []),
+    [tabooSearched, printableMembers],
   );
 
   if (!open && !phaKyOpen) return null;
 
   return (
     <>
-      {phaKyOpen && <PhaKyBook members={members} tenHo={settings?.ten_ho} onClose={() => setPhaKyOpen(false)} />}
+      {phaKyOpen && <PhaKyBook printableMembers={printableMembers} tenHo={settings?.ten_ho} onClose={() => setPhaKyOpen(false)} />}
       {!open ? null : (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3"
@@ -468,7 +471,7 @@ export function PrintModal({ open, onClose, members, settings, avatarUrls, isAdm
 
 
 
-          <BanInVr6 members={members} settings={settings} scope={scope} calligraphyLeft={calligraphyLeft} calligraphyRight={calligraphyRight} />
+          <BanInVr6 printableMembers={printableMembers} settings={settings} scope={scope} calligraphyLeft={calligraphyLeft} calligraphyRight={calligraphyRight} />
 
           <section className="rounded-xl border border-stone-200 bg-white p-4">
             <h3 className="font-bold text-stone-800 mb-1">PDF in thử tại nhà (A4/A3)</h3>
@@ -494,7 +497,7 @@ export function PrintModal({ open, onClose, members, settings, avatarUrls, isAdm
 
           {isAdmin && onEditorNameChange && (
             <FinalExportSection
-              members={members}
+              printableMembers={printableMembers}
               buttonLabel="Xuất bản cuối (JPEG đủ đời)"
               editorName={editorName}
               onEditorNameChange={onEditorNameChange}
