@@ -2674,6 +2674,36 @@ export function useGenealogyStore() {
     [editorName, members, persistLocal, reevaluateConfirmation, requests, showToast]
   );
 
+  // Admin: đổi riêng trạng thái ẩn/hiện, không đi qua RPC save_members
+  // cũ vốn chưa cập nhật cột hien_thi_in.
+  const adminSetPrintVisibility = useCallback(
+    async (memberId: string, visible: boolean, changedBy: string) => {
+      if (!supabase) {
+        const target = membersRef.current.find((m) => m.id === memberId);
+        if (!target) throw new Error('Không tìm thấy thành viên.');
+        const next = { ...target, hien_thi_in: visible, version: (target.version || 1) + 1 };
+        setMembers((prev) => prev.map((m) => m.id === memberId ? next : m));
+        persistLocal(membersRef.current.map((m) => m.id === memberId ? next : m));
+        showToast(visible ? 'Đã hiện lại thành viên.' : 'Đã ẩn thành viên khỏi phả đồ và bản in.', 'success');
+        return next;
+      }
+      const { data, error } = await supabase.rpc('set_member_print_visibility', {
+        p_member_id: memberId,
+        p_visible: visible,
+        p_changed_by: changedBy.trim(),
+      });
+      if (error) {
+        showToast(`Không lưu được trạng thái ẩn/hiện: ${error.message}`, 'error');
+        throw error;
+      }
+      const fresh = normalizeMemberRow(data);
+      setMembers((prev) => prev.map((m) => m.id === memberId ? fresh : m));
+      showToast(visible ? 'Đã hiện lại thành viên.' : 'Đã ẩn thành viên khỏi phả đồ và bản in.', 'success');
+      return fresh;
+    },
+    [showToast, persistLocal],
+  );
+
   // Admin: Direct update 1 or many members (with Undo tracking).
   // ctxPartial: caller khai báo nguồn/người xác nhận; mặc định sửa trực tiếp
   // (người chưa có trong dữ liệu thì source='create', cùng một batch_id).
@@ -4039,6 +4069,7 @@ export function useGenealogyStore() {
     cancelOwnPendingRequest,
     cancelOwnPhotoDeleteProposal,
     adminUpdateMembers,
+    adminSetPrintVisibility,
     adminDeleteMember,
     undoLastAction,
     seedBundledCsvToSupabase,
