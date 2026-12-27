@@ -291,6 +291,7 @@ function stripToDbMember(m: Member, ctx?: ChangeContext) {
     so_dien_thoai: m.so_dien_thoai ?? '',
     dia_chi: m.dia_chi ?? '',
     ghi_chu: m.ghi_chu ?? '',
+    hien_thi_in: m.hien_thi_in !== false,
     chua_xac_minh: m.chua_xac_minh === true,
     id_me: m.id_me ?? '',
     // Lệnh 013: biệt danh, nơi an táng, link bản đồ mộ.
@@ -425,6 +426,7 @@ function normalizeMemberRow(row: any): Member {
     dia_chi: String(row.dia_chi ?? '').trim(),
     ghi_chu: String(row.ghi_chu ?? '').trim(),
     chua_xac_minh: row.chua_xac_minh === true || row.chua_xac_minh === 1 || row.chua_xac_minh === '1',
+    hien_thi_in: row.hien_thi_in !== false && row.hien_thi_in !== 0 && row.hien_thi_in !== '0',
     id_me: String(row.id_me ?? '').trim(),
     biet_danh: String(row.biet_danh ?? '').trim(),
     noi_an_tang: String(row.noi_an_tang ?? '').trim(),
