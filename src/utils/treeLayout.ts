@@ -358,7 +358,8 @@ export function buildOrgTreeLayout(
       list.push(m);
       childrenByFather.set(father.id, list);
     } else {
-      if (m.doi === 1) {
+      if (m.doi === 1 || m.hien_thi_goc) {
+        // Gốc hiển thị tạm thời khi tổ tiên bị ẩn; giữ nguyên đời thật của người này.
         roots.push(m);
       } else if (!onlyDoi || m.doi !== onlyDoi) {
         // Chế độ 1 đời: người đời đang xem là gốc hàng ngang, không phải "chưa nối".
