@@ -1503,7 +1503,7 @@ export function App() {
           setProposalState({ open: true, member, mode })
         }
         onTogglePrintVisibility={store.role === 'admin' ? async (member, visible) => {
-          await store.adminUpdateMembers([{ ...member, hien_thi_in: visible }], `${visible ? 'Hiện lại' : 'Ẩn'} ${member.ho_ten}`, false, { changedBy: store.editorName.trim(), confirmedBy: store.editorName.trim() });
+          await store.adminSetPrintVisibility(member.id, visible, store.editorName.trim());
         } : undefined}
         onOpenDirectAdminEdit={(member) =>
           setDirectEditState({ open: true, member, isNew: false })
@@ -1725,7 +1725,7 @@ export function App() {
         members={store.members}
         onClose={() => setHiddenMembersOpen(false)}
         onToggle={async (member, visible) => {
-          await store.adminUpdateMembers([{ ...member, hien_thi_in: visible }], `${visible ? 'Khôi phục hiển thị' : 'Ẩn'} ${member.ho_ten}`, false, { changedBy: store.editorName.trim(), confirmedBy: store.editorName.trim() });
+          await store.adminSetPrintVisibility(member.id, visible, store.editorName.trim());
         }}
       />}
       <LoginModal
