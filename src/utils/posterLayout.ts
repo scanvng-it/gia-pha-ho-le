@@ -15,14 +15,16 @@ export const POSTER_MM = { w: 2400, h: 1200, pxPerMm: 4 } as const;
 // thư chiếm tới y~265mm (đáy hoa văn cuộn thư) nên vùng cây bắt đầu 265.
 // Lệnh 032: bản -Ocach dùng khung Gemini đã in sẵn tiêu đề và câu đối
 // (chữ câu đối đo trên ảnh: trái x 85-165mm, phải x 2260-2340mm, tới y ~475mm).
-// Bật bằng VITE_KHUNG_IN_CO_SAN_CHU=1 thì vùng cây chừa rộng hơn để ô và
-// nhãn Đời không đè lên chữ in sẵn. Không bật thì giữ nguyên số đo khung 017.
+// Khung print-frame.webp của Họ Lê đã có sẵn tiêu đề trên chiếu thư và câu đối.
+// Mặc định bật chế độ khung có chữ để tránh vẽ chữ lần hai gây chồng/nhòe.
+// Chỉ đặt VITE_KHUNG_IN_CO_SAN_CHU=0 nếu chủ động dùng ảnh nền trống chữ.
 function docCoKhungCoSanChu(): boolean {
   let v: unknown;
   try { v = import.meta.env.VITE_KHUNG_IN_CO_SAN_CHU; } catch { v = undefined; }
   if (v == null) v = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.VITE_KHUNG_IN_CO_SAN_CHU;
   const t = String(v ?? '').trim().toLowerCase();
-  return t === '1' || t === 'true';
+  if (t === '0' || t === 'false') return false;
+  return true;
 }
 export const KHUNG_IN_CO_SAN_CHU = docCoKhungCoSanChu();
 export const POSTER_ZONES = {
