@@ -32,7 +32,28 @@ export function membersForDisplay(input: Member[]): Member[] {
   return members.filter(isPrintVisible).map((m) => {
     let next = m;
     if (m.id_bo && !visible.has(m.id_bo)) {
-      next = { ...next, id_bo: nearestVisibleAncestor(m.id_bo) };
+      const anchor = nearestVisibleAncestor(m.id_bo);
+      if (anchor) {
+        next = { ...next, id_bo: anchor };
+      } else {
+        // Không còn tổ tiên hiển thị (ví dụ ẩn Cụ Tổ): nếu mẹ vẫn hiện
+        // và chính là vợ của người cha bị ẩn, nối con theo mẹ trên bản sao
+        // hiển thị. Mẹ sẽ được chuyển thành con_gai gốc ở nhánh dưới đây,
+        // để toàn bộ con cháu tiếp tục nằm trong cây thay vì thành mồ côi.
+        const mother = m.id_me ? byId.get(m.id_me) : undefined;
+        if (
+          mother &&
+          visible.has(mother.id) &&
+          mother.vai_tro === 'vo_dau' &&
+          String(mother.id_chong || '').trim() === String(m.id_bo || '').trim()
+        ) {
+          next = { ...next, id_bo: mother.id };
+        } else {
+          // Không có mẹ hiển thị để làm điểm nối: giữ trống để cây chọn
+          // các thành viên đời thấp nhất làm gốc dự phòng, không xóa hồ sơ.
+          next = { ...next, id_bo: '' };
+        }
+      }
     }
     if (m.id_me && !visible.has(m.id_me)) {
       // Mẹ ẩn: giữ quan hệ id_me; nếu mẹ là vợ của bố thì giữ luôn hạng
