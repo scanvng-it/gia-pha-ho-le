@@ -143,6 +143,7 @@ export const REQUEST_TYPE_LABELS: Record<string, string> = {
   THEM_NGUOI: 'Thêm người mới',
   xac_nhan: 'Xác nhận cả họ — đề xuất sửa',
   gan_me: 'Đề xuất chọn con của mẹ',
+  doi_thu_tu_vo: 'Đề xuất đổi thứ tự vợ',
 };
 
 /** One field change inside a pending request. The field name is the map key. */
