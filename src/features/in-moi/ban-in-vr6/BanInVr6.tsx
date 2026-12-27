@@ -58,6 +58,8 @@ async function khungJpeg(img: HTMLImageElement): Promise<AnhJpeg> {
 export function BanInVr6({ members, settings, scope, calligraphyLeft, calligraphyRight }: Props) {
   const [nguoiLap, setNguoiLap] = useState(() => localStorage.getItem(KEY_LAP) ?? '');
   const [nguoiThu, setNguoiThu] = useState(() => localStorage.getItem(KEY_THU) ?? '');
+  const [tiLe, setTiLe] = useState<0.5 | 1>(1);
+  const kichThuoc = tiLe === 0.5 ? '60×120 cm' : '120×240 cm';
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
 
@@ -102,14 +104,14 @@ export function BanInVr6({ members, settings, scope, calligraphyLeft, calligraph
         'Barlow Semi Condensed': docTtf(semi, 'BarlowSemiCondensed-SemiBold'),
       };
       const khung = await taiKhung();
-      const ctx = new PdfCtx(POSTER_MM.w, POSTER_MM.h, fonts, VR6.uiFamily);
+      const ctx = new PdfCtx(POSTER_MM.w * tiLe, POSTER_MM.h * tiLe, fonts, VR6.uiFamily, tiLe);
       veBanInVr6(ctx, layout, m, khung ? await khungJpeg(khung.img) : null, text);
       const pdf = await ghiPdf(ctx, undefined, 'Gia pha 120x240');
       const blob = new Blob([pdf as BlobPart], { type: 'application/pdf' });
-      const ten = 'ban-in-120x240-moi.pdf';
+      const ten = `ban-in-${tiLe === 0.5 ? '60x120' : '120x240'}-moi.pdf`;
       downloadBlob(blob, ten);
       setMsg(
-        `Đã tải ${ten} (${mb(blob.size)}). Chữ, ô và line là nét vector nên phóng to vẫn sắc.` +
+        `Đã tải ${ten} — khổ ${kichThuoc} (${mb(blob.size)}). Chữ, ô và line là nét vector nên phóng to vẫn sắc.` +
           (khung?.net ? '' : ' Ảnh khung hiện là bản thường nên rồng và viền hoa văn chưa nét bằng chữ.') +
           (layout.font === 'bevn' ? ' Font Be Vietnam Pro được thay bằng Barlow trong PDF.' : ''),
       );
@@ -133,16 +135,16 @@ export function BanInVr6({ members, settings, scope, calligraphyLeft, calligraph
       const khung = await taiKhung();
       const PX = 2; // 4800×2400: vừa giới hạn canvas của iPhone
       canvas = document.createElement('canvas');
-      canvas.width = POSTER_MM.w * PX;
-      canvas.height = POSTER_MM.h * PX;
+      canvas.width = POSTER_MM.w * tiLe * PX;
+      canvas.height = POSTER_MM.h * tiLe * PX;
       const ctx = canvas.getContext('2d')!;
-      ctx.scale(PX, PX);
+      ctx.scale(PX * tiLe, PX * tiLe);
       veBanInVr6(ctx, layout, m, khung?.img ?? null, text);
       const blob = await new Promise<Blob | null>((r) => canvas!.toBlob(r, 'image/jpeg', 0.9));
       if (!blob || blob.size === 0) throw new Error('Trình duyệt không tạo được ảnh, hãy thử lại.');
-      const ten = 'ban-in-120x240-moi-xem-truoc.jpg';
+      const ten = `ban-in-${tiLe === 0.5 ? '60x120' : '120x240'}-moi-xem-truoc.jpg`;
       downloadBlob(blob, ten);
-      setMsg(`Đã tải ${ten} (${mb(blob.size)}) để gửi xem trước. Mang ra tiệm in thì dùng file PDF.`);
+      setMsg(`Đã tải ${ten} — khổ ${kichThuoc} (${mb(blob.size)}) để gửi xem trước. Mang ra tiệm in thì dùng file PDF.`);
     } catch (err: unknown) {
       setMsg(`Không tạo được ảnh: ${err instanceof Error ? err.message : 'lỗi không rõ.'}`);
     } finally {
@@ -153,12 +155,19 @@ export function BanInVr6({ members, settings, scope, calligraphyLeft, calligraph
 
   return (
     <div className="rounded-xl border border-stone-200 bg-white p-3 flex flex-col sm:col-span-2">
-      <div className="font-bold text-sm text-stone-800">Bản in 120×240 mới (file PDF nét)</div>
+      <div className="font-bold text-sm text-stone-800">Bản in mới (PDF nét, chọn 100% hoặc 50%)</div>
       <p className="text-xs text-stone-600 mt-1">
         Cùng cách xếp hàng ngang như Bản in gia phả, nhưng chữ to hơn khi còn chỗ, nhãn đời tròn to, line dày hơn và có ô
         chú thích (ngày in dương và âm, người lập, số người theo màu chữ). File PDF giữ chữ và line nét ở mọi cỡ, mang
         thẳng ra tiệm in.
       </p>
+      <label className="flex flex-col gap-1 mt-2 text-sm font-medium text-stone-700">
+        Khổ in
+        <select value={tiLe} onChange={(e) => setTiLe(Number(e.target.value) as 0.5 | 1)} className="w-full sm:w-64 rounded-lg border border-stone-300 px-3 py-2">
+          <option value={1}>100% — 120×240 cm</option>
+          <option value={0.5}>50% — 60×120 cm</option>
+        </select>
+      </label>
       <div className="grid gap-2 sm:grid-cols-2 mt-2 text-sm">
         <label className="flex flex-col gap-1">
           Người lập gia phả (để trống thì không in)
@@ -176,7 +185,7 @@ export function BanInVr6({ members, settings, scope, calligraphyLeft, calligraph
           disabled={busy}
           className="px-4 py-2 rounded-xl bg-red-800 hover:bg-red-900 disabled:opacity-50 text-white text-sm font-bold inline-flex items-center gap-2 cursor-pointer"
         >
-          <Download className="w-4 h-4" /> Tải PDF in 120×240
+          <Download className="w-4 h-4" /> Tải PDF in {kichThuoc}
         </button>
         <button
           type="button"
@@ -184,7 +193,7 @@ export function BanInVr6({ members, settings, scope, calligraphyLeft, calligraph
           disabled={busy}
           className="px-4 py-2 rounded-xl border-2 border-red-800 text-red-800 hover:bg-red-50 disabled:opacity-50 text-sm font-bold inline-flex items-center gap-2 cursor-pointer"
         >
-          <ImageIcon className="w-4 h-4" /> Tải ảnh xem trước
+          <ImageIcon className="w-4 h-4" /> Tải ảnh xem trước {kichThuoc}
         </button>
       </div>
       {msg && <div className="text-sm text-stone-700 mt-2">{msg}</div>}
