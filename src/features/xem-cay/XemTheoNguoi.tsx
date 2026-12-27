@@ -74,9 +74,9 @@ export function XemTheoNguoi({
   const top = useMemo(() => members.find((m) => m.id === topId) ?? null, [members, topId]);
   const dong = useMemo(() => (top ? dongTrucHe(members, top.id) : []), [members, top]);
   const bo = dong.length > 1 ? dong[dong.length - 2] : null;
-  const con = useMemo(() => (top ? conCua(members, top.id) : []), [members, top]);
+  const con = useMemo(() => (top ? conCua(members, top.id, allMembers) : []), [members, top]);
   const vo = useMemo(() => (top && top.gioi_tinh !== 'Nu' ? voCua(members, top.id) : []), [members, top]);
-  const coCon = (id: string) => conCua(members, id).length > 0;
+  const coCon = (id: string) => conCua(members, id, allMembers).length > 0;
   const nhomCon = useMemo(() => groupChildrenForMerge(con, coCon, CON_GAI_MOT_O_ONLINE), [con, members]); // eslint-disable-line react-hooks/exhaustive-deps
   const nhomHien = hienHet ? nhomCon : nhomCon.slice(0, SO_CON_HIEN);
   const toi = toiLaAiId ? allMembers.find((m) => m.id === toiLaAiId) ?? null : null;
@@ -319,7 +319,7 @@ export function XemTheoNguoi({
                     const c = nhom[0];
                     const n = soConChau(members, c.id);
                     const voC = c.gioi_tinh !== 'Nu' ? voCua(members, c.id) : [];
-                    const chau = doSau >= 3 ? conCua(members, c.id) : [];
+                    const chau = doSau >= 3 ? conCua(members, c.id, allMembers) : [];
                     return (
                       <div key={c.id} className={`bg-white rounded-xl shadow-sm border-t-4 ${roleColors(c.vai_tro).borderClass} hover:shadow-md px-2 pt-3 pb-2 flex flex-col items-center text-center`}>
                         <button type="button" onClick={() => chon(c.id)} className="flex flex-col items-center cursor-pointer" title="Đưa lên trên cùng">
@@ -358,7 +358,7 @@ export function XemTheoNguoi({
                                 ))}
                               </div>
                             ) : nhomG.map((g) => {
-                              const chat = doSau >= 4 ? conCua(members, g.id) : [];
+                              const chat = doSau >= 4 ? conCua(members, g.id, allMembers) : [];
                               const soChat = conCua(members, g.id).length;
                               return (
                                 <div key={g.id} className="w-[4.5rem] flex flex-col items-center">
