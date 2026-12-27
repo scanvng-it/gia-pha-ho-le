@@ -328,7 +328,8 @@ export function MemberDetailDrawer({
         </div>
 
         <div data-vung="giua" className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
-        <div className="p-5 space-y-5 text-sm">\n          {phanThem?.(member).giua}
+        <div className="p-5 space-y-5 text-sm">
+          {phanThem?.(member).giua}
           {memberPendingCount > 0 && (
             <div className="rounded-xl border border-amber-300 bg-amber-50 p-3">
               <div className="flex items-center gap-1.5 font-bold text-amber-900">
