@@ -10,6 +10,8 @@ import { canRemindGio } from '../utils/gioReminder';
 import { confirmationStatusBadgeClass } from './ConfirmationPage';
 import { chiNam, computeEldestSonIds, getFamilyRelations, getPersonSymbols } from '../utils/genealogyRules';
 import { safeFacebookLink } from '../utils/lineage';
+import { moveWifeInOrder } from '../utils/wifeOrder';
+import { roleColors } from '../utils/roleColors';
 import { SymbolBadges } from './SymbolBadges';
 import { MemberHistorySection } from './ChangeHistory';
 import type { MemberChangesResult } from '../hooks/useGenealogyStore';
@@ -59,6 +61,8 @@ interface Props {
   phanThem?: (member: Member) => { giua?: ReactNode; nut?: ReactNode };
   onOpenProposalModal: (member: Member, mode?: 'edit' | 'add_child' | 'add_spouse') => void;
   onOpenDirectAdminEdit: (member: Member) => void;
+  onReorderWife?: (wife: Member, newOrder: number) => Promise<void>;
+  onProposeWifeOrder?: (husband: Member, orderedWives: Member[], byName: string) => Promise<void>;
   onTogglePrintVisibility?: (member: Member, visible: boolean) => Promise<void>;
   onOpenKinshipFromMember: (member: Member) => void;
   /** Nhật ký sửa: đọc lịch sử của người này + Admin khôi phục giá trị cũ. */
@@ -107,6 +111,8 @@ export function MemberDetailDrawer({
   onOpenProposalModal,
   onOpenDirectAdminEdit,
   onTogglePrintVisibility,
+  onReorderWife,
+  onProposeWifeOrder,
   onOpenKinshipFromMember,
   fetchMemberChanges,
   onRestoreChange,
@@ -124,6 +130,11 @@ export function MemberDetailDrawer({
   const [proposingMother, setProposingMother] = useState(false);
   const [proposeMotherDone, setProposeMotherDone] = useState('');
   const [branchLinkCopied, setBranchLinkCopied] = useState(false);
+  const [selectedWifeId, setSelectedWifeId] = useState<string | null>(null);
+  const [draftWifeIds, setDraftWifeIds] = useState<string[] | null>(null);
+  const [wifeOrderBusy, setWifeOrderBusy] = useState(false);
+  const [wifeOrderError, setWifeOrderError] = useState('');
+  const [wifeOrderDone, setWifeOrderDone] = useState('');
   const [confirmName, setConfirmName] = useState(() => {
     try {
       return localStorage.getItem('gia_pha_xac_nhan_name_v1') ?? '';
@@ -260,6 +271,53 @@ export function MemberDetailDrawer({
           .sort((a, b) => a.thu_tu - b.thu_tu)
       : [];
   const spouse = member.vai_tro === 'xuat_dinh' ? (wives[0] ?? null) : family.spouse;
+  const displayedWives = draftWifeIds
+    ? draftWifeIds.map((id) => wives.find((w) => w.id === id)).filter((w): w is Member => !!w)
+    : wives;
+  const wifeOrderChanged = !!draftWifeIds && draftWifeIds.some((id, i) => id !== wives[i]?.id);
+  const startWifeOrder = (wife: Member) => {
+    setSelectedWifeId(wife.id);
+    setDraftWifeIds(role === 'member' ? wives.map((w) => w.id) : null);
+    setWifeOrderError('');
+    setWifeOrderDone('');
+  };
+  const stopWifeOrder = () => {
+    setSelectedWifeId(null);
+    setDraftWifeIds(null);
+    setWifeOrderError('');
+  };
+  const moveSelectedWife = async (wife: Member, idx: number, direction: -1 | 1) => {
+    if (wifeOrderBusy) return;
+    setWifeOrderError('');
+    setWifeOrderDone('');
+    if (role === 'member') {
+      setDraftWifeIds((prev) => moveWifeInOrder(prev ?? wives.map((w) => w.id), wife.id, direction));
+      return;
+    }
+    if (!onReorderWife) return;
+    setWifeOrderBusy(true);
+    try {
+      await onReorderWife(wife, idx + 1 + direction);
+      setWifeOrderDone(`Đã đưa ${wife.ho_ten} thành vợ thứ ${idx + 1 + direction}.`);
+    } catch (err) {
+      setWifeOrderError(err instanceof Error ? err.message : 'Không đổi được thứ tự vợ.');
+    } finally { setWifeOrderBusy(false); }
+  };
+  const submitWifeOrderProposal = async () => {
+    if (!onProposeWifeOrder || !draftWifeIds || wifeOrderBusy) return;
+    const byName = confirmName.trim();
+    if (!byName) { setWifeOrderError('Vui lòng gõ họ tên người gửi đề xuất.'); return; }
+    if (!wifeOrderChanged) { setWifeOrderError('Thứ tự chưa thay đổi. Bấm ↑ hoặc ↓ để đưa vợ lên/xuống trước.'); return; }
+    setWifeOrderBusy(true); setWifeOrderError('');
+    try {
+      localStorage.setItem('gia_pha_xac_nhan_name_v1', byName);
+      await onProposeWifeOrder(member, displayedWives, byName);
+      stopWifeOrder();
+      setWifeOrderDone('Đã gửi đề xuất thứ tự vợ mới, chờ Admin duyệt.');
+    } catch (err) {
+      setWifeOrderError(err instanceof Error ? err.message : 'Không gửi được đề xuất thứ tự vợ.');
+    } finally { setWifeOrderBusy(false); }
+  };
 
   const avatarColor =
     member.vai_tro === 'xuat_dinh'
@@ -513,19 +571,38 @@ export function MemberDetailDrawer({
                 </div>
               )
             )}
-            {member.vai_tro === 'xuat_dinh' &&
-              wives.map((w) => (
-                <div key={w.id} className="flex items-center gap-2 py-1">
-                  <span className="text-stone-500 w-14 shrink-0">Vợ:</span>
-                  <button
-                    type="button"
-                    className="text-red-800 hover:underline font-semibold cursor-pointer text-left"
-                    onClick={() => onNavigateToMember(w)}
-                  >
-                    {w.ho_ten}
-                  </button>
-                </div>
-              ))}
+            {member.vai_tro === 'xuat_dinh' && wives.length > 0 && (
+              <div className="mt-1">
+                <p className="text-stone-600">Vợ ({wives.length} người, theo thứ tự):</p>
+                {displayedWives.map((w, idx) => {
+                  const selected = selectedWifeId === w.id;
+                  return (
+                    <div key={w.id} className={`flex flex-wrap items-center gap-2 py-1.5 px-2 rounded-lg ${selected ? 'bg-amber-50 ring-1 ring-amber-300' : ''}`}>
+                      <span className="text-stone-500 w-16 shrink-0">Vợ thứ {idx + 1}:</span>
+                      <button type="button" className={`${roleColors(w.vai_tro).linkTextClass} hover:underline font-semibold cursor-pointer text-left flex-1 min-w-[130px]`} onClick={() => onNavigateToMember(w)}>{w.ho_ten}</button>
+                      {wives.length > 1 && !selected && (role === 'admin' ? !!onReorderWife : role === 'member' && !!onProposeWifeOrder) && (
+                        <button type="button" onClick={() => startWifeOrder(w)} className="min-h-[44px] px-2 rounded-lg border border-amber-300 bg-amber-50 text-sm font-semibold cursor-pointer">{role === 'admin' ? 'Đổi thứ tự' : 'Đề xuất đổi thứ tự'}</button>
+                      )}
+                      {wives.length > 1 && selected && <>
+                        <button type="button" aria-label={`Đưa ${w.ho_ten} lên`} disabled={wifeOrderBusy || idx === 0} onClick={() => void moveSelectedWife(w, idx, -1)} className="min-w-[44px] min-h-[44px] rounded-lg border border-stone-300 bg-white text-lg font-bold disabled:opacity-30 cursor-pointer">↑</button>
+                        <button type="button" aria-label={`Đưa ${w.ho_ten} xuống`} disabled={wifeOrderBusy || idx === displayedWives.length - 1} onClick={() => void moveSelectedWife(w, idx, 1)} className="min-w-[44px] min-h-[44px] rounded-lg border border-stone-300 bg-white text-lg font-bold disabled:opacity-30 cursor-pointer">↓</button>
+                        <button type="button" disabled={wifeOrderBusy} onClick={stopWifeOrder} className="min-h-[44px] px-2 rounded-lg border border-stone-300 bg-white text-sm font-semibold disabled:opacity-40 cursor-pointer">Xong</button>
+                      </>}
+                    </div>
+                  );
+                })}
+                {selectedWifeId && role === 'member' && <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-2.5 space-y-2">
+                  <p className="text-sm text-amber-950">Bấm ↑/↓ để xếp lại. Thứ tự trên là thứ tự đề xuất mới.</p>
+                  <input value={confirmName} onChange={(e) => setConfirmName(e.target.value)} placeholder="Họ tên người gửi đề xuất" aria-label="Họ tên người gửi đề xuất thứ tự vợ" className="w-full min-h-[44px] px-3 rounded-lg border border-amber-300 bg-white text-base" />
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" disabled={wifeOrderBusy || !wifeOrderChanged} onClick={() => void submitWifeOrderProposal()} className="min-h-[44px] px-3 rounded-lg bg-red-800 text-white font-bold disabled:opacity-40 cursor-pointer">Gửi đề xuất</button>
+                    <button type="button" disabled={wifeOrderBusy} onClick={stopWifeOrder} className="min-h-[44px] px-3 rounded-lg border border-stone-300 bg-white font-semibold disabled:opacity-40 cursor-pointer">Hủy</button>
+                  </div>
+                </div>}
+                {wifeOrderError && <p className="mt-2 text-sm font-semibold text-rose-800">{wifeOrderError}</p>}
+                {wifeOrderDone && <p className="mt-2 text-sm font-semibold text-emerald-800">{wifeOrderDone}</p>}
+              </div>
+            )}
             {member.vai_tro !== 'xuat_dinh' && spouse && (
               <div className="flex items-center gap-2 py-1">
                 <span className="text-stone-500 w-14 shrink-0">Chồng:</span>
