@@ -1,7 +1,7 @@
 import type { Member } from '../types/genealogy';
 
-/** Họ Lê hiện chưa bật cơ chế ẩn người khỏi bản in; giữ nguyên toàn bộ thành viên. */
-export const isPrintVisible = (_member: Member): boolean => true;
-export function membersForPrint(members: Member[]): Member[] { return members; }
+/** Ẩn khỏi sơ đồ/bản in nhưng không xóa hồ sơ hoặc quan hệ. */
+export const isPrintVisible = (member: Member): boolean => member.hien_thi_in !== false;
+export function membersForPrint(members: Member[]): Member[] { return members.filter(isPrintVisible); }
 export const membersForDisplay = membersForPrint;
 export const membersForTree = membersForPrint;
