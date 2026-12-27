@@ -38,7 +38,10 @@
   background: #fff;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);
 }
-.pha-ky-bia { text-align: center; }
+.pha-ky-bia { text-align: center; min-height: 245mm; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.pha-ky-muc-luc-trang { min-height: 245mm; box-sizing: border-box; }
+.pha-ky-muc-luc-trang .pha-ky-muc-luc-tieu-de { margin-top: 12mm; }
+.pha-ky-muc-luc-trang .pha-ky-chu-thich { margin-top: 16mm; }
 .pha-ky-bia-tieu-de,
 .pha-ky-doi-tieu-de,
 .pha-ky-muc-luc-tieu-de {
@@ -78,7 +81,11 @@
     -webkit-print-color-adjust: exact; print-color-adjust: exact;
   }
   body.pha-ky-mo .pha-ky-thanh { display: none; }
-  body.pha-ky-mo .pha-ky-trang { max-width: none; margin: 0; padding: 0; box-shadow: none; }
+  body.pha-ky-mo .pha-ky-trang { max-width: none; min-height: 0; margin: 0; padding: 0; box-shadow: none; }
+  body.pha-ky-mo .pha-ky-bia { min-height: 250mm; display: flex; justify-content: center; }
+  body.pha-ky-mo .pha-ky-muc-luc-trang { break-before: page; page-break-before: always; min-height: 250mm; }
+  body.pha-ky-mo .pha-ky-muc-luc { columns: 1; }
+  body.pha-ky-mo .pha-ky-muc { orphans: 3; widows: 3; }
   body.pha-ky-mo .pha-ky-doi { break-before: page; }
   body.pha-ky-mo .pha-ky-muc:target { background: none; }
   body.pha-ky-mo .pha-ky-link { text-decoration: none; }
