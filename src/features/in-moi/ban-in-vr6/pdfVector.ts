@@ -125,12 +125,15 @@ export class PdfCtx {
   readonly hMm: number;
   private fontByFamily: Record<string, TtfFont>;
   private fallbackFamily: string;
-  constructor(wMm: number, hMm: number, fontByFamily: Record<string, TtfFont>, fallbackFamily: string) {
+  constructor(wMm: number, hMm: number, fontByFamily: Record<string, TtfFont>, fallbackFamily: string, contentScale = 1) {
     this.wMm = wMm;
     this.hMm = hMm;
     this.fontByFamily = fontByFamily;
     this.fallbackFamily = fallbackFamily;
-    this.out.push(`${num(MM_PT)} 0 0 ${num(-MM_PT)} 0 ${num(hMm * MM_PT)} cm`);
+    // Có thể xuất bản 50% (60×120cm) nhưng vẫn dùng nguyên bố cục 120×240.
+    // Kích thước trang là wMm/hMm; hệ số chỉ thu nội dung vào trang đó.
+    const s = MM_PT * contentScale;
+    this.out.push(`${num(s)} 0 0 ${num(-s)} 0 ${num(hMm * MM_PT)} cm`);
   }
   save() { this.stack.push({ f: this.fillStyle, s: this.strokeStyle, w: this.lineWidth, font: this.font, a: this.textAlign, b: this.textBaseline, d: this.dash }); }
   restore() {
