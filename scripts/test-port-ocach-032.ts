@@ -31,14 +31,14 @@ function fakeCtx() {
 const members = [{ id: 'D1', ho_ten: 'Nguyễn Văn A', doi: 1 } as unknown as Member];
 
 const a = fakeCtx();
-drawPosterTitle(a.ctx, members, { ten_ho: 'Nguyễn' });
+drawPosterTitle(a.ctx, members, { ten_ho: 'Nguyễn', khungCoSanChu: KHUNG_IN_CO_SAN_CHU });
 check('khung có sẵn chữ: mặc định không vẽ đè tiêu đề', KHUNG_IN_CO_SAN_CHU
   ? !a.texts.includes('GIA PHẢ DÒNG TỘC')
   : a.texts.includes('GIA PHẢ DÒNG TỘC'));
 check('tên họ Admin nhập được dùng trên cuộn thư', a.texts.includes('HỌ NGUYỄN'));
 
 const a2 = fakeCtx();
-drawPosterTitle(a2.ctx, members);
+drawPosterTitle(a2.ctx, members, { khungCoSanChu: KHUNG_IN_CO_SAN_CHU });
 check('để trống tên họ thì lấy họ từ Cụ Tổ', a2.texts.includes('HỌ NGUYỄN'));
 check('câu đối chỉ vẽ khi dùng khung nền trống chữ', KHUNG_IN_CO_SAN_CHU
   ? a.texts.length === 1
