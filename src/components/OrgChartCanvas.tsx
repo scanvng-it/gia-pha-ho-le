@@ -697,6 +697,7 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
     return map;
   }, [layout.connectors]);
   const duongTo = useMemo(() => {
+    const target = editableMode || connectingSource ? null : (hoverPathId ?? stickyPathId);
     if (editableMode || connectingSource) return { ids: new Set<string>(), lines: [] as DuongToLine[] };
     if (relationshipPathIds?.length === 2) {
       const paths = relationshipPathIds.map((id) => duongToIds(layout.cardById, id));
@@ -704,7 +705,6 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
       const lines = paths.flatMap((path) => duongToLines(path, connectorById));
       return { ids, lines };
     }
-    const target = hoverPathId ?? stickyPathId;
     const ids = duongToIds(layout.cardById, target);
     return { ids: new Set(ids), lines: duongToLines(ids, connectorById) };
   }, [layout.cardById, connectorById, hoverPathId, stickyPathId, relationshipPathIds, editableMode, connectingSource]);
