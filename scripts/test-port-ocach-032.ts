@@ -1,5 +1,5 @@
 // Lệnh 032: các tùy chọn riêng cho bản họ Nguyễn Ô Cách khi port từ -three.
-// - Khung in có sẵn chữ (VITE_KHUNG_IN_CO_SAN_CHU) thì không vẽ chữ đè.
+// - Khung in có sẵn chữ: chỉ bổ sung tên họ trong lòng cuộn thư, không vẽ đè tiêu đề/câu đối.
 // - Huy hiệu giao diện chính dùng logo nhà thờ họ; nút ghim mở Google Maps.
 // - Bảng "Tiến độ xác nhận" có nút cho Admin.
 // Mặc định (không đặt biến) app chạy y như trước 032.
@@ -21,7 +21,8 @@ function check(name: string, cond: boolean, extra = '') {
 function fakeCtx() {
   const texts: string[] = [];
   const ctx = {
-    font: '', textAlign: '', textBaseline: '', fillStyle: '',
+    font: '', textAlign: '', textBaseline: '', fillStyle: '', shadowColor: '', shadowBlur: 0,
+    save: () => {}, restore: () => {},
     measureText: (t: string) => ({ width: t.length * 5 }),
     fillText: (t: string) => { texts.push(t); },
   };
@@ -41,7 +42,7 @@ check('mặc định vẫn vẽ câu đối', a.texts.length > 10, `số chữ $
 
 const b = fakeCtx();
 drawPosterTitle(b.ctx, members, { ten_ho: 'Nguyễn', khungCoSanChu: true });
-check('khung có sẵn chữ: không vẽ chữ nào đè', b.texts.length === 0, `số chữ ${b.texts.length}`);
+check('khung có sẵn chữ: chỉ bổ sung tên họ, không vẽ lại tiêu đề/câu đối', b.texts.length === 1 && b.texts[0] === 'HỌ NGUYỄN', `nội dung ${b.texts.join('|')}`);
 
 // Khung Gemini: nhãn Đời ở tầm chữ câu đối in sẵn dời sang phải chữ (kiểm
 // đầy đủ bằng VITE_KHUNG_IN_CO_SAN_CHU=1 node scripts/kiem-*.mjs).
