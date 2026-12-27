@@ -36,6 +36,7 @@ import {
   applyGioStatus,
   applyHoTenUpper,
   applySiblingOrderShift,
+  applyWifeOrderShift,
   canonicalSpouseLabelNote,
   canonicalWifeOfNote,
   isStandaloneDaughterInLaw,
@@ -1863,8 +1864,9 @@ export function useGenealogyStore() {
       // thu_tu/chuyển nhà cũng dịch/đóng hở, con dâu chưa rõ chồng xếp
       // cuối. Thứ tự chèn chủ động thắng sắp theo tuổi.
       const shifted = applySiblingOrderShift(prevAll, updatedRows);
-      let nextAll = shifted.members;
-      const changedById = new Map(shifted.changedRows.map((m) => [m.id, m]));
+      const wifeShifted = applyWifeOrderShift(prevAll, shifted.changedRows);
+      let nextAll = wifeShifted.members;
+      const changedById = new Map(wifeShifted.changedRows.map((m) => [m.id, m]));
 
       // Chỉ sửa năm sinh (không chèn/đổi thứ tự): giữ công thức cũ sắp
       // anh chị em theo tuổi, và ghi kèm các hàng bị đổi thu_tu.
