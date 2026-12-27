@@ -1535,9 +1535,18 @@ export function App() {
           members={store.members}
           startId={branchExplorerId}
           avatarUrls={store.avatarUrls}
-          onClose={() => setBranchExplorerId(null)}
+          onClose={() => {
+            setBranchExplorerId(null);
+            window.history.replaceState(null, '', window.location.pathname + window.location.search);
+          }}
+          onBackToTree={(member) => {
+            setBranchExplorerId(null);
+            window.history.replaceState(null, '', window.location.pathname + window.location.search);
+            setFocusedRootId(member.id);
+          }}
           onOpenMember={(member) => {
             setBranchExplorerId(null);
+            window.history.replaceState(null, '', window.location.pathname + window.location.search);
             jumpAndFocusMember(member, true);
           }}
         />
