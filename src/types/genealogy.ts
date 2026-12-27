@@ -285,6 +285,7 @@ export const FIELD_LABELS: Record<CsvColumnKey, string> = {
   noi_an_tang: 'Nơi an táng',
   link_ban_do: 'Link Google Maps vị trí mộ',
   lien_he_facebook: 'Đường dẫn Facebook / Messenger',
+  hien_thi_in: 'Hiển thị trên phả đồ và bản in',
 };
 
 export const VAI_TRO_LABELS: Record<VaiTro, string> = {
