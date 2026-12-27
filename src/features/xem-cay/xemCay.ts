@@ -114,23 +114,8 @@ function orderedSiblingPositions(members: Member[]): Map<string, number> {
   for (const kids of kidsByFather(members).values()) orderedKids(kids, order).forEach((m, i) => pos.set(m.id, i));
   return pos;
 }
-function siblingCompare(members: Member[]): (a: Member, b: Member) => number {
-  const order = motherOrder(members), positions = orderedSiblingPositions(members);
-  return (a, b) => {
-    const fa = String(a.id_bo || '').trim();
-    if (fa && fa === String(b.id_bo || '').trim()) {
-      const pa = positions.get(a.id), pb = positions.get(b.id);
-      if (pa !== undefined && pb !== undefined && pa !== pb) return pa - pb;
-    }
-    const da = isStandaloneDaughterInLaw(a) ? 1 : 0, db = isStandaloneDaughterInLaw(b) ? 1 : 0;
-    if (da !== db) return da - db;
-    const ma = motherRank(a, order), mb = motherRank(b, order);
-    if (ma !== mb) return ma - mb;
-    return byPaperOrder(a, b);
-  };
-}
 function normalizeSiblingThuTu(members: Member[]): Member[] {
-  const pos = orderedSiblingPositions(members), nextOrder = new Map<string, number>();
+  const nextOrder = new Map<string, number>();
   for (const kids of kidsByFather(members).values()) orderedKids(kids, motherOrder(members)).forEach((m, i) => nextOrder.set(m.id, i + 1));
   if (!nextOrder.size) return members;
   return members.map((m) => nextOrder.has(m.id) && m.thu_tu !== nextOrder.get(m.id) ? { ...m, thu_tu: nextOrder.get(m.id)! } : m);
