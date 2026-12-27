@@ -285,6 +285,7 @@ const ChangeRow: React.FC<{
 
 interface SectionProps {
   member: Member;
+  members: Member[];
   role: UserRole;
   fetchMemberChanges: (memberId: string) => Promise<MemberChangesResult>;
   pendingRequests: PendingRequest[];
@@ -297,6 +298,7 @@ interface SectionProps {
 /** Mục "Lịch sử thay đổi" trong thẻ chi tiết một người. */
 export const MemberHistorySection: React.FC<SectionProps> = ({
   member,
+  members,
   role,
   fetchMemberChanges,
   pendingRequests,
