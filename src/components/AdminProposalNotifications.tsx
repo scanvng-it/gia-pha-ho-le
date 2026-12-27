@@ -3,6 +3,7 @@ import { Bell, ClipboardList, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { playNotificationChime } from '../utils/notificationSound';
 import type { Member, MemberMedia, MemberStoryProposal, PendingRequest } from '../types/genealogy';
+import { decodeWifeOrder, WIFE_ORDER_CHANGE_FIELD, WIFE_ORDER_REQUEST_TYPE } from '../utils/wifeOrder';
 
 type AdminNotice = {
   id: string;
@@ -97,15 +98,23 @@ export function AdminProposalNotifications({
         const isWifeProposal = isCreateNew &&
           String(changes.vai_tro?.new ?? '').trim() === 'vo_dau' &&
           Boolean(String(changes.id_chong?.new ?? '').trim());
+        const isWifeOrderChange = request.type === WIFE_ORDER_REQUEST_TYPE;
+        const wifeNames = (side: 'old' | 'new') =>
+          decodeWifeOrder(changes[WIFE_ORDER_CHANGE_FIELD]?.[side])
+            .map((id) => members.find((m) => m.id === id)?.ho_ten || 'Người trong gia phả');
         const husbandId = String(changes.id_chong?.new ?? '').trim();
-        const husband = husbandId ? members.find((m) => m.id === husbandId) : undefined;
+        const husband = husbandId ? members.find((m) => m.id === husbandId) : member;
         const newName = String(changes.ho_ten?.new ?? '').trim() || 'Người mới';
         next.push({
           id: 'request:' + request.req_id,
-          title: isWifeProposal ? 'Đề xuất thêm vợ · ' + newName : 'Có đề xuất mới cần duyệt',
-          detail: (isWifeProposal
-            ? 'Quan hệ với: ' + (husband?.ho_ten ? husband.ho_ten + ' (chồng)' : 'Chưa xác định được họ tên chồng')
-            : (member?.ho_ten || 'Hồ sơ thành viên')) +
+          title: isWifeOrderChange
+            ? 'Đề xuất đổi thứ tự vợ · ' + (husband?.ho_ten || 'Hồ sơ người chồng')
+            : isWifeProposal ? 'Đề xuất thêm vợ · ' + newName : 'Có đề xuất mới cần duyệt',
+          detail: (isWifeOrderChange
+            ? 'Thứ tự mới: ' + wifeNames('new').join(' → ')
+            : isWifeProposal
+              ? 'Quan hệ với: ' + (husband?.ho_ten ? husband.ho_ten + ' (chồng)' : 'Chưa xác định được họ tên chồng')
+              : (member?.ho_ten || 'Hồ sơ thành viên')) +
             (request.by ? ' · Người gửi: ' + request.by : ''),
           createdAt: Number(request.ts) || Date.now(),
         });
@@ -232,7 +241,25 @@ export function AdminProposalNotifications({
       if (document.visibilityState === 'visible') void load();
     };
     const channel = supabase.channel('admin-live-notification-badges')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'pending_requests' }, () => { void load(); })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'pending_requests' }, (payload) => {
+        const row = payload.new as { req_id?: string; type?: string };
+        if (row?.type === WIFE_ORDER_REQUEST_TYPE && row.req_id) {
+          const noticeId = 'request:' + row.req_id;
+          const storedIds = readKnownQueueIds();
+          if (knownIdsRef.current) {
+            if (!knownIdsRef.current.has(noticeId)) playNotificationChime();
+            knownIdsRef.current.add(noticeId);
+          } else if (storedIds !== null) {
+            const known = new Set(storedIds);
+            if (!known.has(noticeId)) playNotificationChime();
+            known.add(noticeId);
+            knownIdsRef.current = known;
+            try { localStorage.setItem(KNOWN_QUEUE_IDS_KEY, JSON.stringify([...known].slice(-1500))); } catch { /* ignore */ }
+          }
+        }
+        void load();
+      })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'pending_requests' }, () => { void load(); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'member_media' }, () => { void load(); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'member_editor_identity_change_requests' }, () => { void load(); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'member_real_name_change_requests' }, () => { void load(); })
