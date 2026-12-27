@@ -1,14 +1,15 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ArrowLeftRight, Users, X } from 'lucide-react';
 import { Member } from '../types/genealogy';
 import { calculateVietnameseKinship } from '../utils/genealogyRules';
+import { docToiLaAi, luuToiLaAi } from '../features/xem-cay/xemCay';
 
 interface KinshipModalProps {
   open: boolean;
   members: Member[];
   initialMemberA?: Member | null;
   onClose: () => void;
-  onShowPath?: (memberA: Member, memberB: Member) => void;
+  phanThem?: (memberA: Member, memberB: Member) => ReactNode;
 }
 
 export const KinshipModal: React.FC<KinshipModalProps> = ({
@@ -16,7 +17,7 @@ export const KinshipModal: React.FC<KinshipModalProps> = ({
   members,
   initialMemberA,
   onClose,
-  onShowPath,
+  phanThem,
 }) => {
   const [idA, setIdA] = useState<string>('');
   const [idB, setIdB] = useState<string>('');
@@ -32,7 +33,7 @@ export const KinshipModal: React.FC<KinshipModalProps> = ({
     if (initialMemberA) setIdA(initialMemberA.id);
     else {
       try {
-        const selfId = localStorage.getItem('gia_pha_toi_la_ai_v1');
+        const selfId = docToiLaAi();
         if (selfId && members.some((m) => m.id === selfId)) setIdA(selfId);
       } catch { /* bộ nhớ thiết bị không khả dụng */ }
     }
@@ -117,7 +118,7 @@ export const KinshipModal: React.FC<KinshipModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {/* Person A */}
             <div className="bg-white p-3 rounded-xl border border-stone-200 space-y-2">
-              <div className="flex items-center justify-between gap-2"><div className="text-xs font-bold text-red-900">Thành viên thứ nhất (A) · Tôi</div><button type="button" onClick={() => { if (!memberA) return; try { localStorage.setItem('gia_pha_toi_la_ai_v1', memberA.id); } catch { /* bỏ qua */ } }} className="text-[11px] px-2 py-1 rounded-lg bg-amber-100 text-amber-900 border border-amber-300 font-semibold">Đây là tôi</button></div>
+              <div className="flex items-center justify-between gap-2"><div className="text-xs font-bold text-red-900">Thành viên thứ nhất (A) · Tôi</div><button type="button" onClick={() => { if (memberA) luuToiLaAi(memberA.id); }} className="text-[11px] px-2 py-1 rounded-lg bg-amber-100 text-amber-900 border border-amber-300 font-semibold">Đây là tôi</button></div>
               <input
                 type="text"
                 value={filterA}
@@ -208,9 +209,7 @@ export const KinshipModal: React.FC<KinshipModalProps> = ({
               <div className="text-xs text-stone-700 bg-white/80 rounded-lg p-2.5 border border-amber-200/70">
                 <strong>Căn cứ phả hệ:</strong> {result.explanation}
               </div>
-              {memberA.id !== memberB.id && onShowPath && (
-                <button type="button" onClick={() => onShowPath(memberA, memberB)} className="w-full rounded-lg bg-red-900 hover:bg-red-800 text-white font-bold text-sm py-2.5 shadow-sm">Xem đường nối giữa hai người trên cây</button>
-              )}
+              {phanThem?.(memberA, memberB)}
             </div>
           )}
         </div>
