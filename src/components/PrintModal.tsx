@@ -483,7 +483,7 @@ export function PrintModal({ open, onClose, members, settings, avatarUrls, isAdm
           {/* B2 — Lịch sử ấn bản */}
           <section>
             <h3 className="font-bold text-stone-800 mb-2 flex items-center gap-2">
-              <BookOpen className="w-4 h-4 text-red-800" /> 2. Lịch sử ấn bản (chu kỳ 5–10 năm)
+              <BookOpen className="w-4 h-4 text-red-800" /> 3. Lịch sử ấn bản (chu kỳ 5–10 năm)
             </h3>
             <p className="text-sm text-stone-600 mb-2">
               Mỗi lần tải ảnh sẽ lưu 1 ấn bản (ngày in + phạm vi + số người) để lần in sau
@@ -521,7 +521,7 @@ export function PrintModal({ open, onClose, members, settings, avatarUrls, isAdm
           {/* B3 — Tra cứu phạm húy */}
           <section>
             <h3 className="font-bold text-stone-800 mb-2 flex items-center gap-2">
-              <Search className="w-4 h-4 text-red-800" /> 3. Tra cứu phạm húy (đặt tên cho con)
+              <Search className="w-4 h-4 text-red-800" /> 4. Tra cứu phạm húy (đặt tên cho con)
             </h3>
             <p className="text-sm text-stone-600 mb-2">
               Nhập tên định đặt cho con — app kiểm tra tên gọi có trùng với bề trên nào
@@ -574,35 +574,60 @@ export function PrintModal({ open, onClose, members, settings, avatarUrls, isAdm
           </section>
 
 
-          {/* Các lựa chọn bổ sung của riêng Họ Lê; giữ sau các mục theo bố cục tác giả. */}
-          <BanInVr6 members={printableMembers} settings={settings} scope={scope} calligraphyLeft={calligraphyLeft} calligraphyRight={calligraphyRight} />
+          {/* Mục 5 — các kiểu in mới, giữ đúng vị trí và cách nhóm như tác giả. */}
+          <section className="kieu-in-moi">
+            <h3 className="font-bold text-stone-800 mb-1 flex items-center gap-2">
+              <BookOpen className="w-4 h-4 text-red-800" /> 5. Kiểu in mới (lựa chọn thêm)
+            </h3>
+            <p className="text-sm text-stone-600 mb-3">
+              Các kiểu in thêm, đứng riêng. Hai lựa chọn in 120×240 ở mục 1 giữ nguyên như cũ.
+            </p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <section className="rounded-xl border border-stone-200 bg-white p-3 flex flex-col">
+                <div className="font-bold text-sm text-stone-800">Phả ký theo đời (sách A4)</div>
+                <p className="text-xs text-stone-600 mt-1 flex-1">
+                  Cả gia phả thành sách khổ A4: bìa, mục lục, mỗi đời một trang. Mỗi người ghi năm sinh, năm mất,
+                  ngày giỗ âm, bố mẹ, vợ và các con; người thiếu thông tin có dòng “Còn thiếu”.
+                  Bấm xem và in để in giấy hoặc lưu PDF.
+                </p>
+                <button type="button" onClick={() => setPhaKyOpen(true)} className="mt-2 self-start px-4 py-2 rounded-xl bg-red-800 hover:bg-red-900 text-white text-sm font-bold cursor-pointer inline-flex items-center gap-2">
+                  <BookOpen className="w-4 h-4" /> Xem và in Phả ký
+                </button>
+              </section>
 
-          <section className="rounded-xl border border-stone-200 bg-white p-4">
-            <h3 className="font-bold text-stone-800 mb-1">PDF in thử tại nhà (A4/A3)</h3>
-            <p className="text-sm text-stone-600 mb-3">Chia kiểu sơ đồ đang chọn thành nhiều tờ để in thử và ghép lại. Có lề máy in, đường dán chồng 10mm và nhãn hàng/cột. Chỉ tải PDF, không sửa dữ liệu.</p>
-            <div className="flex flex-wrap items-center gap-3 text-sm">
-              <label className="flex items-center gap-2">Giấy
-                <select value={pdfPaper} onChange={(e) => setPdfPaper(e.target.value as KhoGiay)} className="rounded-lg border border-stone-300 px-2 py-1">
-                  {(Object.keys(KHO_GIAY_MM) as KhoGiay[]).map((paper) => <option key={paper} value={paper}>{paper}</option>)}
-                </select>
-              </label>
-              <label className="flex items-center gap-2">Tỉ lệ
-                <select value={pdfScale} onChange={(e) => setPdfScale(Number(e.target.value) as TiLeIn)} className="rounded-lg border border-stone-300 px-2 py-1">
-                  {TI_LE_IN.map((scale) => <option key={scale} value={scale}>{Math.round(scale * 100)}%</option>)}
-                </select>
-              </label>
+              <section className="rounded-xl border border-stone-200 bg-white p-3 flex flex-col">
+                <div className="font-bold text-sm text-stone-800">PDF in thử ở nhà (giấy A4/A3)</div>
+                <p className="text-xs text-stone-600 mt-1">
+                  Cắt một bản 120×240 thành nhiều tờ để in máy in gia đình, ghép lại soát chữ trước khi ra tiệm.
+                  Mỗi tờ có lề máy in, nét đứt chỗ dán chồng 10mm và nhãn hàng, cột.
+                </p>
+                <div className="flex flex-wrap items-center gap-2 mt-2 text-sm">
+                  <label className="inline-flex items-center gap-1">
+                    Giấy
+                    <select value={pdfPaper} onChange={(e) => setPdfPaper(e.target.value as KhoGiay)} className="rounded-lg border border-stone-300 px-2 py-1">
+                      {(Object.keys(KHO_GIAY_MM) as KhoGiay[]).map((paper) => <option key={paper} value={paper}>{paper}</option>)}
+                    </select>
+                  </label>
+                  <label className="inline-flex items-center gap-1">
+                    Tỉ lệ
+                    <select value={pdfScale} onChange={(e) => setPdfScale(Number(e.target.value) as TiLeIn)} className="rounded-lg border border-stone-300 px-2 py-1">
+                      {TI_LE_IN.map((scale) => <option key={scale} value={scale}>{Math.round(scale * 100)}%</option>)}
+                    </select>
+                  </label>
+                </div>
+                <p className="text-sm text-stone-700 mt-2">
+                  Dự kiến: <b>{pdfPlan.to.length} tờ</b> ({pdfPlan.soHang} hàng × {pdfPlan.soCot} cột, giấy {pdfPlan.huong}).
+                  Sơ đồ: {choiceInfo.title}.
+                </p>
+                <button type="button" onClick={handleTestPdf} disabled={pdfBusy} className="mt-3 self-start px-4 py-2 rounded-xl border-2 border-red-800 text-red-800 hover:bg-red-50 disabled:opacity-50 text-sm font-bold cursor-pointer">
+                  {pdfBusy ? 'Đang tạo PDF…' : `Tải PDF in thử — ${pdfPaper} (${pdfPlan.to.length} tờ)`}
+                </button>
+                {pdfMessage && <p className="text-sm text-stone-700 mt-2">{pdfMessage}</p>}
+              </section>
+
+              <BanInVr6 members={printableMembers} settings={settings} scope={scope} calligraphyLeft={calligraphyLeft} calligraphyRight={calligraphyRight} />
             </div>
-            <p className="text-sm text-stone-700 mt-2">Dự kiến: <b>{pdfPlan.to.length} tờ</b> ({pdfPlan.soHang} hàng × {pdfPlan.soCot} cột, giấy {pdfPlan.huong}). Sơ đồ: {choiceInfo.title}.</p>
-            <button type="button" onClick={handleTestPdf} disabled={pdfBusy} className="mt-3 px-4 py-2 rounded-xl border-2 border-red-800 text-red-800 hover:bg-red-50 disabled:opacity-50 text-sm font-bold cursor-pointer">
-              {pdfBusy ? 'Đang tạo PDF…' : `Tải PDF in thử — ${pdfPaper} (${pdfPlan.to.length} tờ)`}
-            </button>
-            {pdfMessage && <p className="text-sm text-stone-700 mt-2">{pdfMessage}</p>}
           </section>
-
-          <section className="rounded-xl border border-red-200 bg-red-50/60 p-4">
-            <h3 className="font-bold text-stone-800 mb-1">Sách Gia phả khổ A4</h3>
-            <p className="text-sm text-stone-600 mb-3">Phả ký theo từng đời, có bìa, mục lục và quan hệ bố mẹ, vợ chồng, con cái. Có thể in giấy hoặc lưu thành PDF; không thay đổi dữ liệu.</p>
-            <button type="button" onClick={() => setPhaKyOpen(true)} className="px-4 py-2 rounded-xl bg-red-800 hover:bg-red-900 text-white text-sm font-bold cursor-pointer">Mở sách Gia phả A4</button>
           </section>
         </div>
       </div>
