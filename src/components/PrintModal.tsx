@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { X, Printer, Download, Search, BookOpen, Image as ImageIcon } from 'lucide-react';
+import { X, Printer, Download, Search, BookOpen, Image as ImageIcon, EyeOff, ChevronDown } from 'lucide-react';
 import type { AppSettings, Member } from '../types/genealogy';
 import { checkStatsConsistency, computeDataStats } from '../utils/dataRules.mjs';
 import { supabase } from '../lib/supabase';
@@ -9,7 +9,7 @@ import { BanInVr6 } from '../features/in-moi/ban-in-vr6/BanInVr6';
 import { KHO_GIAY_MM, TI_LE_IN, keHoachChiaTo, taoPdfChiaTo, type KhoGiay, type TiLeIn } from '../utils/pdfChiaTo';
 import { KHO_VE_THU, canvasCoNet, giaiPhongCanvas } from '../utils/veAnToan';
 import { isMobileOrIOS, MOBILE_EXPORT_WARNING } from '../utils/device';
-import { membersForPrint } from '../utils/printVisibility';
+import { hiddenPrintRows, membersForPrint } from '../utils/printVisibility';
 import {
   canvasToJpegBlob,
   countScopeMembers,
@@ -111,6 +111,7 @@ export function PrintModal({ open, onClose, members, settings, avatarUrls, isAdm
   const [editionsNote, setEditionsNote] = useState('');
   const [tabooQuery, setTabooQuery] = useState('');
   const [tabooSearched, setTabooSearched] = useState('');
+  const [hiddenListOpen, setHiddenListOpen] = useState(false);
   const previewRef = useRef<HTMLCanvasElement>(null);
   const renderToken = useRef(0);
 
@@ -351,6 +352,7 @@ export function PrintModal({ open, onClose, members, settings, avatarUrls, isAdm
     }
   };
 
+  const hiddenRows = useMemo(() => hiddenPrintRows(members), [members]);
   const tabooResults = useMemo(
     () => (tabooSearched ? findNameMatches(printableMembers, tabooSearched) : []),
     [tabooSearched, printableMembers],
@@ -469,6 +471,46 @@ export function PrintModal({ open, onClose, members, settings, avatarUrls, isAdm
 
 
 
+
+          {/* Danh sách ẩn trong file in — giữ đúng mục của tác giả */}
+          <section className="rounded-2xl border border-amber-200 bg-amber-50/70 p-3">
+            <button
+              type="button"
+              onClick={() => setHiddenListOpen((v) => !v)}
+              aria-expanded={hiddenListOpen}
+              className="flex min-h-11 w-full items-center justify-between gap-3 text-left cursor-pointer"
+            >
+              <span className="flex items-center gap-2 font-bold text-stone-800">
+                <EyeOff className="w-4 h-4 text-red-800" />
+                Danh sách ẩn trên phả đồ và file in ({hiddenRows.length} người)
+              </span>
+              <ChevronDown className={`w-5 h-5 shrink-0 text-stone-600 transition ${hiddenListOpen ? 'rotate-180' : ''}`} />
+            </button>
+            {hiddenListOpen && (
+              <div className="mt-2">
+                <p className="text-sm text-stone-600 mb-2">
+                  Những người đã tắt hiển thị trên phả đồ và file in. Dữ liệu gốc vẫn được giữ nguyên.
+                </p>
+                {hiddenRows.length === 0 ? (
+                  <div className="text-sm text-stone-500">Chưa có ai ẩn trên phả đồ và file in.</div>
+                ) : (
+                  <ul className="space-y-2">
+                    {hiddenRows.map(({ member, relation, birthYear, deathYear, deathAnniversary }) => (
+                      <li key={member.id} className="rounded-xl bg-white border border-amber-100 px-3 py-2">
+                        <span className="block font-bold text-red-900 break-words">{member.ho_ten}</span>
+                        <span className="block text-sm text-stone-600">
+                          Đời {member.doi}{relation ? ` • ${relation}` : ''}
+                        </span>
+                        <span className="block text-sm text-stone-600">
+                          Năm sinh: {birthYear || '—'} • Năm mất: {deathYear || '—'} • Ngày giỗ: {deathAnniversary ? `${deathAnniversary} ÂL` : '—'}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+          </section>
 
           {isAdmin && onEditorNameChange && (
             <FinalExportSection
