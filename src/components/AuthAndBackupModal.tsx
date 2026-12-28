@@ -406,6 +406,10 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
+    if (/\\.xlsx$/i.test(file.name) && file.size > 5 * 1024 * 1024) {
+      setStatusMsg('File Excel trên 5MB: lưu dạng file bảng tính nhẹ (CSV) rồi nhập lại giúp em.');
+      return;
+    }
     setBusy(true);
     setStatusMsg('');
     setExcelIssues(null);
@@ -660,7 +664,7 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
           </div>
 
           <div className="bg-white rounded-xl border border-amber-300 p-4 space-y-2.5">
-            <div className="font-bold text-stone-900 text-sm">Xuất Excel theo chi / nhánh / đời</div>
+            <div className="font-bold text-stone-900 text-sm">Xuất file</div>
             <div className="grid grid-cols-3 gap-2">
               <button type="button" onClick={() => setBranchMode('total')} className={`min-h-[44px] p-2 rounded-xl font-bold cursor-pointer border ${branchMode === 'total' ? 'bg-amber-600 text-white border-amber-600' : 'bg-white text-stone-800 border-stone-300 hover:bg-amber-50'}`}>Tổng gia phả</button>
               <button type="button" onClick={() => setBranchMode('generation')} className={`min-h-[44px] p-2 rounded-xl font-bold cursor-pointer border ${branchMode === 'generation' ? 'bg-amber-600 text-white border-amber-600' : 'bg-white text-stone-800 border-stone-300 hover:bg-amber-50'}`}>Theo đời</button>
@@ -677,144 +681,34 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
                 <select value={branchRootId} onChange={(e) => setBranchRootId(e.target.value)} className="w-full min-h-[44px] px-2.5 py-1.5 border border-stone-300 rounded-lg bg-white text-sm" aria-label="Chọn người đầu chi">
                   <option value="">— Chọn người đầu chi —</option>
                   {branchRoots
-                    .filter((m) => !branchSearch.trim() || m.ho_ten.toLocaleLowerCase('vi').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').includes(branchSearch.trim().toLocaleLowerCase('vi').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')))
+                    .filter((m) => !branchSearch.trim() || m.ho_ten.toLocaleLowerCase('vi').normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(branchSearch.trim().toLocaleLowerCase('vi').normalize('NFD').replace(/[\u0300-\u036f]/g, '')))
                     .slice(0, 200)
                     .map((m) => (<option key={m.id} value={m.id}>{m.ho_ten} — đời {m.doi}{m.nam_sinh ? `, sinh ${m.nam_sinh}` : ''}</option>))}
                 </select>
                 {branchRootId && <p className="text-stone-600">Chi này có <strong>{branchSel.members.length} người</strong> (đầu chi, vợ và con cháu).</p>}
               </div>
             )}
-            {branchExportLosses(branchSel).map((loss, i) => (<p key={i} className="text-amber-800">⚠️ {loss}</p>))}
-            <button type="button" disabled={busy || branchSel.members.length === 0 || (branchMode === 'branch' && !branchRootId)} onClick={() => void handleExportBranch()} className="w-full min-h-[48px] p-3 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white font-bold flex items-center justify-center gap-2 cursor-pointer">
+            {branchExportLosses(branchSel).map((l, i) => (<p key={i} className="text-amber-800">⚠️ {l}</p>))}
+            <button type="button" disabled={busy || branchSel.members.length === 0} onClick={() => void handleExportBranch()} className="w-full min-h-[48px] p-3 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white font-bold flex items-center justify-center gap-2 cursor-pointer">
               <FileSpreadsheet className="w-4 h-4" /> Xuất file{branchSel.members.length ? ` (${branchSel.members.length} người)` : ''}
             </button>
           </div>
 
-          <FinalExportSection
-            members={members}
-            buttonLabel="Xuất bản cuối (CSV 26 cột)"
-            editorName={editorName}
-            onEditorNameChange={onEditorNameChange}
-            onProceed={async (reasons) => {
-              await handleExportCsv(reasons);
-            }}
-          />
-
-          {/* Import Section */}
-          <div className="bg-white rounded-xl border border-stone-200 p-4 space-y-3">
-            <div className="font-bold text-stone-900 uppercase tracking-wider text-[11px]">
-              2. Nhập / Khôi phục dữ liệu (Import Upsert)
-            </div>
-
-            <div>
-              <label className="block font-bold text-stone-700 mb-1">
-                Bạn là ai? (ghi vào nhật ký sửa khi nhập file)
-              </label>
-              <input
-                type="text"
-                value={editorName}
-                onChange={(e) => onEditorNameChange(e.target.value)}
-                placeholder="Họ tên người nhập file (lưu lại cho lần sau)"
-                className="w-full px-2.5 py-1.5 border border-stone-300 rounded-lg bg-white"
-              />
-              <p className="mt-1 text-stone-500">
-                Người xác nhận / nguồn khi nhập CSV tự ghi là tên file. Trước khi ghi, app mở màn
-                hình So sánh (cờ đỏ Lùi phiên bản nếu file trả lại giá trị cũ). Xuất CSV kèm
-                thay-doi-tu-ban-truoc.csv + nhat-ky-sua.csv.
-              </p>
-            </div>
-
-            <div className="p-3 rounded-xl border border-sky-300 bg-sky-50 space-y-2">
-              <div className="font-bold text-sm text-sky-950 flex items-center gap-1">
-                Nhập gia phả từ Excel (file mẫu có cột STT)
-                <HelpButton topic="nhap_excel" />
+          <div className="bg-white rounded-xl border border-stone-200 p-4 space-y-2.5">
+            <div className="font-bold text-stone-900 text-sm flex items-center gap-1">Nhập file <HelpButton topic="nhap_excel" /></div>
+            <input value={editorName} onChange={(e) => onEditorNameChange(e.target.value)} placeholder="Họ tên người nhập file" className="w-full min-h-[44px] px-2.5 py-1.5 border border-stone-300 rounded-lg bg-white text-sm" />
+            <input ref={excelInputRef} type="file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" onChange={handleExcelFile} className="hidden" />
+            <button type="button" disabled={busy} onClick={() => excelInputRef.current?.click()} className="w-full min-h-[48px] p-3 rounded-xl bg-sky-700 hover:bg-sky-800 disabled:opacity-50 text-white font-bold flex items-center justify-center gap-2 text-sm cursor-pointer">
+              <Upload className="w-4 h-4" /> Nhập file Excel đã điền
+            </button>
+            <p className="text-xs text-stone-500">File Excel trên 5MB: lưu dạng file bảng tính nhẹ (CSV) rồi nhập.</p>
+            {excelIssues && (excelIssues.errors.length > 0 || excelIssues.warnings.length > 0) ? (
+              <div className="max-h-48 overflow-y-auto rounded-lg bg-white border border-stone-200 p-2 space-y-1 text-sm">
+                {excelIssues.errors.slice(0, 50).map((x, i) => (<div key={`e${i}`} className="text-rose-700 font-semibold">• {formatIssue(x)}</div>))}
+                {excelIssues.errors.length > 50 ? <div className="text-rose-700">… và {excelIssues.errors.length - 50} lỗi nữa.</div> : null}
+                {excelIssues.warnings.slice(0, 50).map((x, i) => (<div key={`w${i}`} className="text-amber-800">• {formatIssue(x)}</div>))}
               </div>
-              <p className="text-sm text-sky-950/90">
-                Chỉ thêm người mới, không sửa và không xoá ai đã có. Xem lại ở màn hình So sánh trước khi lưu.
-              </p>
-              <input
-                ref={excelInputRef}
-                type="file"
-                accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
-                onChange={handleExcelFile}
-                className="hidden"
-              />
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <a
-                  href={EXCEL_TEMPLATE_URL}
-                  download="mau-nhap-gia-pha.xlsx"
-                  className="min-h-[44px] p-2.5 rounded-xl border border-sky-400 bg-white hover:bg-sky-100 text-sky-950 font-bold flex items-center justify-center gap-1.5 text-sm"
-                >
-                  <Download className="w-4 h-4" /> Tải file mẫu
-                </a>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => excelInputRef.current?.click()}
-                  className="min-h-[44px] p-2.5 rounded-xl bg-sky-700 hover:bg-sky-800 disabled:opacity-50 text-white font-bold flex items-center justify-center gap-1.5 text-sm cursor-pointer"
-                >
-                  <Upload className="w-4 h-4" /> Chọn file Excel đã điền
-                </button>
-              </div>
-              {excelIssues && (excelIssues.errors.length > 0 || excelIssues.warnings.length > 0) ? (
-                <div className="max-h-48 overflow-y-auto rounded-lg bg-white border border-stone-200 p-2 space-y-1 text-sm">
-                  {excelIssues.errors.slice(0, 50).map((x, i) => (
-                    <div key={`e${i}`} className="text-rose-700 font-semibold">• {formatIssue(x)}</div>
-                  ))}
-                  {excelIssues.errors.length > 50 ? <div className="text-rose-700">… và {excelIssues.errors.length - 50} lỗi nữa.</div> : null}
-                  {excelIssues.warnings.slice(0, 50).map((x, i) => (
-                    <div key={`w${i}`} className="text-amber-800">• {formatIssue(x)}</div>
-                  ))}
-                </div>
-              ) : null}
-            </div>
-
-            <label className="flex items-center gap-2 text-stone-700 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={replaceAllMode}
-                onChange={(e) => setReplaceAllMode(e.target.checked)}
-                className="rounded border-stone-300"
-              />
-              <span>
-                Thay toàn bộ bằng file nhập — người không có trong file sẽ bị xóa, phải nhập lại
-                mật khẩu Admin khi xác nhận (Mặc định: chỉ áp dụng các ô khác dữ liệu hiện tại)
-              </span>
-            </label>
-
-            <input
-              ref={csvInputRef}
-              type="file"
-              accept=".csv,text/csv"
-              onChange={(e) => handleFileChange(e, 'csv')}
-              className="hidden"
-            />
-            <input
-              ref={jsonInputRef}
-              type="file"
-              accept=".json,application/json"
-              onChange={(e) => handleFileChange(e, 'json')}
-              className="hidden"
-            />
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => csvInputRef.current?.click()}
-                className="p-2.5 rounded-xl border-2 border-dashed border-emerald-400 bg-emerald-50/60 hover:bg-emerald-100 text-emerald-950 font-bold flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                <Upload className="w-4 h-4" /> Nhập từ file CSV (26 cột)
-              </button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => jsonInputRef.current?.click()}
-                className="p-2.5 rounded-xl border-2 border-dashed border-stone-400 bg-stone-50 hover:bg-stone-100 text-stone-900 font-bold flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                <Download className="w-4 h-4" /> Khôi phục từ file JSON
-              </button>
-            </div>
+            ) : null}
           </div>
 
           {statusMsg && (
