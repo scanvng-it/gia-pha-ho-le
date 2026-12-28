@@ -8,9 +8,9 @@ import {
 } from '../utils/dataRules.mjs';
 
 /**
- * Bảng Sức khỏe dữ liệu (mục 3): đếm theo từng quy tắc R1–R8, bấm vào
- * một quy tắc ra danh sách người + nút mở thẻ. R4 hiện gợi ý mẹ theo năm
- * sinh chỉ để hỏi, không tự điền.
+ * Bảng Kiểm tra gia phả (mục 3): đếm theo từng quy tắc, bấm vào một
+ * quy tắc ra danh sách người + nút mở thẻ. R4 cảnh báo thiếu bố/mẹ và
+ * chỉ gợi ý mẹ để hỏi, không tự điền.
  */
 export const DataHealthPanel: React.FC<{
   members: Member[];
@@ -26,7 +26,7 @@ export const DataHealthPanel: React.FC<{
   return (
     <div className="px-3 sm:px-5 py-2.5 bg-white border-b border-stone-200 text-xs shrink-0">
       <p className="font-bold text-stone-900 inline-flex items-center gap-1.5 mb-2">
-        <Activity className="w-4 h-4 text-red-800" /> Sức khỏe dữ liệu
+        <Activity className="w-4 h-4 text-red-800" /> Kiểm tra gia phả
         <span className="font-normal text-stone-500">
           ({result.stats.total} người • còn sống {result.stats.alive} • đã mất {result.stats.dead})
         </span>
@@ -50,7 +50,7 @@ export const DataHealthPanel: React.FC<{
               className={`px-2.5 py-1 rounded-lg border font-bold inline-flex items-center gap-1 cursor-pointer ${cls} ${isOpen ? 'ring-2 ring-red-800/40' : ''}`}
             >
               {n === 0 && <CheckCircle2 className="w-3.5 h-3.5" />}
-              {rule.code}: {n}
+              {rule.shortLabel}: {n}
               <span className="font-normal">
                 {rule.level === 'block' ? '(Chặn)' : '(Cảnh báo)'}
               </span>
