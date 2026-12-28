@@ -346,7 +346,7 @@ export function MemberDetailDrawer({
         : '#0369a1';
 
   return (
-    <div className="fixed inset-0 z-[110]" onClick={onClose}>
+    <div className="fixed inset-0 z-[200]" onClick={onClose}>
       <div className="absolute inset-0 bg-black/40" />
       <div
         className="absolute right-0 top-0 h-dvh w-full max-w-md bg-white shadow-2xl flex flex-col overflow-hidden"
@@ -897,7 +897,7 @@ export function MemberDetailDrawer({
         <div
           data-vung="chan"
           aria-hidden={bottomActionsHidden}
-          className="shrink-0 border-t border-stone-200 bg-white px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] space-y-2 max-h-[45dvh] overflow-y-auto overscroll-contain shadow-[0_-4px_10px_rgba(0,0,0,0.06)] transition-[max-height,opacity,padding] duration-200"
+          className="relative z-[210] shrink-0 border-t border-stone-200 bg-white px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] space-y-2 max-h-[45dvh] overflow-y-auto overscroll-contain shadow-[0_-4px_10px_rgba(0,0,0,0.06)] transition-[max-height,opacity,padding] duration-200"
           style={bottomActionsHidden ? { maxHeight: 0, opacity: 0, padding: 0, borderTopWidth: 0, pointerEvents: 'none' } : { maxHeight: '45dvh', opacity: 1 }}
         >
           {onConfirmMember && (
