@@ -31,9 +31,9 @@ const fake = {
 } as never;
 const result = await createHoLeZipBackup(fake);
 const files = unzipSync(result.bytes);
-const jsonName = Object.keys(files).find((name) => /^sao-luu-.*\\.json$/.test(name));
-const checkName = Object.keys(files).find((name) => /^kiem-.*\\.json$/.test(name));
-const csvName = Object.keys(files).find((name) => /^gia-pha-.*\\.csv$/.test(name));
+const jsonName = Object.keys(files).find((name) => /^sao-luu-.*\.json$/.test(name));
+const checkName = Object.keys(files).find((name) => /^kiem-.*\.json$/.test(name));
+const csvName = Object.keys(files).find((name) => /^gia-pha-.*\.csv$/.test(name));
 check('ZIP có đúng bộ file chính của tác giả', Boolean(jsonName && checkName && files['sha256.txt'] && csvName && files['DOC-TRUOC.txt']));
 check('ZIP có thư mục anh và manifest TSV', Boolean(files['anh/danh-sach-anh.tsv']));
 check('ZIP có đúng ảnh trong anh/', files['anh/avatars/D1_001/a.jpg']?.length === 4);
