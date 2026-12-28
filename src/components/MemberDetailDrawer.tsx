@@ -397,7 +397,7 @@ export function MemberDetailDrawer({
           {memberPendingCount > 0 && (
             <div className="rounded-xl border border-amber-300 bg-amber-50 p-3">
               <div className="flex items-center gap-1.5 font-bold text-amber-900">
-                <Clock className="w-4 h-4" /> Đề xuất đang chờ phê duyệt ({memberPendingCount})
+                <Clock className="w-3 h-3" /> Đề xuất đang chờ phê duyệt ({memberPendingCount})
               </div>
               <p className="mt-1 text-amber-900/80">
                 Đang có {memberPendingCount} đề xuất chờ Admin phê duyệt cho thành viên này
@@ -817,9 +817,9 @@ export function MemberDetailDrawer({
                     window.prompt('Copy link xác nhận theo chi của người này:', url);
                   }
                 }}
-                className="min-h-[32px] px-2.5 py-1 rounded-lg border border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-900 text-[11px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
+                className="min-h-[32px] px-2.5 py-1 rounded-lg border border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-900 text-[10px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
               >
-                <><Link2 className="w-3.5 h-3.5" />{branchLinkCopied ? 'Đã copy link xác nhận chi này!' : 'Copy link xác nhận chi này'}</>
+                <><Link2 className="w-3 h-3" />{branchLinkCopied ? 'Đã copy link xác nhận chi này!' : 'Copy link xác nhận chi này'}</>
               </button>
               <HelpButton topic="link_xac_nhan_chi" className="min-w-[28px] min-h-[28px]" />
               {role === 'admin' && onTogglePrintVisibility && (
@@ -903,7 +903,7 @@ export function MemberDetailDrawer({
                 </div>
               ) : (
                 <>
-                  <p className="text-sm leading-snug text-stone-700">
+                  <p className="text-xs leading-tight text-stone-700">
                     Đúng thì bấm "Xác nhận" và gõ tên bạn. Sai thì bấm "Đề xuất sửa".
                   </p>
                   {untickReason && (
@@ -912,7 +912,7 @@ export function MemberDetailDrawer({
                     </p>
                   )}
                   {!askName && (
-                    <div className="mt-2 grid grid-cols-3 gap-1.5">
+                    <div className="mt-1.5 grid grid-cols-3 gap-1">
                       <button
                         type="button"
                         disabled={!confirmationAvailable}
@@ -920,7 +920,7 @@ export function MemberDetailDrawer({
                           setConfirmError('');
                           setAskName('confirm');
                         }}
-                        className="min-h-[40px] w-full px-1.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 disabled:opacity-45 text-amber-950 text-[11px] font-extrabold inline-flex items-center justify-center gap-1 shadow-sm cursor-pointer"
+                        className="min-h-[32px] w-full px-1 py-0.5 rounded-md bg-amber-400 hover:bg-amber-300 disabled:opacity-45 text-amber-950 text-[10px] font-extrabold inline-flex items-center justify-center gap-1 shadow-sm cursor-pointer"
                       >
                         <ShieldCheck className="w-4 h-4" /> Xác nhận
                       </button>
