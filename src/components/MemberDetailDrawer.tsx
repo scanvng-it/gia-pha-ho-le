@@ -819,7 +819,7 @@ export function MemberDetailDrawer({
                 }}
                 className="min-h-[32px] px-2.5 py-1 rounded-lg border border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-900 text-[11px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
               >
-                <><Link2 className="w-3.5 h-3.5" />{branchLinkCopied ? 'Đã copy link chi!' : 'Copy link chi'}</>
+                <><Link2 className="w-3.5 h-3.5" />{branchLinkCopied ? 'Đã copy link xác nhận chi này!' : 'Copy link xác nhận chi này'}</>
               </button>
               {role === 'admin' && onTogglePrintVisibility && (
                 <>
@@ -911,7 +911,7 @@ export function MemberDetailDrawer({
                     </p>
                   )}
                   {!askName && (
-                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <div className="mt-2 grid grid-cols-3 gap-1.5">
                       <button
                         type="button"
                         disabled={!confirmationAvailable}
@@ -919,13 +919,13 @@ export function MemberDetailDrawer({
                           setConfirmError('');
                           setAskName('confirm');
                         }}
-                        className="min-h-[32px] px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 disabled:opacity-45 text-amber-950 text-xs font-extrabold inline-flex items-center gap-1 shadow-sm cursor-pointer"
+                        className="min-h-[40px] w-full px-1.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 disabled:opacity-45 text-amber-950 text-[11px] font-extrabold inline-flex items-center justify-center gap-1 shadow-sm cursor-pointer"
                       >
                         <ShieldCheck className="w-4 h-4" /> Xác nhận
                       </button>
                       <button
                         type="button"
-                        className="min-h-[32px] px-2.5 py-1 rounded-lg bg-red-800 hover:bg-red-900 text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                        className="min-h-[40px] w-full px-1.5 py-1 rounded-lg bg-red-800 hover:bg-red-900 text-white text-[11px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
                         onClick={() => onOpenProposalModal(member, 'edit')}
                       >
                         <Pencil className="w-3.5 h-3.5" /> Đề xuất sửa
@@ -933,10 +933,10 @@ export function MemberDetailDrawer({
                       {role === 'admin' && (
                         <button
                           type="button"
-                          className="min-h-[32px] px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer shadow-sm"
+                          className="min-h-[40px] w-full px-1.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer shadow-sm"
                           onClick={() => onOpenDirectAdminEdit(member)}
                         >
-                          <Pencil className="w-3.5 h-3.5" /> Sửa trực tiếp (Admin)
+                          <Pencil className="w-3.5 h-3.5 shrink-0" /> <span className="text-center leading-tight">Sửa trực tiếp (Admin)</span>
                         </button>
                       )}
                     </div>
