@@ -59,6 +59,14 @@ export const TRO_GIUP = {
       'Gõ tên vào ô tìm để tìm nhanh, gõ không dấu cũng được.',
     ],
   },
+  an_nguoi: {
+    tieuDe: 'Ẩn người này khỏi phả đồ',
+    noiDung: [
+      'Chỉ ẩn tên người này khỏi sơ đồ gia phả và bản in; không xóa hồ sơ.',
+      'Ảnh, ký ức, ngày giỗ và các quan hệ gia đình vẫn được giữ nguyên.',
+      'Muốn hiện lại, bấm nút “Hiện lại” ngay cạnh nút này.',
+    ],
+  },
   chi_tiet: {
     tieuDe: 'Thông tin một người',
     noiDung: [
