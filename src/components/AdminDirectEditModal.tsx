@@ -430,7 +430,7 @@ export const AdminDirectEditModal: React.FC<AdminDirectEditModalProps> = ({
   const sameName = sameNameInDoi(allMembers, draft.ho_ten, draft.doi, draft.id);
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/50 p-3 sm:p-5 backdrop-blur-[1px]">
+    <div className="fixed inset-0 z-[230] flex items-center justify-center bg-black/50 p-3 sm:p-5 backdrop-blur-[1px]">
       <div className="bg-[#fdfaf3] w-full max-w-3xl max-h-[92vh] rounded-2xl shadow-2xl border border-amber-900/20 flex flex-col overflow-hidden">
         <div className="px-5 py-3.5 bg-gradient-to-r from-stone-900 to-red-900 text-white flex items-center justify-between">
           <div>
