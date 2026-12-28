@@ -62,8 +62,10 @@ begin
   foreach v_table in array public._ho_le_zip_tables() loop
     execute format(
       'select coalesce(jsonb_agg(row_data order by row_data::text), ''[]''::jsonb), count(*) ' ||
-      'from (select to_jsonb(t) as row_data from public.%I t) s',
-      v_table
+      'from (select (to_jsonb(t) - case when %L = ''app_settings'' then ' ||
+      'array[''admin'',''member'',''admin_password'',''member_password'',''mat_khau'',''mat_khau_admin'',''mat_khau_thanh_vien'',''password'']::text[] ' ||
+      'else array[]::text[] end) as row_data from public.%I t) s',
+      v_table, v_table
     ) into v_rows, v_count;
 
     v_tables := v_tables || jsonb_build_object(
@@ -160,8 +162,8 @@ begin
 
   select count(*) into v_member_count from public.members;
   if v_member_count > 0
-     and coalesce(trim(p_xac_nhan), '') <> 'KHOI PHUC TOAN BO ' || v_member_count then
-    raise exception 'Can go dung: KHOI PHUC TOAN BO %', v_member_count;
+     and coalesce(trim(p_xac_nhan), '') <> 'GHI DE ' || v_member_count then
+    raise exception 'Can go dung: GHI DE %', v_member_count;
   end if;
 
   -- Chỉ chấp nhận danh sách media đã được tải lên bucket trước đó.
@@ -169,22 +171,15 @@ begin
     raise exception 'File thieu danh sach anh va tep media';
   end if;
 
-  -- Kiểm tra trước khi TRUNCATE: mọi tệp trong ZIP phải được tải lên đúng
-  -- bucket/path và có đúng dung lượng. Nếu thiếu một tệp, dừng khi dữ liệu
-  -- hiện tại vẫn còn nguyên.
-  if exists (
-    select 1
-      from jsonb_array_elements(p_backup->'storage_objects') expected
-      left join storage.objects actual
-        on actual.bucket_id = 'gia-pha-media'
-       and actual.name = expected->>'path'
-       and coalesce(actual.is_delete_marker, false) = false
-     where actual.name is null
-        or coalesce((actual.metadata->>'size')::bigint, 0)
-           <> coalesce((expected->>'size')::bigint, 0)
-  ) then
-    raise exception 'Thieu tep media hoac dung luong khong khop; du lieu hien tai chua bi thay doi';
-  end if;
+  -- Theo luồng của tác giả: giao dịch khôi phục database chạy trước;
+  -- ứng dụng tải các tệp trong ZIP lên Storage ngay sau khi RPC thành công.
+  -- Không yêu cầu ảnh đã tồn tại trong bucket trước khi bắt đầu khôi phục.
+
+  -- Giữ email nhắc giỗ và số ngày nhắc của project đích như hướng dẫn tác giả.
+  create temp table _ho_le_keep_reminder on commit drop as
+    select id, reminder_email, reminder_days_before
+      from public.app_settings
+     where coalesce(trim(reminder_email), '') <> '';
 
   -- Tắt trigger ghi lịch sử tự động trên members trong lúc phục hồi snapshot;
   -- bảng member_changes trong file sẽ được phục hồi nguyên trạng.
@@ -248,6 +243,14 @@ begin
     end if;
     v_result := v_result || jsonb_build_object(v_table, v_actual_count);
   end loop;
+
+  -- Email nhắc giỗ của project đích được giữ nguyên; các cài đặt gia phả khác
+  -- lấy theo snapshot đang khôi phục.
+  update public.app_settings dst
+     set reminder_email = src.reminder_email,
+         reminder_days_before = src.reminder_days_before
+    from _ho_le_keep_reminder src
+   where dst.id = src.id;
 
   -- Khôi phục giá trị sequence identity sau khi nạp ID tường minh.
   -- Nếu không đặt lại, lần ghi nhật ký đăng nhập tiếp theo có thể đụng ID cũ.
