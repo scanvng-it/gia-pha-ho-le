@@ -19,7 +19,7 @@ export interface HoLeZipResult { bytes: Uint8Array; fileName: string; people: nu
 export interface HoLeBackupMedia { path: string; bytes: Uint8Array; mimetype: string }
 export interface HoLeParsedBackup { backup: HoLeZipBackup; media: HoLeBackupMedia[]; jsonName: string; hasMediaManifest: boolean }
 
-const safePath = (p: string) => Boolean(p) && !p.startsWith('/') && !p.split('/').some((part) => !part || part === '.' || part === '..') && !p.includes('\\\\');
+const safePath = (p: string) => Boolean(p) && !p.startsWith('/') && !p.split('/').some((part) => !part || part === '.' || part === '..') && !p.includes('\\');
 
 export async function sha256Hex(bytes: Uint8Array | string): Promise<string> {
   const data = typeof bytes === 'string' ? strToU8(bytes) : bytes;
@@ -43,7 +43,7 @@ export function validateHoLeBackup(value: unknown, expectedProject = 'fdagqsofho
 
 function csvCell(value: string | number): string {
   const s = String(value ?? '');
-  return /[",\\n\\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
 function createSimpleCsv(rows: Record<string, unknown>[]): string {
@@ -52,7 +52,7 @@ function createSimpleCsv(rows: Record<string, unknown>[]): string {
   const inBranch = new Map(selection.members.map((m) => [m.id, m]));
   const lines = [BRANCH_HEADERS.map(csvCell).join(',')];
   for (const member of selection.members) lines.push(branchRowValues(member, inBranch).map(csvCell).join(','));
-  return '\\uFEFF' + lines.join('\\r\\n') + '\\r\\n';
+  return '\uFEFF' + lines.join('\r\n') + '\r\n';
 }
 
 function readme(backup: HoLeZipBackup, jsonName: string, csvName: string, mediaCount: number): string {
@@ -74,7 +74,7 @@ function readme(backup: HoLeZipBackup, jsonName: string, csvName: string, mediaC
     'Chỉ lưu ở nơi riêng tư, không gửi lên nhóm chat, không chia sẻ công khai.',
     '',
     'Khôi phục: đăng nhập Admin → Xuất nhập file dữ liệu → Khôi phục từ bản sao lưu → chọn nguyên file .zip này.',
-  ].join('\\r\\n');
+  ].join('\r\n');
 }
 
 export async function createHoLeZipBackup(
@@ -117,16 +117,16 @@ export async function createHoLeZipBackup(
   const files: Zippable = {
     [jsonName]: [strToU8(jsonText), { level: 6 }],
     [checkName]: [strToU8(JSON.stringify(checks, null, 1)), { level: 6 }],
-    'sha256.txt': [strToU8(`${await sha256Hex(jsonText)}  ${jsonName}\\n`), { level: 0 }],
+    'sha256.txt': [strToU8(`${await sha256Hex(jsonText)}  ${jsonName}\n`), { level: 0 }],
     [csvName]: [strToU8(createSimpleCsv(backup.tables.members?.rows ?? [])), { level: 6 }],
     'DOC-TRUOC.txt': [strToU8(readme(backup, jsonName, csvName, media.length)), { level: 6 }],
   };
-  const tsv = ['duong_dan\\tbyte\\tsha256\\tloai'];
+  const tsv = ['duong_dan\tbyte\tsha256\tloai'];
   for (const item of media) {
     files[`anh/${item.path}`] = [item.bytes, { level: 0 }];
-    tsv.push(`${item.path}\\t${item.bytes.length}\\t${await sha256Hex(item.bytes)}\\t${item.mimetype}`);
+    tsv.push(`${item.path}\t${item.bytes.length}\t${await sha256Hex(item.bytes)}\t${item.mimetype}`);
   }
-  files[`anh/${DANH_SACH_ANH}`] = [strToU8(tsv.join('\\n') + '\\n'), { level: 6 }];
+  files[`anh/${DANH_SACH_ANH}`] = [strToU8(tsv.join('\n') + '\n'), { level: 6 }];
   onProgress('Đang hoàn tất file ZIP');
   const bytes = zipSync(files);
   return { bytes, fileName: `sao-luu-gia-pha-${backup.project_ref}-${day}-${time}.zip`, people: backup.tables.members?.so_dong ?? 0, mediaCount: media.length, sha256: await sha256Hex(bytes) };
@@ -147,7 +147,7 @@ export function downloadHoLeZip(bytes: Uint8Array, fileName: string): void {
 export async function readHoLeBackupZip(bytes: Uint8Array): Promise<HoLeParsedBackup> {
   let files: Record<string, Uint8Array>;
   try { files = unzipSync(bytes); } catch { throw new Error('File nén hỏng hoặc không phải ZIP sao lưu.'); }
-  const jsonName = Object.keys(files).find((name) => /(^|\\/)sao-luu-[^/]+\\.json$/.test(name));
+  const jsonName = Object.keys(files).find((name) => /(^|\/)sao-luu-[^/]+\\.json$/.test(name));
   if (!jsonName) throw new Error('Trong ZIP không có file sao-luu-....json theo cấu trúc tác giả.');
   const root = jsonName.slice(0, jsonName.lastIndexOf('/') + 1);
   const jsonBytes = files[jsonName];
@@ -161,12 +161,12 @@ export async function readHoLeBackupZip(bytes: Uint8Array): Promise<HoLeParsedBa
   if (issues.length) throw new Error(issues.join(' '));
   const manifest = files[`${root}anh/${DANH_SACH_ANH}`];
   if (!manifest) throw new Error('ZIP thiếu anh/danh-sach-anh.tsv.');
-  const lines = strFromU8(manifest).trim().split(/\\r?\\n/);
+  const lines = strFromU8(manifest).trim().split(/\r?\n/);
   const media: HoLeBackupMedia[] = [];
   const declared = new Set<string>();
   for (const line of lines.slice(1)) {
     if (!line.trim()) continue;
-    const [path, byteText, hash, mimetype = ''] = line.split('\\t');
+    const [path, byteText, hash, mimetype = ''] = line.split('\t');
     if (!safePath(path) || declared.has(path)) throw new Error(`Đường dẫn media không hợp lệ hoặc trùng: ${path}.`);
     declared.add(path);
     const content = files[`${root}anh/${path}`];
