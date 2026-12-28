@@ -804,7 +804,7 @@ export function MemberDetailDrawer({
               {!confirmationAvailable &&
                 ' Luồng xác nhận chưa kích hoạt trên Supabase (cần chạy schema.sql).'}
             </p>
-            <div className="mt-2 flex flex-wrap gap-2">
+            <div className="mt-2 flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={async () => {
@@ -817,10 +817,24 @@ export function MemberDetailDrawer({
                     window.prompt('Copy link xác nhận theo chi của người này:', url);
                   }
                 }}
-                className="px-3 py-1.5 rounded-lg border border-amber-400 bg-amber-50 hover:bg-amber-100 text-amber-900 text-base font-bold cursor-pointer"
+                className="min-h-[36px] px-3 py-1.5 rounded-lg border border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-900 text-xs font-bold cursor-pointer"
               >
                 {branchLinkCopied ? 'Đã copy link chi!' : 'Copy link xác nhận chi này'}
               </button>
+              {role === 'admin' && onTogglePrintVisibility && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => void onTogglePrintVisibility(member, member.hien_thi_in === false)}
+                    className="min-h-[36px] px-3 py-1.5 rounded-lg border border-stone-300 bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-bold cursor-pointer"
+                  >
+                    {member.hien_thi_in === false ? 'Hiện lại người này' : 'Ẩn người này'}
+                  </button>
+                  <span className="text-xs text-stone-500" title="Ẩn chỉ giấu người này khỏi sơ đồ phả đồ và bản in. Hồ sơ, ảnh, ký ức và các quan hệ vẫn được giữ nguyên; có thể bấm Hiện lại bất cứ lúc nào.">
+                    <Info className="w-4 h-4" />
+                  </span>
+                </>
+              )}
             </div>
           </div>
 
@@ -872,17 +886,6 @@ export function MemberDetailDrawer({
           data-vung="chan"
           className="shrink-0 border-t border-stone-200 bg-white px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] space-y-2 max-h-[45dvh] overflow-y-auto overscroll-contain shadow-[0_-4px_10px_rgba(0,0,0,0.06)]"
         >
-          {role === 'admin' && onTogglePrintVisibility && (
-            <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <div className="font-bold text-amber-950">Hiển thị trên phả đồ và bản in</div>
-                <p className="text-xs text-stone-600">Ẩn chỉ giấu khỏi sơ đồ và bản in; hồ sơ, ảnh, ký ức và quan hệ vẫn được giữ.</p>
-              </div>
-              <button type="button" onClick={() => void onTogglePrintVisibility(member, member.hien_thi_in === false)} className="shrink-0 px-3 py-2 rounded-lg bg-red-800 text-white text-xs font-bold">
-                {member.hien_thi_in === false ? 'Hiện lại' : 'Ẩn thành viên'}
-              </button>
-            </div>
-          )}
           {onConfirmMember && (
             <div
               id="xac-nhan-cuoi-ho-so"
@@ -909,18 +912,36 @@ export function MemberDetailDrawer({
                       {untickReason}{confirmTime ? ` — ${confirmTime}` : ''}
                     </p>
                   )}
-                  {askName !== 'confirm' && (
-                    <button
-                      type="button"
-                      disabled={!confirmationAvailable}
-                      onClick={() => {
-                        setConfirmError('');
-                        setAskName('confirm');
-                      }}
-                      className="mt-1.5 px-5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 disabled:opacity-45 text-amber-950 text-base font-extrabold inline-flex items-center gap-2 shadow-sm cursor-pointer"
-                    >
-                      <ShieldCheck className="w-5 h-5" /> Xác nhận
-                    </button>
+                  {!askName && (
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={!confirmationAvailable}
+                        onClick={() => {
+                          setConfirmError('');
+                          setAskName('confirm');
+                        }}
+                        className="min-h-[36px] px-4 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 disabled:opacity-45 text-amber-950 text-sm font-extrabold inline-flex items-center gap-1.5 shadow-sm cursor-pointer"
+                      >
+                        <ShieldCheck className="w-4 h-4" /> Xác nhận
+                      </button>
+                      <button
+                        type="button"
+                        className="min-h-[36px] px-3 py-1.5 rounded-xl bg-red-800 hover:bg-red-900 text-white text-sm font-bold inline-flex items-center gap-1 cursor-pointer"
+                        onClick={() => onOpenProposalModal(member, 'edit')}
+                      >
+                        <Pencil className="w-3.5 h-3.5" /> Đề xuất sửa
+                      </button>
+                      {role === 'admin' && (
+                        <button
+                          type="button"
+                          className="min-h-[36px] px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-sm"
+                          onClick={() => onOpenDirectAdminEdit(member)}
+                        >
+                          <Pencil className="w-4 h-4" /> Sửa trực tiếp (Admin)
+                        </button>
+                      )}
+                    </div>
                   )}
                 </>
               )}
@@ -975,26 +996,6 @@ export function MemberDetailDrawer({
                     Hủy
                   </button>
                 </form>
-              )}
-              {!askName && (
-                <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-amber-200 pt-2">
-                  <button
-                    type="button"
-                    className="px-2.5 py-1.5 rounded-xl bg-red-800 hover:bg-red-900 text-white text-sm font-bold inline-flex items-center gap-1 cursor-pointer"
-                    onClick={() => onOpenProposalModal(member, 'edit')}
-                  >
-                    <Pencil className="w-3.5 h-3.5" /> Đề xuất sửa
-                  </button>
-                  {role === 'admin' && (
-                    <button
-                      type="button"
-                      className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-sm"
-                      onClick={() => onOpenDirectAdminEdit(member)}
-                    >
-                      <Pencil className="w-4 h-4" /> Sửa trực tiếp (Admin)
-                    </button>
-                  )}
-                </div>
               )}
               {confirmError && <p className="mt-1.5 text-base font-semibold text-rose-700">{confirmError}</p>}
               {!confirmationAvailable && (
