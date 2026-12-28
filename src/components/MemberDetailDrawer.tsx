@@ -135,7 +135,7 @@ export function MemberDetailDrawer({
     bottomActionsTimer.current = setTimeout(() => {
       setBottomActionsHidden(false);
       bottomActionsTimer.current = null;
-    }, 3000);
+    }, 2000);
   };
   const [assigningChildId, setAssigningChildId] = useState<string | null>(null);
   const [assignMotherError, setAssignMotherError] = useState('');
