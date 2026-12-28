@@ -1,8 +1,8 @@
 -- Họ Lê: ZIP backup/restore (chỉ tạo hàm; không tự chạy khôi phục).
--- Backup gồm toàn bộ bảng ứng dụng public và danh sách đường dẫn Storage.
--- Tệp nhị phân trong bucket gia-pha-media được đóng gói ở phía trình duyệt.
--- Restore chỉ chạy khi Admin xác nhận đúng số hồ sơ hiện có; toàn bộ DB restore
--- nằm trong một transaction. Tài khoản Supabase Auth/API keys không nằm trong ZIP.
+-- Gói ZIP và JSON theo cấu trúc tác giả v1.3.0; phần dữ liệu mở rộng đủ 19 bảng Họ Lê.
+-- Tệp ảnh được đóng gói/kiểm SHA-256 ở trình duyệt; sau RPC transaction thì app tải ảnh lại.
+-- Khôi phục chỉ chạy khi Admin xác nhận đúng số hồ sơ; lỗi ở bất kỳ bảng nào rollback toàn bộ DB.
+-- Không chứa mật khẩu; có email/vai trò tài khoản để tham chiếu, không khôi phục auth.users.
 
 create or replace function public._ho_le_zip_tables()
 returns text[]
