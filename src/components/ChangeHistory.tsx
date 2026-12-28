@@ -515,7 +515,7 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
       )}
       {state === 'ready' && timeline.length > 0 && (
         <div className="space-y-1.5 max-h-96 overflow-y-auto pr-0.5">
-          {timeline.map((entry, timelineIndex) => entry.kind === 'change' ? (
+          {timeline.map((entry, timelineIndex) => (entry.kind === 'change' ? (
             <ChangeRow
               key={`change-${entry.change.id}`}
               change={entry.change}
@@ -569,7 +569,7 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
               ))}
               {entry.request.note?.trim() && <p className="text-stone-600">Ghi chú: {entry.request.note}</p>}
             </article>
-          ))}
+          )))}
         </div>
       )}
     </section>
