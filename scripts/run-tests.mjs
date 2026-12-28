@@ -36,6 +36,7 @@ const tsTests = [
   'scripts/test-xoa-anh-031.ts',
   'scripts/test-port-ocach-032.ts',
   'scripts/test-xuat-excel-nhanh.ts',
+  'scripts/test-sao-luu-zip-ho-le.ts',
   'scripts/test-tien-do-dang-nhap-037.ts',
   'scripts/test-ban-in-o-ngang.ts',
   'scripts/test-xuat-jpeg.ts',
