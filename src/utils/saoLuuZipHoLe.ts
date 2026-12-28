@@ -33,9 +33,9 @@ export async function sha256Hex(bytes: Uint8Array | string): Promise<string> {
 
 export function validateHoLeBackup(value: unknown, expectedProject = 'fdagqsofhovegsbraxop'): string[] {
   const b = value as HoLeZipBackup | null;
-  if (!b || b.loai !== 'sao-luu-gia-pha' || Number(b.phien_ban) < 2) return ['File không đúng định dạng sao lưu gia phả Họ Lê.'];
+  if (!b || b.loai !== 'sao-luu-gia-pha' || !Number.isFinite(Number(b.phien_ban)) || Number(b.phien_ban) < 2) return ['File không đúng định dạng sao lưu gia phả Họ Lê.'];
   if (b.nguon !== expectedProject) return ['Bản sao lưu không thuộc đúng project Gia Phả Họ Lê.'];
-  if (!b.du_lieu || !b.kiem?.bang || !Array.isArray(b.kiem.anh)) return ['File thiếu dữ liệu bảng hoặc danh sách ảnh.'];
+  if (!b.du_lieu || !b.kiem?.bang || !Array.isArray(b.kiem.anh) || !Array.isArray(b.tai_khoan) || !b.kiem.tai_khoan) return ['File thiếu dữ liệu bảng hoặc danh sách ảnh.'];
   const errors: string[] = [];
   for (const name of HO_LE_TABLES) {
     const rows = b.du_lieu[name];
