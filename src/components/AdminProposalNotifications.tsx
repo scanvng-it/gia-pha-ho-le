@@ -249,8 +249,10 @@ export function AdminProposalNotifications({
           if (knownIdsRef.current) {
             if (!knownIdsRef.current.has(noticeId)) playNotificationChime();
             knownIdsRef.current.add(noticeId);
-          } else if (storedIds !== null) {
-            const known = new Set(storedIds);
+          } else {
+            // Khi thiết bị chưa có danh sách ID đã biết, INSERT mới vẫn phải
+            // phát chuông; sau đó ghi nhận ID để tránh kêu lặp ở lần tải tiếp.
+            const known = new Set(storedIds ?? []);
             if (!known.has(noticeId)) playNotificationChime();
             known.add(noticeId);
             knownIdsRef.current = known;
