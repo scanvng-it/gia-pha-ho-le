@@ -221,7 +221,7 @@ begin
   -- Identity tables are restored only within the same Supabase project,
   -- because their auth_user_id values refer to existing auth.users rows.
   foreach v_table in array public._ho_le_zip_tables() loop
-    v_rows := p_backup->'tables'->v_table->'rows';
+    v_rows := p_backup->'du_lieu'->v_table;
     if jsonb_array_length(v_rows) > 0 then
       select string_agg(format('%I', c.column_name), ', ' order by c.ordinal_position)
       into v_cols
