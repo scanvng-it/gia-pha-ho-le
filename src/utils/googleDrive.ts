@@ -3,7 +3,7 @@ const SCOPE = 'https://www.googleapis.com/auth/drive.file';
 const GIS_SRC = 'https://accounts.google.com/gsi/client';
 export const THU_MUC_DRIVE = 'Sao lưu gia phả';
 export const googleClientId = ((import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined) ?? '').trim();
-export const coDrive = /\\.apps\\.googleusercontent\\.com$/.test(googleClientId);
+export const coDrive = /\.apps\.googleusercontent\.com$/.test(googleClientId);
 interface TokenResponse { access_token?: string; error?: string; error_description?: string }
 interface TokenClient { requestAccessToken: (o?: { prompt?: string }) => void }
 interface GoogleOAuth2 { initTokenClient: (cfg: { client_id: string; scope: string; callback: (r: TokenResponse) => void; error_callback?: (e: { type?: string; message?: string }) => void }) => TokenClient }
