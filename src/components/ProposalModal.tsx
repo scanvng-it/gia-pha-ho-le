@@ -527,7 +527,7 @@ export const ProposalModal: React.FC<ProposalModalProps> = ({
     mode === 'edit' && activeMember ? identityChangeWarnings(activeMember, draft) : [];
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-3 sm:p-5 backdrop-blur-[1px]">
+    <div className="fixed inset-0 z-[230] flex items-center justify-center bg-black/50 p-3 sm:p-5 backdrop-blur-[1px]">
       <div className="bg-[#fdfaf3] w-full max-w-2xl max-h-[92vh] rounded-2xl shadow-2xl border border-amber-900/20 flex flex-col overflow-hidden">
         {/* Header */}
         <div className="px-5 py-4 bg-gradient-to-r from-red-900 to-red-800 text-white flex items-center justify-between">
