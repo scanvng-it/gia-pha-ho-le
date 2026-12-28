@@ -64,6 +64,8 @@ interface OrgChartCanvasProps {
   hideLegendBar?: boolean;
   /** Đăng ký 3 thao tác Đời 1–4/Mở hết/Thu gọn để App gọi từ header. */
   onRegisterTreeControls?: (actions: TreeControlActions | null) => void;
+  /** Thu gọn phần đầu khi bắt đầu thao tác zoom cây bằng hai ngón tay. */
+  onPinchZoomStart?: () => void;
   // Interactive Admin Edit Mode props (used in Tab Sửa thông tin & Nối nhánh)
   editableMode?: boolean;
   connectingSource?: Member | null;
@@ -90,6 +92,7 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
   avatarUrls,
   hideLegendBar = false,
   onRegisterTreeControls,
+  onPinchZoomStart,
   editableMode = false,
   connectingSource = null,
   onStartConnect,
@@ -501,6 +504,7 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
     if (!el) return;
 
     if (e.touches.length === 2) {
+      onPinchZoomStart?.();
       dragStateRef.current.isDragging = false;
       const t1 = e.touches[0];
       const t2 = e.touches[1];
