@@ -141,7 +141,7 @@ begin
 
   if p_backup is null
      or p_backup->>'loai' is distinct from 'sao-luu-gia-pha'
-     or (p_backup->>'phien_ban')::integer < 2 then
+     or coalesce((p_backup->>'phien_ban')::integer, 0) < 2 then
     raise exception 'File khong dung dinh dang sao luu Gia Pha Ho Le';
   end if;
 
