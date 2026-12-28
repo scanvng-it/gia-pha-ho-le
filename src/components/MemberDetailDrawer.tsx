@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { X, Users, Calendar, MapPin, Phone, ShieldCheck, Cake, Heart, Info, AlertTriangle, Clock, GitBranch, Pencil, UserPlus, HeartHandshake, Facebook, Link2, Eye, EyeOff } from 'lucide-react';
 import type { Member, MemberChange, MemberMedia, MemberStory, MemberStoryProposal, PendingRequest, UserRole } from '../types/genealogy';
 import { MemberMediaSections } from './MemberMediaSections';
@@ -124,6 +124,19 @@ export function MemberDetailDrawer({
   onToggleGioSelected,
 }: Props) {
   const [avatarZoom, setAvatarZoom] = useState(false);
+  const [bottomActionsHidden, setBottomActionsHidden] = useState(false);
+  const bottomActionsTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (bottomActionsTimer.current) clearTimeout(bottomActionsTimer.current);
+  }, []);
+  const handleProfileScroll = () => {
+    setBottomActionsHidden(true);
+    if (bottomActionsTimer.current) clearTimeout(bottomActionsTimer.current);
+    bottomActionsTimer.current = setTimeout(() => {
+      setBottomActionsHidden(false);
+      bottomActionsTimer.current = null;
+    }, 3000);
+  };
   const [assigningChildId, setAssigningChildId] = useState<string | null>(null);
   const [assignMotherError, setAssignMotherError] = useState('');
   const [motherDraft, setMotherDraft] = useState<Record<string, boolean>>({});
@@ -333,7 +346,7 @@ export function MemberDetailDrawer({
         : '#0369a1';
 
   return (
-    <div className="fixed inset-0 z-[60]" onClick={onClose}>
+    <div className="fixed inset-0 z-[110]" onClick={onClose}>
       <div className="absolute inset-0 bg-black/40" />
       <div
         className="absolute right-0 top-0 h-dvh w-full max-w-md bg-white shadow-2xl flex flex-col overflow-hidden"
@@ -391,7 +404,7 @@ export function MemberDetailDrawer({
           </div>
         </div>
 
-        <div data-vung="giua" className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
+        <div data-vung="giua" onScroll={handleProfileScroll} className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
         <div className="p-5 space-y-5 text-sm">
           {phanThem?.(member).giua}
           {memberPendingCount > 0 && (
@@ -883,7 +896,8 @@ export function MemberDetailDrawer({
         </div>
         <div
           data-vung="chan"
-          className="shrink-0 border-t border-stone-200 bg-white px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] space-y-2 max-h-[45dvh] overflow-y-auto overscroll-contain shadow-[0_-4px_10px_rgba(0,0,0,0.06)]"
+          aria-hidden={bottomActionsHidden}
+          className={`shrink-0 border-t border-stone-200 bg-white px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] space-y-2 overflow-y-auto overscroll-contain shadow-[0_-4px_10px_rgba(0,0,0,0.06)] transition-[max-height,opacity,padding] duration-200 ${bottomActionsHidden ? "max-h-0 opacity-0 !p-0 border-t-0 pointer-events-none" : "max-h-[45dvh] opacity-100"}`}
         >
           {onConfirmMember && (
             <div
