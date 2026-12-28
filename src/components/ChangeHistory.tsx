@@ -437,6 +437,28 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
       return false;
     });
   };
+  // Đánh số theo đúng quy tắc lịch sử Họ Lê: chỉ các đề xuất CÒN CHỜ
+  // mới có số # và nền nhấn. Đã hủy/đã duyệt/đã từ chối vẫn giữ log
+  // kiểm toán nhưng không mang số hoặc màu của đề xuất đang chờ.
+  const pendingRequestNumbers = new Map<string, number>();
+  const pendingChangeNumbers = new Map<string, number>();
+  let nextPendingNumber = 1;
+  timeline.forEach((entry) => {
+    if (
+      entry.kind === 'request' &&
+      entry.event === 'submitted' &&
+      entry.request.status === 'PENDING'
+    ) {
+      pendingRequestNumbers.set(entry.request.req_id, nextPendingNumber++);
+    } else if (
+      entry.kind === 'change' &&
+      isProposalChange(entry.change) &&
+      isStillPendingChange(entry.change)
+    ) {
+      pendingChangeNumbers.set(entry.change.id, nextPendingNumber++);
+    }
+  });
+
   useEffect(() => {
     let cancelled = false;
     setState('loading');
@@ -515,11 +537,11 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
       )}
       {state === 'ready' && timeline.length > 0 && (
         <div className="space-y-1.5 max-h-96 overflow-y-auto pr-0.5">
-          {timeline.map((entry, timelineIndex) => (entry.kind === 'change' ? (
+          {timeline.map((entry) => (entry.kind === 'change' ? (
             <ChangeRow
               key={`change-${entry.change.id}`}
               change={entry.change}
-              pendingNumber={timelineIndex + 1}
+              pendingNumber={pendingChangeNumbers.get(entry.change.id)}
               isPendingProposal={isStillPendingChange(entry.change)}
               canRestore={role === 'admin' && Boolean(onRestoreChange)}
               restoring={restoringId === entry.change.id}
@@ -534,7 +556,9 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
             >
               <div className="flex flex-wrap items-center gap-2">
                 <strong className="text-stone-900">
-                  <span className="mr-1.5 inline-flex items-center rounded bg-sky-200 px-1.5 py-0.5 text-sky-900">#{timelineIndex + 1}</span>
+                  {pendingRequestNumbers.has(entry.request.req_id) && entry.event === 'submitted'
+                    ? <span className="mr-1.5 inline-flex items-center rounded bg-sky-200 px-1.5 py-0.5 text-sky-900">#{pendingRequestNumbers.get(entry.request.req_id)}</span>
+                    : null}
                   {entry.event === 'cancelled'
                     ? 'Thành viên hủy đề xuất'
                     : entry.event === 'reviewed'
