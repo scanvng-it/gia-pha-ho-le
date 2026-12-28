@@ -249,6 +249,14 @@ begin
     v_result := v_result || jsonb_build_object(v_table, v_actual_count);
   end loop;
 
+  -- Khôi phục giá trị sequence identity sau khi nạp ID tường minh.
+  -- Nếu không đặt lại, lần ghi nhật ký đăng nhập tiếp theo có thể đụng ID cũ.
+  perform setval(
+    pg_get_serial_sequence('public.member_login_events', 'id'),
+    coalesce((select max(id) from public.member_login_events), 1),
+    exists (select 1 from public.member_login_events)
+  );
+
   alter table public.family_chat_messages enable trigger user;
   alter table public.pending_requests enable trigger user;
   alter table public.members enable trigger user;
