@@ -492,7 +492,12 @@ export function applySiblingOrderShift(
 
     // Giữ nguyên vị trí tương đối của anh chị em không chèn chủ động,
     // rồi chèn từng hàng chủ động vào đúng Thứ N (dịch người cũ +1).
-    const ordered: Member[] = prevKids.filter((m) => finalIds.has(m.id) && !isExplicit(nextById.get(m.id)!));
+    // Nền lấy bản cuối (id_me mới) và xếp theo đúng thứ tự hiển thị của tác giả.
+    const bySiblingOrder = siblingComparator([...nextById.values()]);
+    const ordered: Member[] = prevKids
+      .filter((m) => finalIds.has(m.id) && !isExplicit(nextById.get(m.id)!))
+      .map((m) => nextById.get(m.id)!)
+      .sort(bySiblingOrder);
     const explicit = finalKids
       .filter(isExplicit)
       .sort(
@@ -509,7 +514,7 @@ export function applySiblingOrderShift(
     const placed = new Set(ordered.map((m) => m.id));
     for (const kid of finalKids
       .filter((m) => !placed.has(m.id))
-      .sort((a, b) => (a.thu_tu || 999) - (b.thu_tu || 999) || a.id.localeCompare(b.id))) {
+      .sort(bySiblingOrder)) {
       ordered.push(kid);
     }
     ordered.forEach((m, i) => assignedThuTu.set(m.id, i + 1));
@@ -636,9 +641,9 @@ export function computeEldestSonIds(members: Member[]): {
   }
   const eldestSonIds = new Set<string>();
   for (const kids of kidsByFather.values()) {
-    const sons = kids
-      .filter((k) => k.gioi_tinh === 'Nam')
-      .sort((a, b) => (a.thu_tu || 99) - (b.thu_tu || 99));
+    // Con trưởng theo đúng thứ tự hiển thị (nhóm mẹ, tuổi và thứ tự ổn định).
+  const bySiblingOrder = siblingComparator(members);
+  const sons = kids.filter((k) => k.gioi_tinh === 'Nam').sort(bySiblingOrder);
     if (sons.length > 0) eldestSonIds.add(sons[0].id);
   }
   const directGrandsonIds = new Set<string>();
@@ -1084,13 +1089,15 @@ export function getFamilyRelations(members: Member[], memberId: string): FamilyR
   }
   // Con của một người: suất đinh/con_gai theo bố/mẹ (cây vẫn nhóm theo bố);
   // vợ/con dâu theo id_me (các con đã gán mẹ là người này).
+  // Dùng cùng bộ so sánh của cây: nhóm theo mẹ/thứ vợ, tuổi và thứ tự ổn định.
+  const bySiblingOrder = siblingComparator(members);
   const children = members
     .filter((m) => (member.vai_tro === 'vo_dau' ? m.id_me === member.id : m.id_bo === member.id))
-    .sort((a, b) => (a.thu_tu ?? 999) - (b.thu_tu ?? 999));
+    .sort(bySiblingOrder);
   const siblings = parentLink
     ? members
         .filter((m) => m.id !== member.id && m.id_bo === parentLink.id)
-        .sort(compareSiblings)
+        .sort(bySiblingOrder)
     : [];
   const daughters = children.filter((c) => c.vai_tro === 'con_gai');
   return { father, mother, parentLink, fatherWives, spouse, children, siblings, daughters };
