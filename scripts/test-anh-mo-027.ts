@@ -99,6 +99,14 @@ check('khung: hàng nút nằm ở chân', iChan < iNut);
 check('khung: đang gõ tên thì ẩn hàng nút', /\{!askName && \(\s*<div className="flex flex-wrap gap-1\.5">/.test(khung));
 check('khung: chừa vùng an toàn đáy iPhone', khung.includes('env(safe-area-inset-bottom)'));
 
+// 12. Các khung mở từ nút hồ sơ phải nổi trên hồ sơ (z-200) và cây (z-90).
+const proposalModal = readFileSync('src/components/ProposalModal.tsx', 'utf8');
+const kinshipModal = readFileSync('src/components/KinshipModal.tsx', 'utf8');
+const directAdminModal = readFileSync('src/components/AdminDirectEditModal.tsx', 'utf8');
+check('khung đề xuất/thêm con/thêm vợ nổi trên hồ sơ', /fixed inset-0 z-\\[230\\]/.test(proposalModal));
+check('khung xem quan hệ nổi trên hồ sơ', /fixed inset-0 z-\\[230\\]/.test(kinshipModal));
+check('khung sửa trực tiếp Admin nổi trên hồ sơ', /fixed inset-0 z-\\[230\\]/.test(directAdminModal));
+
 // 11. Năm mất: lệnh 028 thay cách hiện của 027 (chỉ năm); kiểm chi tiết ở test-028.
 check('khung chi tiết dùng chiNam cho năm mất', drawer.includes("value={chiNam(member.ngay_mat) || '—'}"));
 
