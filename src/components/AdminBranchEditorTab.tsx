@@ -1385,6 +1385,21 @@ export const AdminBranchEditorTab: React.FC<AdminBranchEditorTabProps> = ({
                           );
                         }
 
+                        if (col === 'id_bo' && (merged.vai_tro === 'vo_dau' || Number(merged.doi) <= 1)) {
+                          return (
+                            <td key={col} className="p-0.5 border-r border-stone-200">
+                              <div className="w-56 px-2 py-1 rounded bg-[#F8696B] text-red-950 text-center select-none" title="Ô đỏ đã khóa theo vai trò">—</div>
+                            </td>
+                          );
+                        }
+                        if (col === 'id_chong' && merged.vai_tro !== 'vo_dau') {
+                          return (
+                            <td key={col} className="p-0.5 border-r border-stone-200">
+                              <div className="w-56 px-2 py-1 rounded bg-[#F8696B] text-red-950 text-center select-none" title="Ô đỏ đã khóa theo vai trò">—</div>
+                            </td>
+                          );
+                        }
+
                         if (col === 'id_bo' || col === 'id_chong') {
                           // Lệnh 013: chọn theo dòng dõi thay cho danh sách "[Đời N] Tên".
                           return (
@@ -1395,13 +1410,21 @@ export const AdminBranchEditorTab: React.FC<AdminBranchEditorTabProps> = ({
                                   value={String(val ?? '')}
                                   onChange={(id) => updateExcelCell(row.id, col, id)}
                                   title={col === 'id_chong' ? `Chọn chồng cho ${tenDep(merged)}` : `Chọn bố/mẹ nối cho ${tenDep(merged)}`}
-                                  placeholder="-- Chưa nối --"
+                                  placeholder="— Chọn người —"
                                   vaiTro={col === 'id_chong' ? ['xuat_dinh'] : ['xuat_dinh', 'con_gai']}
                                   defaultDoi={col === 'id_chong' ? Number(merged.doi) || null : Number(merged.doi) > 1 ? Number(merged.doi) - 1 : null}
                                   excludeIds={new Set([row.id])}
                                   compact
                                 />
                               </div>
+                            </td>
+                          );
+                        }
+
+                        if (col === 'id_me' && (merged.vai_tro === 'vo_dau' || Number(merged.doi) <= 1)) {
+                          return (
+                            <td key={col} className="p-0.5 border-r border-stone-200">
+                              <div className="w-44 px-2 py-1 rounded bg-[#F8696B] text-red-950 text-center select-none" title="Ô đỏ đã khóa theo vai trò">—</div>
                             </td>
                           );
                         }
@@ -1429,7 +1452,7 @@ export const AdminBranchEditorTab: React.FC<AdminBranchEditorTabProps> = ({
                                 className="w-44 px-1.5 py-1 rounded bg-transparent focus:bg-white focus:outline-none focus:ring-1 focus:ring-red-700 disabled:text-stone-400"
                                 title="Mẹ — chọn trong các vợ của bố"
                               >
-                                <option value="">-- Chưa gán mẹ --</option>
+                                <option value="">— Chọn mẹ —</option>
                                 {current && (
                                   <option value={current.id}>
                                     {current.ho_ten} — hiện tại
