@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { X, Users, Calendar, MapPin, Phone, ShieldCheck, Cake, Heart, Info, AlertTriangle, Clock, GitBranch, Pencil, UserPlus, HeartHandshake, Facebook } from 'lucide-react';
+import { X, Users, Calendar, MapPin, Phone, ShieldCheck, Cake, Heart, Info, AlertTriangle, Clock, GitBranch, Pencil, UserPlus, HeartHandshake, Facebook, Link2, Eye, EyeOff } from 'lucide-react';
 import type { Member, MemberChange, MemberMedia, MemberStory, MemberStoryProposal, PendingRequest, UserRole } from '../types/genealogy';
 import { MemberMediaSections } from './MemberMediaSections';
 import { MoPhanSection } from './MoPhanSection';
@@ -817,22 +817,20 @@ export function MemberDetailDrawer({
                     window.prompt('Copy link xác nhận theo chi của người này:', url);
                   }
                 }}
-                className="min-h-[36px] px-3 py-1.5 rounded-lg border border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-900 text-xs font-bold cursor-pointer"
+                className="min-h-[32px] px-2.5 py-1 rounded-lg border border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-900 text-[11px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
               >
-                {branchLinkCopied ? 'Đã copy link chi!' : 'Copy link xác nhận chi này'}
+                <><Link2 className="w-3.5 h-3.5" />{branchLinkCopied ? 'Đã copy link chi!' : 'Copy link chi'}</>
               </button>
               {role === 'admin' && onTogglePrintVisibility && (
                 <>
                   <button
                     type="button"
                     onClick={() => void onTogglePrintVisibility(member, member.hien_thi_in === false)}
-                    className="min-h-[36px] px-3 py-1.5 rounded-lg border border-stone-300 bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-bold cursor-pointer"
+                    className="min-h-[32px] px-2.5 py-1 rounded-lg border border-stone-300 bg-stone-100 hover:bg-stone-200 text-stone-800 text-[11px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
                   >
-                    {member.hien_thi_in === false ? 'Hiện lại người này' : 'Ẩn người này'}
+                    {member.hien_thi_in === false ? <><Eye className="w-3.5 h-3.5" />Hiện lại</> : <><EyeOff className="w-3.5 h-3.5" />Ẩn người này</>}
                   </button>
-                  <span className="text-xs text-stone-500" title="Ẩn chỉ giấu người này khỏi sơ đồ phả đồ và bản in. Hồ sơ, ảnh, ký ức và các quan hệ vẫn được giữ nguyên; có thể bấm Hiện lại bất cứ lúc nào.">
-                    <Info className="w-4 h-4" />
-                  </span>
+                  <HelpButton topic="an_nguoi" className="min-w-[28px] min-h-[28px]" />
                 </>
               )}
             </div>
@@ -921,13 +919,13 @@ export function MemberDetailDrawer({
                           setConfirmError('');
                           setAskName('confirm');
                         }}
-                        className="min-h-[36px] px-4 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 disabled:opacity-45 text-amber-950 text-sm font-extrabold inline-flex items-center gap-1.5 shadow-sm cursor-pointer"
+                        className="min-h-[32px] px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 disabled:opacity-45 text-amber-950 text-xs font-extrabold inline-flex items-center gap-1 shadow-sm cursor-pointer"
                       >
                         <ShieldCheck className="w-4 h-4" /> Xác nhận
                       </button>
                       <button
                         type="button"
-                        className="min-h-[36px] px-3 py-1.5 rounded-xl bg-red-800 hover:bg-red-900 text-white text-sm font-bold inline-flex items-center gap-1 cursor-pointer"
+                        className="min-h-[32px] px-2.5 py-1 rounded-lg bg-red-800 hover:bg-red-900 text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
                         onClick={() => onOpenProposalModal(member, 'edit')}
                       >
                         <Pencil className="w-3.5 h-3.5" /> Đề xuất sửa
@@ -935,10 +933,10 @@ export function MemberDetailDrawer({
                       {role === 'admin' && (
                         <button
                           type="button"
-                          className="min-h-[36px] px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-sm"
+                          className="min-h-[32px] px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer shadow-sm"
                           onClick={() => onOpenDirectAdminEdit(member)}
                         >
-                          <Pencil className="w-4 h-4" /> Sửa trực tiếp (Admin)
+                          <Pencil className="w-3.5 h-3.5" /> Sửa trực tiếp (Admin)
                         </button>
                       )}
                     </div>
