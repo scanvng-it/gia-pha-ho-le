@@ -4,6 +4,8 @@ import {
   AlertOctagon,
   AlertTriangle,
   CheckCircle2,
+  Download,
+  FileSpreadsheet,
   GitBranch,
   Home,
   Link2,
@@ -51,6 +53,8 @@ import {
 import { ChangeContextFields } from './ChangeContextFields';
 import { DataHealthPanel } from './DataHealthPanel';
 import { canSaveWithChangeContext, changeContextLockReason } from '../utils/changeLog';
+import { collectBranchFromGeneration, downloadBranchExcel } from '../utils/excelBranchExport';
+import { EXCEL_TEMPLATE_URL } from '../utils/excelImport';
 
 interface AdminBranchEditorTabProps {
   members: Member[];
@@ -134,6 +138,8 @@ export const AdminBranchEditorTab: React.FC<AdminBranchEditorTabProps> = ({
   >('none');
   const [dirtyEdits, setDirtyEdits] = useState<Record<string, Partial<Member>>>({});
   const [savingExcel, setSavingExcel] = useState(false);
+  const [exportingExcel, setExportingExcel] = useState(false);
+  const [excelExportMsg, setExcelExportMsg] = useState('');
   // Nhật ký sửa: người xác nhận / nguồn cho mọi thao tác trong tab này
   // (bảng Excel + nối/ngắt nhánh + khớp đời + đổi thứ tự).
   const [confirmedBy, setConfirmedBy] = useState('');
@@ -627,6 +633,36 @@ export const AdminBranchEditorTab: React.FC<AdminBranchEditorTabProps> = ({
       });
     } finally {
       setSavingExcel(false);
+    }
+  };
+
+  // Xuất form Excel giống màn Xuất / Nhập; lấy cả các ô đang sửa chưa lưu.
+  const exportExcelQuickTable = async () => {
+    if (exportingExcel) return;
+    const merged = members.map((m) =>
+      dirtyEdits[m.id] ? ({ ...m, ...dirtyEdits[m.id] } as Member) : m,
+    );
+    const minDoi = merged.length ? Math.min(...merged.map((m) => m.doi)) : 1;
+    const startDoi = excelDoi === 'all' ? minDoi : excelDoi;
+    const sel = collectBranchFromGeneration(merged, startDoi);
+    if (sel.members.length === 0) {
+      setExcelExportMsg('Chưa xuất được: không có người nào từ đời đang chọn.');
+      return;
+    }
+    setExportingExcel(true);
+    setExcelExportMsg('');
+    try {
+      const fileName = await downloadBranchExcel(merged, sel, {
+        title: excelDoi === 'all' ? 'Tổng gia phả' : `Từ đời ${excelDoi}`,
+        exportedAt: new Date(),
+      });
+      setExcelExportMsg(
+        `✅ Đã xuất ${sel.members.length} người ra ${fileName} (form mới: Huong_dan, Đời bắt đầu nhánh ${sel.startDoi}, vàng/xanh)${dirtyCount > 0 ? `, gồm ${dirtyCount} dòng đang sửa chưa lưu` : ''}.`,
+      );
+    } catch (err: any) {
+      setExcelExportMsg(`❌ Chưa xuất được: ${err?.message || 'lỗi không rõ'}`);
+    } finally {
+      setExportingExcel(false);
     }
   };
 
@@ -1194,7 +1230,25 @@ export const AdminBranchEditorTab: React.FC<AdminBranchEditorTabProps> = ({
               </span>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
+              <a
+                href={EXCEL_TEMPLATE_URL}
+                download="mau-nhap-gia-pha.xlsx"
+                className="px-3 py-1.5 rounded-lg border border-sky-400 bg-white hover:bg-sky-50 text-sky-950 font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                title="File mẫu form mới nhất: Huong_dan + Đời bắt đầu nhánh, cột vàng điền tay, cột xanh tự nhảy"
+              >
+                <Download className="w-3.5 h-3.5" /> Tải file mẫu
+              </a>
+              <button
+                type="button"
+                disabled={exportingExcel}
+                onClick={() => void exportExcelQuickTable()}
+                className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                title="Xuất đúng form Excel mới nhất theo đời đang lọc, nhập lại được ở màn Xuất / Nhập"
+              >
+                <FileSpreadsheet className="w-3.5 h-3.5" />
+                {exportingExcel ? 'Đang xuất...' : excelDoi === 'all' ? 'Xuất Excel form mới (tổng gia phả)' : `Xuất Excel form mới (từ đời ${excelDoi})`}
+              </button>
               {dirtyCount > 0 && (
                 <button
                   type="button"
@@ -1224,6 +1278,12 @@ export const AdminBranchEditorTab: React.FC<AdminBranchEditorTabProps> = ({
               </button>
             </div>
           </div>
+
+          {excelExportMsg ? (
+            <div className="px-4 py-2 bg-amber-50 border-b border-amber-200 text-xs font-semibold text-stone-800 shrink-0">
+              {excelExportMsg}
+            </div>
+          ) : null}
 
           {/* Scrollable 22-Column Spreadsheet */}
           <div className="flex-1 overflow-auto">
