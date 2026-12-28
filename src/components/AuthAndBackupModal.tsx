@@ -586,17 +586,11 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center overflow-y-auto overscroll-contain bg-black/50 px-3 py-[calc(env(safe-area-inset-top)+12px)] pb-[calc(env(safe-area-inset-bottom)+12px)] backdrop-blur-[1px]">
-      <div
-        className="bg-[#fdfaf3] w-full max-w-lg rounded-2xl shadow-2xl border border-amber-900/20 overflow-hidden flex flex-col"
-        style={{ maxHeight: 'calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px)' }}
-      >
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[1px]">
+      <div className="bg-[#fdfaf3] w-full max-w-lg rounded-2xl shadow-2xl border border-amber-900/20 overflow-hidden">
         <div className="px-5 py-4 bg-gradient-to-r from-stone-900 to-red-900 text-white flex items-center justify-between">
           <div>
-            <h2 className="font-bold text-base">Độc Quyền Admin: Xuất / Nhập CSV & Sao Lưu JSON</h2>
-            <p className="text-xs text-amber-200/85">
-              Đúng chuẩn 26 cột UTF-8 BOM mở trực tiếp trên Microsoft Excel không lỗi dấu
-            </p>
+            <h2 className="font-bold text-base">Xuất nhập file dữ liệu</h2>
           </div>
           <button
             type="button"
@@ -607,7 +601,7 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
           </button>
         </div>
 
-        <div className="p-5 space-y-4 text-xs min-h-0 overflow-y-auto overscroll-contain">
+        <div className="p-5 space-y-4 text-xs max-h-[calc(100dvh-9rem)] overflow-y-auto">
           {isSupabaseConfigured && supabaseNeedsSeed && (
             <div className="p-3.5 rounded-xl bg-amber-100 border border-amber-400 text-amber-950 space-y-2">
               <div className="font-bold">
@@ -638,30 +632,13 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
 
           <SaoLuuZipHoLePanel />
 
-          {/* Export Section */}
-          <div className="bg-white rounded-xl border border-stone-200 p-4 space-y-2.5">
-            <div className="font-bold text-stone-900 uppercase tracking-wider text-[11px]">
-              1. Xuất dữ liệu (Export) — Hiện có {members.length} thành viên
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                onClick={() => void handleExportCsv()}
-                className="p-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold flex items-center justify-center gap-2 cursor-pointer shadow-2xs"
-              >
-                <FileSpreadsheet className="w-4 h-4" />
-                Xuất CSV 26 cột (Excel)
-              </button>
-              <button
-                type="button"
-                onClick={handleExportJson}
-                className="p-3 rounded-xl bg-stone-800 hover:bg-stone-900 text-white font-bold flex items-center justify-center gap-2 cursor-pointer shadow-2xs"
-              >
-                <FileJson className="w-4 h-4" />
-                Xuất JSON Sao lưu
-              </button>
-            </div>
-          </div>
+          <a
+            href={EXCEL_TEMPLATE_URL}
+            download="mau-nhap-gia-pha.xlsx"
+            className="min-h-[48px] p-3 rounded-xl border border-sky-400 bg-white hover:bg-sky-50 text-sky-950 font-bold flex items-center justify-center gap-2 text-sm"
+          >
+            <Download className="w-4 h-4" /> Tải file mẫu
+          </a>
 
           <div className="bg-white rounded-xl border border-amber-300 p-4 space-y-2.5">
             <div className="font-bold text-stone-900 text-sm">Xuất file</div>
