@@ -534,11 +534,11 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
       )}
       {state === 'ready' && timeline.length > 0 && (
         <div className="space-y-1.5 max-h-96 overflow-y-auto pr-0.5">
-          {timeline.map((entry) => entry.kind === 'change' ? (
+          {timeline.map((entry, timelineIndex) => (
             <ChangeRow
               key={`change-${entry.change.id}`}
               change={entry.change}
-              pendingNumber={pendingChangeNumbers.get(entry.change.id)}
+              pendingNumber={timelineIndex + 1}
               isPendingProposal={isStillPendingChange(entry.change)}
               canRestore={role === 'admin' && Boolean(onRestoreChange)}
               restoring={restoringId === entry.change.id}
@@ -553,9 +553,7 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
             >
               <div className="flex flex-wrap items-center gap-2">
                 <strong className="text-stone-900">
-                  {pendingRequestNumbers.has(entry.request.req_id) && entry.event === 'submitted'
-                    ? <span className="mr-1.5 inline-flex items-center rounded bg-sky-200 px-1.5 py-0.5 text-sky-900">#{pendingRequestNumbers.get(entry.request.req_id)}</span>
-                    : null}
+                  <span className="mr-1.5 inline-flex items-center rounded bg-sky-200 px-1.5 py-0.5 text-sky-900">#{timelineIndex + 1}</span>
                   {entry.event === 'cancelled'
                     ? 'Thành viên hủy đề xuất'
                     : entry.event === 'reviewed'
