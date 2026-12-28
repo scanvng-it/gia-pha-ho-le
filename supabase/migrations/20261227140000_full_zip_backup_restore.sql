@@ -53,7 +53,10 @@ declare
   v_rows jsonb;
   v_count bigint;
   v_tables jsonb := '{}'::jsonb;
+  v_check_tables jsonb := '{}'::jsonb;
   v_storage jsonb;
+  v_accounts jsonb;
+  v_account_counts jsonb;
 begin
   if coalesce(public.current_role_name(), '') <> 'admin' then
     raise exception 'Chi Admin duoc sao luu du lieu';
@@ -68,22 +71,18 @@ begin
       v_table, v_table
     ) into v_rows, v_count;
 
-    v_tables := v_tables || jsonb_build_object(
+    v_tables := v_tables || jsonb_build_object(v_table, v_rows);
+    v_check_tables := v_check_tables || jsonb_build_object(
       v_table,
-      jsonb_build_object(
-        'so_dong', v_count,
-        'md5', public._ho_le_zip_checksum(v_rows),
-        'rows', v_rows
-      )
+      jsonb_build_object('so_dong', v_count, 'md5', public._ho_le_zip_checksum(v_rows))
     );
   end loop;
 
   select coalesce(
     jsonb_agg(
       jsonb_build_object(
-        'path', o.name,
-        'size', coalesce((o.metadata->>'size')::bigint, 0),
-        'mimetype', o.metadata->>'mimetype'
+        'ten', o.name,
+        'byte', coalesce((o.metadata->>'size')::bigint, 0)
       ) order by o.name
     ),
     '[]'::jsonb
@@ -93,18 +92,26 @@ begin
   where o.bucket_id = 'gia-pha-media'
     and coalesce(o.is_delete_marker, false) = false;
 
+  select coalesce(
+    jsonb_agg(jsonb_build_object('email', u.email, 'vai_tro', u.raw_app_meta_data->>'role') order by u.email),
+    '[]'::jsonb
+  ) into v_accounts from auth.users u;
+
+  select coalesce(jsonb_object_agg(role_name, total), '{}'::jsonb)
+    into v_account_counts
+    from (
+      select coalesce(u.raw_app_meta_data->>'role', '(trong)') as role_name, count(*) as total
+        from auth.users u group by 1
+    ) account_counts;
+
   return jsonb_build_object(
-    'format', 'gia-pha-ho-le-zip',
-    'format_version', 1,
-    'created_at', now(),
-    'project_ref', 'fdagqsofhovegsbraxop',
-    'tables', v_tables,
-    'storage_objects', v_storage,
-    'notes', jsonb_build_array(
-      'Khong bao gom mat khau, API key hoac tai khoan Supabase Auth.',
-      'Anh va tep nhi phan nam trong thu muc media/ cua file ZIP.',
-      'Khoi phuc chi danh cho cung project Supabase; tai khoan Auth phai con ton tai.'
-    )
+    'loai', 'sao-luu-gia-pha',
+    'phien_ban', 2,
+    'luc', now(),
+    'nguon', 'fdagqsofhovegsbraxop',
+    'kiem', jsonb_build_object('bang', v_check_tables, 'anh', v_storage, 'tai_khoan', v_account_counts),
+    'tai_khoan', v_accounts,
+    'du_lieu', v_tables
   );
 end;
 $$;
@@ -133,29 +140,29 @@ begin
   end if;
 
   if p_backup is null
-     or p_backup->>'format' is distinct from 'gia-pha-ho-le-zip'
-     or (p_backup->>'format_version')::integer is distinct from 1 then
+     or p_backup->>'loai' is distinct from 'sao-luu-gia-pha'
+     or (p_backup->>'phien_ban')::integer < 2 then
     raise exception 'File khong dung dinh dang sao luu Gia Pha Ho Le';
   end if;
 
-  if p_backup->>'project_ref' is distinct from 'fdagqsofhovegsbraxop' then
+  if p_backup->>'nguon' is distinct from 'fdagqsofhovegsbraxop' then
     raise exception 'Ban sao luu khong thuoc dung project Supabase Gia Pha Ho Le';
   end if;
 
   -- Kiểm tra đủ toàn bộ bảng và checksum trước khi đụng dữ liệu hiện tại.
   foreach v_table in array public._ho_le_zip_tables() loop
-    v_rows := p_backup->'tables'->v_table->'rows';
+    v_rows := p_backup->'du_lieu'->v_table;
     if jsonb_typeof(v_rows) is distinct from 'array' then
       raise exception 'File thieu bang %', v_table;
     end if;
 
-    v_expected_count := (p_backup->'tables'->v_table->>'so_dong')::bigint;
+    v_expected_count := (p_backup->'kiem'->'bang'->v_table->>'so_dong')::bigint;
     if jsonb_array_length(v_rows) <> v_expected_count then
       raise exception 'Bang % khong du so dong', v_table;
     end if;
 
     if public._ho_le_zip_checksum(v_rows)
-       is distinct from p_backup->'tables'->v_table->>'md5' then
+       is distinct from p_backup->'kiem'->'bang'->v_table->>'md5' then
       raise exception 'Bang % sai checksum; huy khoi phuc', v_table;
     end if;
   end loop;
@@ -167,7 +174,7 @@ begin
   end if;
 
   -- Chỉ chấp nhận danh sách media đã được tải lên bucket trước đó.
-  if jsonb_typeof(p_backup->'storage_objects') is distinct from 'array' then
+  if jsonb_typeof(p_backup->'kiem'->'anh') is distinct from 'array' then
     raise exception 'File thieu danh sach anh va tep media';
   end if;
 
@@ -266,7 +273,7 @@ begin
 
   return jsonb_build_object(
     'restored', v_result,
-    'media_files_expected', jsonb_array_length(p_backup->'storage_objects'),
+    'media_files_expected', jsonb_array_length(p_backup->'kiem'->'anh'),
     'current_members_before_restore', v_member_count,
     'warning', 'Tai khoan Supabase Auth khong nam trong ban sao luu.'
   );
