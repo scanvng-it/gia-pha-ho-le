@@ -5,6 +5,7 @@ import { BRANCH_HEADERS, branchRowValues, collectAllMembers } from './excelBranc
 
 export const HO_LE_MEDIA_BUCKET = 'gia-pha-media';
 export const DANH_SACH_ANH = 'danh-sach-anh.tsv';
+export const HO_LE_TABLES = ['members','member_editor_identities','pending_requests','app_settings','print_editions','member_media','member_stories','member_changes','exports','member_confirmations','device_notifications','member_story_proposals','family_chat_messages','announcement_read_receipts','admin_contact_settings','member_login_events','member_app_open_events','member_real_name_change_requests','member_editor_identity_change_requests'] as const;
 export interface HoLeStorageObject { path: string; size: number; mimetype: string }
 export interface HoLeZipBackup {
   format: 'gia-pha-ho-le-zip';
@@ -33,6 +34,7 @@ export function validateHoLeBackup(value: unknown, expectedProject = 'fdagqsofho
   if (b.project_ref !== expectedProject) return ['Bản sao lưu không thuộc đúng project Gia Phả Họ Lê.'];
   if (!b.tables || !Array.isArray(b.storage_objects)) return ['File thiếu dữ liệu bảng hoặc danh sách ảnh.'];
   const errors: string[] = [];
+  for (const name of HO_LE_TABLES) if (!b.tables[name]) errors.push(`File thiếu bảng ${name}.`);
   for (const [name, table] of Object.entries(b.tables)) {
     if (!Array.isArray(table.rows) || table.rows.length !== Number(table.so_dong)) errors.push(`Bảng ${name} thiếu dòng hoặc sai số dòng.`);
     if (!/^[a-f0-9]{32}$/i.test(String(table.md5))) errors.push(`Bảng ${name} thiếu mã kiểm hợp lệ.`);
