@@ -80,10 +80,13 @@ for (const f of ['api/keep-alive.ts', 'api/remind-gio.ts', 'api/doi-mat-khau.ts'
 }
 
 // 10. Khung chi tiết: đầu và chân cố định, chỉ phần giữa cuộn.
-const khung = drawer.slice(drawer.indexOf('return (\n    <div className="fixed inset-0 z-[60]"'));
+const khung = drawer.slice(drawer.indexOf('return (\n    <div className="fixed inset-0 z-[110]"'));
 check('khung: cột flex, không tự cuộn cả khung', /h-dvh w-full max-w-md bg-white shadow-2xl flex flex-col overflow-hidden/.test(khung));
 check('khung: đầu không co', /data-vung="dau" className="shrink-0/.test(khung));
 check('khung: phần giữa cuộn', /data-vung="giua" className="flex-1 min-h-0 overflow-y-auto/.test(khung));
+check('khung: cuộn hồ sơ ẩn hàng nút', /onScroll=\{handleProfileScroll\}/.test(khung));
+check('khung: hàng nút hiện lại sau 3 giây', /\}, 3000\)/.test(drawer));
+check('khung: lớp hồ sơ nổi trên cây toàn màn hình', /fixed inset-0 z-\[110\]/.test(khung));
 check('khung: chân không co, giới hạn cao 45%', /data-vung="chan"[\s\S]{0,40}className="shrink-0[^"]*max-h-\[45dvh\] overflow-y-auto/.test(khung));
 const iGiua = khung.indexOf('data-vung="giua"');
 const iChan = khung.indexOf('data-vung="chan"');
