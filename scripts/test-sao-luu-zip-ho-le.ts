@@ -1,5 +1,5 @@
 import { unzipSync, strFromU8 } from 'fflate';
-import { createHoLeZipBackup, readHoLeBackupZip, validateHoLeBackup, type HoLeZipBackup } from '../src/utils/saoLuuZipHoLe';
+import { createHoLeZipBackup, readHoLeBackupZip, validateHoLeBackup, HO_LE_TABLES, type HoLeZipBackup } from '../src/utils/saoLuuZipHoLe';
 
 let passed = 0;
 let failed = 0;
@@ -13,10 +13,7 @@ const backup: HoLeZipBackup = {
   format_version: 1,
   created_at: '2026-12-28T08:00:00Z',
   project_ref: 'fdagqsofhovegsbraxop',
-  tables: {
-    members: { so_dong: 1, md5: '0123456789abcdef0123456789abcdef', rows: [{ id: 'D1_001', ho_ten: 'HỌ LÊ', vai_tro: 'xuat_dinh', doi: 1, thu_tu: 1, id_bo: '', id_me: '', id_chong: '', nam_sinh: 1900, ngay_mat: '', ngay_gio_am: '', ghi_chu: '' }] },
-    pending_requests: { so_dong: 0, md5: '0123456789abcdef0123456789abcdef', rows: [] },
-  },
+  tables: Object.fromEntries(HO_LE_TABLES.map((name) => [name, { so_dong: name === 'members' ? 1 : 0, md5: '0123456789abcdef0123456789abcdef', rows: name === 'members' ? [{ id: 'D1_001', ho_ten: 'HỌ LÊ', vai_tro: 'xuat_dinh', doi: 1, thu_tu: 1, id_bo: '', id_me: '', id_chong: '', nam_sinh: 1900, ngay_mat: '', ngay_gio_am: '', ghi_chu: '' }] : [] }])),
   storage_objects: [{ path: 'avatars/D1_001/a.jpg', size: mediaBytes.length, mimetype: 'image/jpeg' }],
 };
 check('backup đúng project hợp lệ', validateHoLeBackup(backup).length === 0);
