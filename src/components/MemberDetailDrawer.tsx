@@ -821,6 +821,7 @@ export function MemberDetailDrawer({
               >
                 <><Link2 className="w-3.5 h-3.5" />{branchLinkCopied ? 'Đã copy link xác nhận chi này!' : 'Copy link xác nhận chi này'}</>
               </button>
+              <HelpButton topic="link_xac_nhan_chi" className="min-w-[28px] min-h-[28px]" />
               {role === 'admin' && onTogglePrintVisibility && (
                 <>
                   <button
