@@ -1,5 +1,5 @@
 import { unzipSync, strFromU8 } from 'fflate';
-import { createHoLeZipBackup, readHoLeBackupZip, validateHoLeBackup, HO_LE_TABLES, type HoLeZipBackup } from '../src/utils/saoLuuZipHoLe';
+import { createHoLeZipBackup, readHoLeBackupZip, restoreHoLeBackup, validateHoLeBackup, HO_LE_TABLES, type HoLeZipBackup } from '../src/utils/saoLuuZipHoLe';
 
 let passed = 0;
 let failed = 0;
@@ -38,5 +38,13 @@ const altered = { ...files, 'sha256.txt': new TextEncoder().encode('0000  fake.j
 let rejected = false;
 try { await readHoLeBackupZip((await import('fflate')).zipSync(altered)); } catch { rejected = true; }
 check('từ chối ZIP sai SHA-256', rejected);
+let restoreRpc = '';
+let uploadedPath = '';
+const restoreClient = {
+  rpc: async (name: string, args: Record<string, unknown>) => { restoreRpc = name; return { data: { restored: { members: 1 } }, error: null }; },
+  storage: { from: () => ({ upload: async (path: string) => { uploadedPath = path; return { error: null }; } }) },
+} as never;
+const restored = await restoreHoLeBackup(restoreClient, parsed, 'GHI DE 57');
+check('gọi RPC khôi phục đúng tên và tải ảnh sau giao dịch', restoreRpc === 'khoi_phuc_zip_ho_le' && uploadedPath === 'avatars/D1_001/a.jpg' && restored.mediaUploaded === 1);
 console.log(`test-sao-luu-zip-ho-le: ${passed} đạt, ${failed} không đạt`);
 if (failed) process.exit(1);
