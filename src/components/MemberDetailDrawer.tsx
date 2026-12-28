@@ -311,15 +311,15 @@ export function MemberDetailDrawer({
   };
   const submitWifeOrderProposal = async () => {
     if (!onProposeWifeOrder || !draftWifeIds || wifeOrderBusy) return;
-    const byName = confirmName.trim();
-    if (!byName) { setWifeOrderError('Vui lòng gõ họ tên người gửi đề xuất.'); return; }
+    const byName = editorName.trim() || 'Thành viên';
     if (!wifeOrderChanged) { setWifeOrderError('Thứ tự chưa thay đổi. Bấm ↑ hoặc ↓ để đưa vợ lên/xuống trước.'); return; }
+    const accepted = window.confirm('Đồng ý gửi đề xuất đổi thứ tự vợ này cho Admin phê duyệt?');
+    if (!accepted) return;
     setWifeOrderBusy(true); setWifeOrderError('');
     try {
-      localStorage.setItem('gia_pha_xac_nhan_name_v1', byName);
       await onProposeWifeOrder(member, displayedWives, byName);
       stopWifeOrder();
-      setWifeOrderDone('Đã gửi đề xuất thứ tự vợ mới, chờ Admin duyệt.');
+      setWifeOrderDone('Đã gửi Admin, đang chờ phê duyệt.');
     } catch (err) {
       setWifeOrderError(err instanceof Error ? err.message : 'Không gửi được đề xuất thứ tự vợ.');
     } finally { setWifeOrderBusy(false); }
@@ -616,9 +616,8 @@ export function MemberDetailDrawer({
                 })}
                 {selectedWifeId && role === 'member' && <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-2.5 space-y-2">
                   <p className="text-sm text-amber-950">Bấm ↑/↓ để xếp lại. Thứ tự trên là thứ tự đề xuất mới.</p>
-                  <input value={confirmName} onChange={(e) => setConfirmName(e.target.value)} placeholder="Họ tên người gửi đề xuất" aria-label="Họ tên người gửi đề xuất thứ tự vợ" className="w-full min-h-[44px] px-3 rounded-lg border border-amber-300 bg-white text-base" />
                   <div className="flex flex-wrap gap-2">
-                    <button type="button" disabled={wifeOrderBusy || !wifeOrderChanged} onClick={() => void submitWifeOrderProposal()} className="min-h-[44px] px-3 rounded-lg bg-red-800 text-white font-bold disabled:opacity-40 cursor-pointer">Gửi đề xuất</button>
+                    <button type="button" disabled={wifeOrderBusy || !wifeOrderChanged} onClick={() => void submitWifeOrderProposal()} className="min-h-[44px] px-3 rounded-lg bg-red-800 text-white font-bold disabled:opacity-40 cursor-pointer">Đề xuất</button>
                     <button type="button" disabled={wifeOrderBusy} onClick={stopWifeOrder} className="min-h-[44px] px-3 rounded-lg border border-stone-300 bg-white font-semibold disabled:opacity-40 cursor-pointer">Hủy</button>
                   </div>
                 </div>}
