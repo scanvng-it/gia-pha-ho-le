@@ -515,7 +515,7 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
       )}
       {state === 'ready' && timeline.length > 0 && (
         <div className="space-y-1.5 max-h-96 overflow-y-auto pr-0.5">
-          {timeline.map((entry, timelineIndex) => (
+          {timeline.map((entry, timelineIndex) => entry.kind === 'change' ? (
             <ChangeRow
               key={`change-${entry.change.id}`}
               change={entry.change}
