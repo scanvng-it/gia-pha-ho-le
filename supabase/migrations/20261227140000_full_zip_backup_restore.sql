@@ -189,6 +189,10 @@ begin
   -- Tắt trigger ghi lịch sử tự động trên members trong lúc phục hồi snapshot;
   -- bảng member_changes trong file sẽ được phục hồi nguyên trạng.
   alter table public.members disable trigger user;
+  -- Các trigger nghiệp vụ có thể tự sinh mã hoặc kiểm tra phiên thao tác;
+  -- snapshot phải được nạp nguyên trạng, không kích hoạt lại logic tạo mới.
+  alter table public.pending_requests disable trigger user;
+  alter table public.family_chat_messages disable trigger user;
 
   execute 'truncate table
     public.announcement_read_receipts,
@@ -245,6 +249,8 @@ begin
     v_result := v_result || jsonb_build_object(v_table, v_actual_count);
   end loop;
 
+  alter table public.family_chat_messages enable trigger user;
+  alter table public.pending_requests enable trigger user;
   alter table public.members enable trigger user;
 
   return jsonb_build_object(
