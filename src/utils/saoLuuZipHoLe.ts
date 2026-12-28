@@ -152,6 +152,9 @@ export async function readHoLeBackupZip(bytes: Uint8Array): Promise<HoLeParsedBa
   const jsonName = Object.keys(files).find((name) => /(^|\/)sao-luu-[^/]+\.json$/.test(name));
   if (!jsonName) throw new Error('Trong ZIP không có file sao-luu-....json theo cấu trúc tác giả.');
   const root = jsonName.slice(0, jsonName.lastIndexOf('/') + 1);
+  const checkName = Object.keys(files).find((name) => name.startsWith(root) && /(^|\\/)kiem-[^/]+\\.json$/.test(name));
+  const csvName = Object.keys(files).find((name) => name.startsWith(root) && /(^|\\/)gia-pha-[^/]+\\.csv$/.test(name));
+  if (!checkName || !csvName || !files[`${root}DOC-TRUOC.txt`]) throw new Error('ZIP thiếu kiem-...json, CSV hoặc DOC-TRUOC.txt theo cấu trúc tác giả.');
   const jsonBytes = files[jsonName];
   const shaFile = files[`${root}sha256.txt`];
   if (!shaFile) throw new Error('ZIP thiếu sha256.txt.');
@@ -161,6 +164,13 @@ export async function readHoLeBackupZip(bytes: Uint8Array): Promise<HoLeParsedBa
   try { backup = JSON.parse(strFromU8(jsonBytes)) as HoLeZipBackup; } catch { throw new Error('File JSON dữ liệu trong ZIP bị hỏng.'); }
   const issues = validateHoLeBackup(backup);
   if (issues.length) throw new Error(issues.join(' '));
+  let checkData: { bang?: Record<string, { so_dong: number; md5: string }>; anh?: { ten: string; byte: number }[] };
+  try { checkData = JSON.parse(strFromU8(files[checkName])) as typeof checkData; } catch { throw new Error('File kiem-...json bị hỏng.'); }
+  for (const tableName of HO_LE_TABLES) {
+    const expected = checkData.bang?.[tableName];
+    const actual = backup.tables[tableName];
+    if (!expected || expected.so_dong !== actual.so_dong || expected.md5 !== actual.md5) throw new Error(`File kiểm tra không khớp bảng ${tableName}.`);
+  }
   const manifest = files[`${root}anh/${DANH_SACH_ANH}`];
   if (!manifest) throw new Error('ZIP thiếu anh/danh-sach-anh.tsv.');
   const lines = strFromU8(manifest).trim().split(/\r?\n/);
