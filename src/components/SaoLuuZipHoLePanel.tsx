@@ -1,66 +1,58 @@
-import React, { useRef, useState } from 'react';
-import { Download, RotateCcw, ShieldCheck } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { CloudUpload, Download, RotateCcw, ShieldCheck } from 'lucide-react';
 import { supabase } from '../lib/supabase';
-import { createHoLeZipBackup, downloadHoLeZip, readHoLeBackupJson } from '../utils/saoLuuZipHoLe';
+import { createHoLeZipBackup, downloadHoLeZip, readHoLeBackupZip } from '../utils/saoLuuZipHoLe';
+import { coDrive, layThuMuc, napTruocGoogle, taiLenDrive, THU_MUC_DRIVE, xinQuyenDrive } from '../utils/googleDrive';
 
-/**
- * Giao diện Sao lưu đầy đủ được port theo SaoLuuPanel.tsx của tác giả v1.5.1.
- * Giữ các hành động ghi dữ liệu an toàn: không khôi phục nếu RPC/migration chưa có.
- */
+const MB = (n: number) => `${(n / 1024 / 1024).toFixed(2)} MB`;
+
 export const SaoLuuZipHoLePanel: React.FC = () => {
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState('');
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [restoreFile, setRestoreFile] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  useEffect(() => napTruocGoogle(), []);
 
-  const runBackup = async () => {
+  const runBackup = async (destination: 'device' | 'drive') => {
     if (busy) return;
-    if (!supabase) {
-      setMessage({ ok: false, text: 'Chưa kết nối được cơ sở dữ liệu.' });
-      return;
-    }
-    setBusy(true);
-    setMessage(null);
-    setProgress('Đang lấy dữ liệu');
+    if (!supabase) { setMessage({ ok: false, text: 'Chưa kết nối được cơ sở dữ liệu.' }); return; }
+    setBusy(true); setMessage(null);
     try {
+      let token = '';
+      if (destination === 'drive') {
+        setProgress('Đang mở đăng nhập Google');
+        token = await xinQuyenDrive();
+      }
       const result = await createHoLeZipBackup(supabase, setProgress);
-      downloadHoLeZip(result.bytes, result.fileName);
-      setMessage({
-        ok: true,
-        text: `✅ Đã tải ${result.fileName} (${(result.bytes.length / 1024 / 1024).toFixed(2)} MB, ${result.people} người, ${result.mediaCount} ảnh/tư liệu). Hãy lưu file ở nơi riêng tư, không chỉnh sửa hoặc giải nén rồi nén lại.`,
-      });
+      if (destination === 'device') {
+        downloadHoLeZip(result.bytes, result.fileName);
+        setMessage({ ok: true, text: `✅ Đã tải ${result.fileName} (${MB(result.bytes.length)}, ${result.people} người, ${result.mediaCount} ảnh/tư liệu).` });
+      } else {
+        setProgress('Đang tải lên Google Drive');
+        const folder = await layThuMuc(token);
+        const uploaded = await taiLenDrive(token, folder, result.fileName, result.bytes);
+        if (uploaded.size !== result.bytes.length) throw new Error(`Drive nhận ${uploaded.size} byte, bản trên máy ${result.bytes.length} byte.`);
+        const shaMatches = uploaded.sha256 === result.sha256;
+        setMessage({ ok: shaMatches || !uploaded.sha256, text: `✅ Đã lưu lên Drive, thư mục "${THU_MUC_DRIVE}": ${uploaded.name} (${MB(uploaded.size)}, ${result.people} người, ${result.mediaCount} ảnh). ${shaMatches ? 'Mã SHA-256 trên Drive khớp.' : uploaded.sha256 ? 'Mã SHA-256 trên Drive KHÔNG khớp, hãy sao lưu lại.' : 'Drive chưa cung cấp mã SHA-256; dung lượng file khớp.'}` });
+      }
     } catch (error) {
       setMessage({ ok: false, text: error instanceof Error ? error.message : 'Không tạo được file sao lưu.' });
-    } finally {
-      setBusy(false);
-      setProgress('');
-    }
+    } finally { setBusy(false); setProgress(''); }
   };
 
   const chooseRestoreFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
+    const file = event.target.files?.[0]; event.target.value = '';
     if (!file || busy) return;
-    setBusy(true);
-    setMessage(null);
-    setRestoreFile(null);
+    setBusy(true); setMessage(null); setRestoreFile(null);
     try {
       setProgress('Đang kiểm tra file sao lưu');
-      // Chỉ đọc/kiểm tra file. Không ghi bất kỳ dữ liệu nào vào Supabase ở bước này.
-      const bytes = new Uint8Array(await file.arrayBuffer());
-      const parsed = readHoLeBackupJson(bytes);
+      const parsed = await readHoLeBackupZip(new Uint8Array(await file.arrayBuffer()));
       setRestoreFile(file.name);
-      setMessage({
-        ok: true,
-        text: `File ${file.name} đã đọc được và thuộc đúng bản sao lưu Họ Lê (${parsed.tables.members?.so_dong ?? 0} người). Bước khôi phục sẽ chỉ được bật sau khi migration phục hồi được Admin cho phép áp dụng và kiểm thử an toàn.`,
-      });
+      setMessage({ ok: true, text: `File ${file.name} đạt kiểm tra SHA-256, số dòng và toàn bộ ${parsed.media.length} ảnh/tư liệu; ${parsed.backup.tables.members?.so_dong ?? 0} người. Chưa ghi dữ liệu vào Supabase.` });
     } catch (error) {
       setMessage({ ok: false, text: error instanceof Error ? error.message : 'File sao lưu không hợp lệ.' });
-    } finally {
-      setBusy(false);
-      setProgress('');
-    }
+    } finally { setBusy(false); setProgress(''); }
   };
 
   return (
@@ -68,27 +60,14 @@ export const SaoLuuZipHoLePanel: React.FC = () => {
       <div className="font-bold text-stone-900 text-sm flex items-center gap-1.5">
         <ShieldCheck className="w-4 h-4 text-emerald-700" /> Sao lưu đầy đủ (dữ liệu + ảnh)
       </div>
-      <p className="text-stone-600">
-        Một file .zip có toàn bộ người, nhật ký sửa, xác nhận, đề xuất, ảnh, cài đặt và một file CSV mở bằng Excel.
-        Không chứa mật khẩu. Nên sao lưu mỗi tuần và trước mỗi lần cập nhật app.
-      </p>
-      <button type="button" disabled={busy} onClick={() => void runBackup()}
-        className="w-full min-h-[48px] p-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white font-bold flex items-center justify-center gap-2 cursor-pointer">
-        <Download className="w-4 h-4" /> Tải file sao lưu về máy
-      </button>
-
+      <p className="text-stone-600">Một file .zip có dữ liệu gia phả, nhật ký, xác nhận, đề xuất, ảnh/tư liệu và CSV mở bằng Excel. Không chứa mật khẩu. File có thể chứa thông tin riêng tư của gia đình.</p>
+      {coDrive && <button type="button" disabled={busy} onClick={() => void runBackup('drive')} className="w-full min-h-[48px] p-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white font-bold flex items-center justify-center gap-2 cursor-pointer"><CloudUpload className="w-4 h-4" /> Sao lưu lên Google Drive</button>}
+      <button type="button" disabled={busy} onClick={() => void runBackup('device')} className={`w-full min-h-[48px] p-3 rounded-xl font-bold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 ${coDrive ? 'border border-emerald-600 text-emerald-900 bg-white hover:bg-emerald-50' : 'bg-emerald-700 hover:bg-emerald-800 text-white'}`}><Download className="w-4 h-4" /> Tải file sao lưu về máy</button>
       <input ref={fileRef} type="file" accept=".zip,application/zip" onChange={(e) => void chooseRestoreFile(e)} className="hidden" />
-      <button type="button" disabled={busy} onClick={() => fileRef.current?.click()}
-        className="w-full min-h-[44px] p-2.5 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-800 font-bold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50">
-        <RotateCcw className="w-4 h-4" /> Khôi phục từ bản sao lưu
-      </button>
-
+      <button type="button" disabled={busy} onClick={() => fileRef.current?.click()} className="w-full min-h-[44px] p-2.5 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-800 font-bold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"><RotateCcw className="w-4 h-4" /> Khôi phục từ bản sao lưu</button>
+      {restoreFile && <p className="text-emerald-800 font-semibold">Đã kiểm tra file: {restoreFile}. Chưa thực hiện khôi phục.</p>}
       {progress && <p className="text-stone-700 font-bold">⏳ {progress}…</p>}
-      {message && (
-        <div className={`p-2.5 rounded-lg ${message.ok ? 'bg-emerald-50 text-emerald-900' : 'bg-red-50 text-red-900'}`}>
-          <p>{message.text}</p>
-        </div>
-      )}
+      {message && <div className={`p-2.5 rounded-lg ${message.ok ? 'bg-emerald-50 text-emerald-900' : 'bg-red-50 text-red-900'}`}><p>{message.text}</p></div>}
     </div>
   );
 };
