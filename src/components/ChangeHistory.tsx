@@ -437,25 +437,6 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
       return false;
     });
   };
-  const pendingRequestNumbers = new Map<string, number>();
-  const pendingChangeNumbers = new Map<string, number>();
-  let nextPendingNumber = 1;
-  timeline.forEach((entry) => {
-    if (
-      entry.kind === 'request' &&
-      entry.event === 'submitted' &&
-      entry.request.status === 'PENDING'
-    ) {
-      pendingRequestNumbers.set(entry.request.req_id, nextPendingNumber++);
-    } else if (
-      entry.kind === 'change' &&
-      isProposalChange(entry.change) &&
-      isStillPendingChange(entry.change)
-    ) {
-      pendingChangeNumbers.set(entry.change.id, nextPendingNumber++);
-    }
-  });
-
   useEffect(() => {
     let cancelled = false;
     setState('loading');
