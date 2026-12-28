@@ -147,13 +147,13 @@ export function downloadHoLeZip(bytes: Uint8Array, fileName: string): void {
 export async function readHoLeBackupZip(bytes: Uint8Array): Promise<HoLeParsedBackup> {
   let files: Record<string, Uint8Array>;
   try { files = unzipSync(bytes); } catch { throw new Error('File nén hỏng hoặc không phải ZIP sao lưu.'); }
-  const jsonName = Object.keys(files).find((name) => /(^|\/)sao-luu-[^/]+\\.json$/.test(name));
+  const jsonName = Object.keys(files).find((name) => /(^|\/)sao-luu-[^/]+\.json$/.test(name));
   if (!jsonName) throw new Error('Trong ZIP không có file sao-luu-....json theo cấu trúc tác giả.');
   const root = jsonName.slice(0, jsonName.lastIndexOf('/') + 1);
   const jsonBytes = files[jsonName];
   const shaFile = files[`${root}sha256.txt`];
   if (!shaFile) throw new Error('ZIP thiếu sha256.txt.');
-  const shaLine = strFromU8(shaFile).trim().split(/\\s+/);
+  const shaLine = strFromU8(shaFile).trim().split(/\s+/);
   if (shaLine[0] !== await sha256Hex(jsonBytes)) throw new Error('Mã SHA-256 của file dữ liệu không khớp; ZIP đã bị sửa hoặc hỏng.');
   let backup: HoLeZipBackup;
   try { backup = JSON.parse(strFromU8(jsonBytes)) as HoLeZipBackup; } catch { throw new Error('File JSON dữ liệu trong ZIP bị hỏng.'); }
