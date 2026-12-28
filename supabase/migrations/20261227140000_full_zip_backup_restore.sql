@@ -163,6 +163,9 @@ declare
   v_actual_rows jsonb;
   v_expected_md5 text;
   v_actual_md5 text;
+  v_column text;
+  v_sequence text;
+  v_sequence_value bigint;
   v_member_count bigint;
   v_result jsonb := '{}'::jsonb;
 begin
@@ -308,13 +311,25 @@ begin
     from _ho_le_keep_reminder src
    where dst.id = src.id;
 
-  -- Khôi phục giá trị sequence identity sau khi nạp ID tường minh.
-  -- Nếu không đặt lại, lần ghi nhật ký đăng nhập tiếp theo có thể đụng ID cũ.
-  perform setval(
-    pg_get_serial_sequence('public.member_login_events', 'id'),
-    coalesce((select max(id) from public.member_login_events), 1),
-    exists (select 1 from public.member_login_events)
-  );
+  -- Đặt lại TOÀN BỘ sequence serial/identity của 19 bảng sau khi nạp ID tường minh.
+  -- Không chỉ member_login_events: các bảng Họ Lê có thể có sequence riêng.
+  foreach v_table in array public._ho_le_zip_tables() loop
+    for v_column in
+      select c.column_name
+        from information_schema.columns c
+       where c.table_schema = 'public'
+         and c.table_name = v_table
+         and (c.is_identity = 'YES' or c.column_default like 'nextval(%')
+    loop
+      v_sequence := pg_get_serial_sequence(format('public.%I', v_table), v_column);
+      if v_sequence is not null then
+        execute format(
+          'select setval(%L::regclass, coalesce(max(%I)::bigint, 1), count(*) > 0) from public.%I',
+          v_sequence, v_column, v_table
+        ) into v_sequence_value;
+      end if;
+    end loop;
+  end loop;
 
   alter table public.family_chat_messages enable trigger user;
   alter table public.pending_requests enable trigger user;
