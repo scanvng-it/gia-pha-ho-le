@@ -93,7 +93,7 @@ export const SaoLuuZipHoLePanel: React.FC = () => {
       <div className="font-bold text-stone-900 text-sm flex items-center gap-1.5">
         <ShieldCheck className="w-4 h-4 text-emerald-700" /> Sao lưu đầy đủ (dữ liệu + ảnh)
       </div>
-      <p className="text-stone-600">Một file .zip có dữ liệu gia phả, nhật ký, xác nhận, đề xuất, ảnh/tư liệu và CSV mở bằng Excel. Không chứa mật khẩu. File có thể chứa thông tin riêng tư của gia đình.</p>
+      <p className="text-stone-600">Một file .zip có toàn bộ người, nhật ký sửa, xác nhận, đề xuất, ảnh, cài đặt và một file CSV mở bằng Excel. Không chứa mật khẩu. Nên sao lưu mỗi tuần và trước mỗi lần cập nhật app.</p>
       {coDrive && <button type="button" disabled={busy} onClick={() => void runBackup('drive')} className="w-full min-h-[48px] p-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white font-bold flex items-center justify-center gap-2 cursor-pointer"><CloudUpload className="w-4 h-4" /> Sao lưu lên Google Drive</button>}
       <button type="button" disabled={busy} onClick={() => void runBackup('device')} className={`w-full min-h-[48px] p-3 rounded-xl font-bold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 ${coDrive ? 'border border-emerald-600 text-emerald-900 bg-white hover:bg-emerald-50' : 'bg-emerald-700 hover:bg-emerald-800 text-white'}`}><Download className="w-4 h-4" /> Tải file sao lưu về máy</button>
       <input ref={fileRef} type="file" accept=".zip,application/zip" onChange={(e) => void chooseRestoreFile(e)} className="hidden" />
