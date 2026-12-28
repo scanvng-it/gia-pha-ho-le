@@ -18,8 +18,10 @@ begin
   if v_avatar is null then
     raise exception 'DUNG: chua co ham set_member_avatar(text,text,text); khong thay doi gi.';
   end if;
-  if position('Phai dien ten nguoi tai anh' in v_avatar) = 0 then
-    raise exception 'DUNG: ham set_member_avatar khong dung phien ban du kien; can doi chieu truoc khi cap nhat.';
+  if position('Phai dien ten nguoi tai anh' in v_avatar) = 0
+     or position('Anh dang cho duyet xoa' in v_avatar) = 0
+     or position('xoa_de_xuat_boi' in v_avatar) = 0 then
+    raise exception 'DUNG: ham set_member_avatar chua co day du bao ve anh cho duyet xoa; can doi chieu truoc khi cap nhat.';
   end if;
 end $$;
 
@@ -53,6 +55,15 @@ begin
   end if;
   if not exists (select 1 from public.members where id = p_member_id) then
     raise exception 'Khong co nguoi nay';
+  end if;
+  -- Giữ nguyên bảo vệ của tác giả: không đổi ảnh đang chờ Admin duyệt xóa.
+  if exists (
+    select 1 from public.member_media
+     where member_media.member_id = p_member_id
+       and kind = 'avatar'
+       and coalesce(xoa_de_xuat_boi, '') <> ''
+  ) then
+    raise exception 'Anh dang cho duyet xoa';
   end if;
 
   select url into v_old
