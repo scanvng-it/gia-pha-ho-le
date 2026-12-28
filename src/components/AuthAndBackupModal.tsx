@@ -1,5 +1,6 @@
 import { EXCEL_TEMPLATE_URL, formatIssue, parseGiaPhaRows, readImportFileRows, type ExcelIssue } from '../utils/excelImport';
 import { HelpButton } from './HuongDan';
+import { SaoLuuZipHoLePanel } from './SaoLuuZipHoLePanel';
 import React, { useMemo, useRef, useState } from 'react';
 import {
   CloudUpload,
@@ -630,6 +631,8 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
               </button>
             </div>
           )}
+
+          <SaoLuuZipHoLePanel />
 
           {/* Export Section */}
           <div className="bg-white rounded-xl border border-stone-200 p-4 space-y-2.5">
