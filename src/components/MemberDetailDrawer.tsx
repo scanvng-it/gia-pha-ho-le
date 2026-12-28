@@ -397,7 +397,7 @@ export function MemberDetailDrawer({
           {memberPendingCount > 0 && (
             <div className="rounded-xl border border-amber-300 bg-amber-50 p-3">
               <div className="flex items-center gap-1.5 font-bold text-amber-900">
-                <Clock className="w-3 h-3" /> Đề xuất đang chờ phê duyệt ({memberPendingCount})
+                <Clock className="w-4 h-4" /> Đề xuất đang chờ phê duyệt ({memberPendingCount})
               </div>
               <p className="mt-1 text-amber-900/80">
                 Đang có {memberPendingCount} đề xuất chờ Admin phê duyệt cho thành viên này
@@ -819,7 +819,7 @@ export function MemberDetailDrawer({
                 }}
                 className="min-h-[32px] px-2.5 py-1 rounded-lg border border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-900 text-[10px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
               >
-                <><Link2 className="w-3 h-3" />{branchLinkCopied ? 'Đã copy link xác nhận chi này!' : 'Copy link xác nhận chi này'}</>
+                <><Link2 className="w-4 h-4" />{branchLinkCopied ? 'Đã copy link xác nhận chi này!' : 'Copy link xác nhận chi này'}</>
               </button>
               <HelpButton topic="link_xac_nhan_chi" className="min-w-[28px] min-h-[28px]" />
               {role === 'admin' && onTogglePrintVisibility && (
@@ -929,7 +929,7 @@ export function MemberDetailDrawer({
                         className="min-h-[40px] w-full px-1.5 py-1 rounded-lg bg-red-800 hover:bg-red-900 text-white text-[11px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
                         onClick={() => onOpenProposalModal(member, 'edit')}
                       >
-                        <Pencil className="w-3.5 h-3.5" /> Đề xuất sửa
+                        <Pencil className="w-3 h-3" /> Đề xuất sửa
                       </button>
                       {role === 'admin' && (
                         <button
@@ -937,7 +937,7 @@ export function MemberDetailDrawer({
                           className="min-h-[40px] w-full px-1.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer shadow-sm"
                           onClick={() => onOpenDirectAdminEdit(member)}
                         >
-                          <Pencil className="w-3.5 h-3.5 shrink-0" /> <span className="text-center leading-tight">Sửa trực tiếp (Admin)</span>
+                          <Pencil className="w-3 h-3 shrink-0" /> <span className="text-center leading-tight">Sửa trực tiếp (Admin)</span>
                         </button>
                       )}
                     </div>
