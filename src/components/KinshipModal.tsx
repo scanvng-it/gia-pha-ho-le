@@ -93,7 +93,7 @@ export const KinshipModal: React.FC<KinshipModalProps> = ({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/45 p-3 sm:p-6 backdrop-blur-[1px]">
+    <div className="fixed inset-0 z-[230] flex items-center justify-center bg-black/45 p-3 sm:p-6 backdrop-blur-[1px]">
       <div className="bg-[#fdfaf3] w-full max-w-2xl rounded-2xl shadow-2xl border border-amber-900/20 overflow-hidden flex flex-col max-h-[90vh]">
         <div className="px-5 py-4 bg-gradient-to-r from-red-900 to-amber-900 text-white flex items-center justify-between">
           <div className="flex items-center gap-2">
