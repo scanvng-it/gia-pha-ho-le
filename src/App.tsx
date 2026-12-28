@@ -1366,6 +1366,10 @@ export function App() {
           avatarUrls={store.avatarUrls}
           hideLegendBar
           onRegisterTreeControls={registerTreeControls}
+          onPinchZoomStart={() => {
+            setHeaderCollapsed(true);
+            try { localStorage.setItem('gia_pha_header_collapsed_v2', '1'); } catch { /* ignore */ }
+          }}
         />
       ) : (
         <AdminBranchEditorTab
