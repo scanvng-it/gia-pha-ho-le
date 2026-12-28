@@ -59,7 +59,7 @@ export const SaoLuuZipHoLePanel: React.FC = () => {
       setParsedBackup(parsed);
       setRestoreName(file.name);
       setCurrentPeople(people);
-      setMessage({ ok: true, text: `File ${file.name} đạt kiểm tra SHA-256, đủ 19 bảng, ${parsed.media.length} ảnh/tư liệu và ${parsed.backup.tables.members?.so_dong ?? 0} người trong bản sao lưu.` });
+      setMessage({ ok: true, text: `File ${file.name} đạt kiểm tra SHA-256, đủ 19 bảng, ${parsed.media.length} ảnh/tư liệu và ${parsed.backup.kiem.bang.members?.so_dong ?? 0} người trong bản sao lưu.` });
     } catch (error) {
       setMessage({ ok: false, text: error instanceof Error ? error.message : 'File sao lưu không hợp lệ.' });
     } finally { setBusy(false); setProgress(''); }
@@ -100,7 +100,7 @@ export const SaoLuuZipHoLePanel: React.FC = () => {
       <button type="button" disabled={busy} onClick={() => fileRef.current?.click()} className="w-full min-h-[44px] p-2.5 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-800 font-bold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"><RotateCcw className="w-4 h-4" /> Khôi phục từ bản sao lưu</button>
       {parsedBackup && (
         <div className="p-3 rounded-xl bg-amber-50 border border-amber-400 space-y-2 text-amber-950">
-          <p>File <strong>{restoreName}</strong> hợp lệ: {parsedBackup.backup.tables.members?.so_dong ?? 0} người, {parsedBackup.media.length} ảnh/tư liệu.</p>
+          <p>File <strong>{restoreName}</strong> hợp lệ: {parsedBackup.backup.kiem.bang.members?.so_dong ?? 0} người, {parsedBackup.media.length} ảnh/tư liệu.</p>
           {currentPeople > 0 ? (
             <>
               <p className="font-bold text-red-800">App hiện có {currentPeople} người. Khôi phục sẽ THAY TOÀN BỘ dữ liệu 19 bảng. Trước khi thay, app tự tải bản hiện tại về máy.</p>
