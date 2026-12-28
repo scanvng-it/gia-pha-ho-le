@@ -32,13 +32,40 @@ as $$
   ]::text[];
 $$;
 
-create or replace function public._ho_le_zip_checksum(p_rows jsonb)
+-- Giữ nguyên nguyên tắc checksum của tác giả: app_settings không tính
+-- email/số ngày nhắc vào mã kiểm vì khôi phục phải giữ cấu hình project đích.
+-- Khi kiểm tra sau INSERT, chỉ tính các cột thực sự có trong file và được nạp.
+create or replace function public._ho_le_zip_checksum(
+  p_table text,
+  p_rows jsonb,
+  p_columns text[] default null
+)
 returns text
 language sql immutable
 set search_path = ''
 as $$
-  select md5(coalesce(string_agg(e.value::text, '|' order by e.value::text), ''))
-  from jsonb_array_elements(coalesce(p_rows, '[]'::jsonb)) e;
+  select md5(coalesce(string_agg(k::text, '|' order by k::text), ''))
+  from (
+    select case
+      when p_columns is null then normalized.row_data
+      else (
+        select coalesce(jsonb_object_agg(j.key, j.value), '{}'::jsonb)
+        from jsonb_each(normalized.row_data) j
+        where j.key = any(p_columns)
+      )
+    end as k
+    from (
+      select case
+        when p_table = 'app_settings' then
+          e.value
+            - 'admin' - 'member' - 'admin_password' - 'member_password'
+            - 'mat_khau' - 'mat_khau_admin' - 'mat_khau_thanh_vien' - 'password'
+            - 'reminder_email' - 'reminder_days_before'
+        else e.value
+      end as row_data
+      from jsonb_array_elements(coalesce(p_rows, '[]'::jsonb)) e
+    ) normalized
+  ) checksums;
 $$;
 
 create or replace function public.sao_luu_zip_ho_le()
@@ -74,7 +101,7 @@ begin
     v_tables := v_tables || jsonb_build_object(v_table, v_rows);
     v_check_tables := v_check_tables || jsonb_build_object(
       v_table,
-      jsonb_build_object('so_dong', v_count, 'md5', public._ho_le_zip_checksum(v_rows))
+      jsonb_build_object('so_dong', v_count, 'md5', public._ho_le_zip_checksum(v_table, v_rows, null))
     );
   end loop;
 
@@ -132,6 +159,10 @@ declare
   v_expected_count bigint;
   v_actual_count bigint;
   v_cols text;
+  v_columns text[];
+  v_actual_rows jsonb;
+  v_expected_md5 text;
+  v_actual_md5 text;
   v_member_count bigint;
   v_result jsonb := '{}'::jsonb;
 begin
@@ -223,8 +254,8 @@ begin
   foreach v_table in array public._ho_le_zip_tables() loop
     v_rows := p_backup->'du_lieu'->v_table;
     if jsonb_array_length(v_rows) > 0 then
-      select string_agg(format('%I', c.column_name), ', ' order by c.ordinal_position)
-      into v_cols
+      select array_agg(c.column_name::text order by c.ordinal_position)
+      into v_columns
       from information_schema.columns c
       where c.table_schema = 'public'
         and c.table_name = v_table
@@ -234,19 +265,37 @@ begin
           where e ? c.column_name
         );
 
-      if v_cols is not null then
+      if v_columns is not null then
+        select string_agg(format('%I', c.column_name), ', ' order by c.ordinal_position)
+          into v_cols
+          from information_schema.columns c
+         where c.table_schema = 'public'
+           and c.table_name = v_table
+           and c.column_name = any(v_columns);
+
         execute format(
           'insert into public.%I (%s) overriding system value ' ||
           'select %s from jsonb_populate_recordset(null::public.%I, $1)',
           v_table, v_cols, v_cols, v_table
         ) using v_rows;
       end if;
+    else
+      v_columns := null;
     end if;
 
-    execute format('select count(*) from public.%I', v_table)
-      into v_actual_count;
+    execute format(
+      'select count(*), coalesce(jsonb_agg(to_jsonb(t)), ''[]''::jsonb) from public.%I t',
+      v_table
+    ) into v_actual_count, v_actual_rows;
     if v_actual_count <> jsonb_array_length(v_rows) then
       raise exception 'Bang % phuc hoi sai so dong', v_table;
+    end if;
+
+    -- Đối chiếu lại nội dung sau INSERT; sai bất kỳ cột nào thì rollback cả giao dịch.
+    v_expected_md5 := public._ho_le_zip_checksum(v_table, v_rows, v_columns);
+    v_actual_md5 := public._ho_le_zip_checksum(v_table, v_actual_rows, v_columns);
+    if v_actual_md5 is distinct from v_expected_md5 then
+      raise exception 'Bang % nap xong nhung noi dung khac file; huy khoi phuc', v_table;
     end if;
     v_result := v_result || jsonb_build_object(v_table, v_actual_count);
   end loop;
@@ -290,4 +339,4 @@ grant execute on function public.sao_luu_zip_ho_le() to authenticated;
 grant execute on function public.khoi_phuc_zip_ho_le(jsonb, text) to authenticated;
 
 revoke execute on function public._ho_le_zip_tables() from public, anon, authenticated;
-revoke execute on function public._ho_le_zip_checksum(jsonb) from public, anon, authenticated;
+revoke execute on function public._ho_le_zip_checksum(text, jsonb, text[]) from public, anon, authenticated;
