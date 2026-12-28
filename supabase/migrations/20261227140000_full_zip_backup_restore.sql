@@ -192,7 +192,7 @@ begin
       raise exception 'Bang % khong du so dong', v_table;
     end if;
 
-    if public._ho_le_zip_checksum(v_rows)
+    if public._ho_le_zip_checksum(v_table, v_rows, null)
        is distinct from p_backup->'kiem'->'bang'->v_table->>'md5' then
       raise exception 'Bang % sai checksum; huy khoi phuc', v_table;
     end if;
