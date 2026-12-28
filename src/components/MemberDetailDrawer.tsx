@@ -609,7 +609,7 @@ export function MemberDetailDrawer({
                       {wives.length > 1 && selected && <>
                         <button type="button" aria-label={`Đưa ${w.ho_ten} lên`} disabled={wifeOrderBusy || idx === 0} onClick={() => void moveSelectedWife(w, idx, -1)} className="min-w-[44px] min-h-[44px] rounded-lg border border-stone-300 bg-white text-lg font-bold disabled:opacity-30 cursor-pointer">↑</button>
                         <button type="button" aria-label={`Đưa ${w.ho_ten} xuống`} disabled={wifeOrderBusy || idx === displayedWives.length - 1} onClick={() => void moveSelectedWife(w, idx, 1)} className="min-w-[44px] min-h-[44px] rounded-lg border border-stone-300 bg-white text-lg font-bold disabled:opacity-30 cursor-pointer">↓</button>
-                        <button type="button" disabled={wifeOrderBusy} onClick={stopWifeOrder} className="min-h-[44px] px-2 rounded-lg border border-stone-300 bg-white text-sm font-semibold disabled:opacity-40 cursor-pointer">Xong</button>
+                        {role === 'admin' && <button type="button" disabled={wifeOrderBusy} onClick={stopWifeOrder} className="min-h-[44px] px-2 rounded-lg border border-stone-300 bg-white text-sm font-semibold disabled:opacity-40 cursor-pointer">Xong</button>}
                       </>}
                     </div>
                   );
