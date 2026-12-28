@@ -95,7 +95,7 @@ begin
     'format', 'gia-pha-ho-le-zip',
     'format_version', 1,
     'created_at', now(),
-    'project_ref', (select split_part(current_database(), '-', 1)),
+    'project_ref', 'fdagqsofhovegsbraxop',
     'tables', v_tables,
     'storage_objects', v_storage,
     'notes', jsonb_build_array(
@@ -136,6 +136,10 @@ begin
     raise exception 'File khong dung dinh dang sao luu Gia Pha Ho Le';
   end if;
 
+  if p_backup->>'project_ref' is distinct from 'fdagqsofhovegsbraxop' then
+    raise exception 'Ban sao luu khong thuoc dung project Supabase Gia Pha Ho Le';
+  end if;
+
   -- Kiểm tra đủ toàn bộ bảng và checksum trước khi đụng dữ liệu hiện tại.
   foreach v_table in array public._ho_le_zip_tables() loop
     v_rows := p_backup->'tables'->v_table->'rows';
@@ -163,6 +167,23 @@ begin
   -- Chỉ chấp nhận danh sách media đã được tải lên bucket trước đó.
   if jsonb_typeof(p_backup->'storage_objects') is distinct from 'array' then
     raise exception 'File thieu danh sach anh va tep media';
+  end if;
+
+  -- Kiểm tra trước khi TRUNCATE: mọi tệp trong ZIP phải được tải lên đúng
+  -- bucket/path và có đúng dung lượng. Nếu thiếu một tệp, dừng khi dữ liệu
+  -- hiện tại vẫn còn nguyên.
+  if exists (
+    select 1
+      from jsonb_array_elements(p_backup->'storage_objects') expected
+      left join storage.objects actual
+        on actual.bucket_id = 'gia-pha-media'
+       and actual.name = expected->>'path'
+       and coalesce(actual.is_delete_marker, false) = false
+     where actual.name is null
+        or coalesce((actual.metadata->>'size')::bigint, 0)
+           <> coalesce((expected->>'size')::bigint, 0)
+  ) then
+    raise exception 'Thieu tep media hoac dung luong khong khop; du lieu hien tai chua bi thay doi';
   end if;
 
   -- Tắt trigger ghi lịch sử tự động trên members trong lúc phục hồi snapshot;
