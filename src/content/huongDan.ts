@@ -85,9 +85,11 @@ export const TRO_GIUP = {
   nhap_excel: {
     tieuDe: 'Nhập gia phả từ Excel',
     noiDung: [
-      'Bấm "Tải file mẫu", điền theo dòng ví dụ.',
-      'Mỗi người một dòng, có số thứ tự (STT). Cột "Bố" ghi STT của bố.',
-      'Không biết STT của bố thì ghi tên bố vào cột "Tên bố".',
+      'Bấm "Tải file mẫu", đọc sheet Huong_dan trong file trước.',
+      'Điền ô Đời bắt đầu nhánh (B1) trước: trưởng họ điền 1, trưởng chi điền đời đầu chi.',
+      'Chỉ điền cột vàng ở sheet Dien_gia_pha; cột xanh ID/Giới tính/Đời/Tên bố mẹ tự nhảy (Cụ Tổ/Con trai Nam, Con gái/Vợ/Con dâu Nữ). Ô đỏ khóa không điền. Mã bố/mẹ/chồng bấm chọn trong danh sách.',
+      'Vợ/con dâu để trống Mã bố và Mã mẹ; con trai/con gái để trống Mã chồng; Cụ Tổ để trống cả ba.',
+      'Cột Kiểm tra trống là đạt; có chữ thì sửa theo chữ đó rồi nhập lại.',
     ],
   },
   chon_bo: {
