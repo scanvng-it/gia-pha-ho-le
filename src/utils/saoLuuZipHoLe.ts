@@ -180,3 +180,52 @@ export async function readHoLeBackupZip(bytes: Uint8Array): Promise<HoLeParsedBa
   for (const item of backup.storage_objects) if (!declared.has(item.path)) throw new Error(`ZIP thiếu media theo dữ liệu: ${item.path}.`);
   return { backup, media, jsonName, hasMediaManifest: true };
 }
+
+
+export async function demNguoiHienCo(client: SupabaseClient): Promise<number> {
+  const { count, error } = await client.from('members').select('id', { count: 'exact', head: true });
+  if (error) throw new Error(`Không đếm được số người hiện có: ${error.message}`);
+  return count ?? 0;
+}
+
+export interface HoLeRestoreResult {
+  restored: Record<string, number>;
+  mediaUploaded: number;
+  mediaErrors: string[];
+}
+
+/** Khôi phục snapshot 19 bảng trong một RPC transaction, sau đó đẩy ảnh như luồng của tác giả. */
+export async function restoreHoLeBackup(
+  client: SupabaseClient,
+  parsed: HoLeParsedBackup,
+  confirmation: string,
+  onProgress: (message: string) => void = () => {},
+): Promise<HoLeRestoreResult> {
+  onProgress('Đang khôi phục dữ liệu gia phả');
+  const { data, error } = await client.rpc('khoi_phuc_zip_ho_le', {
+    p_backup: parsed.backup,
+    p_xac_nhan: confirmation,
+  });
+  if (error) {
+    const message = error.message || 'Không rõ nguyên nhân';
+    if (/function .*khoi_phuc_zip_ho_le|schema cache/i.test(message)) {
+      throw new Error('Database chưa có hàm khôi phục ZIP. Migration cần được Admin cho phép áp dụng trước khi khôi phục.');
+    }
+    throw new Error(`Khôi phục dữ liệu bị hủy; giao dịch database đã được rollback. Lý do: ${message}`);
+  }
+  const result = data as { restored?: Record<string, number> };
+  const mediaErrors: string[] = [];
+  let mediaUploaded = 0;
+  for (let i = 0; i < parsed.media.length; i++) {
+    const item = parsed.media[i];
+    onProgress(`Đang phục hồi ảnh/tư liệu ${i + 1}/${parsed.media.length}`);
+    const { error: uploadError } = await client.storage.from(HO_LE_MEDIA_BUCKET).upload(item.path, item.bytes, {
+      upsert: true,
+      contentType: item.mimetype || undefined,
+      cacheControl: '31536000',
+    });
+    if (uploadError) mediaErrors.push(`${item.path}: ${uploadError.message}`);
+    else mediaUploaded++;
+  }
+  return { restored: result?.restored ?? {}, mediaUploaded, mediaErrors };
+}
