@@ -560,14 +560,16 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
                     ? <span className="mr-1.5 inline-flex items-center rounded bg-sky-200 px-1.5 py-0.5 text-sky-900">#{pendingRequestNumbers.get(entry.request.req_id)}</span>
                     : null}
                   {entry.event === 'cancelled'
-                    ? 'Thành viên hủy đề xuất'
+                    ? entry.request.type === WIFE_ORDER_REQUEST_TYPE ? 'Thành viên hủy đề xuất đổi thứ tự vợ' : 'Thành viên hủy đề xuất'
                     : entry.event === 'reviewed'
-                      ? (entry.request.status === 'APPROVED' ? 'Admin duyệt đề xuất' : 'Admin từ chối đề xuất')
+                      ? entry.request.type === WIFE_ORDER_REQUEST_TYPE
+                        ? (entry.request.status === 'APPROVED' ? 'Admin đã duyệt đổi thứ tự vợ' : 'Admin đã từ chối đổi thứ tự vợ')
+                        : (entry.request.status === 'APPROVED' ? 'Admin duyệt đề xuất' : 'Admin từ chối đề xuất')
                       : entry.request.type === WIFE_ORDER_REQUEST_TYPE
-                        ? (entry.event === 'submitted' ? 'Đề xuất đổi thứ tự vợ' : entry.request.status === 'APPROVED' ? 'Admin đã duyệt đổi thứ tự vợ' : 'Admin đã từ chối đổi thứ tự vợ')
-                      : entry.request.type === 'THEM_NGUOI'
-                        ? (entry.request.changes?.vai_tro?.new === 'vo_dau' ? 'Đề xuất thêm vợ' : 'Đề xuất thêm con')
-                        : 'Đề xuất cập nhật'}
+                        ? 'Đề xuất đổi thứ tự vợ'
+                        : entry.request.type === 'THEM_NGUOI'
+                          ? (entry.request.changes?.vai_tro?.new === 'vo_dau' ? 'Đề xuất thêm vợ' : 'Đề xuất thêm con')
+                          : 'Đề xuất cập nhật'}
                 </strong>
                 <span className={entry.event === 'cancelled'
                   ? 'rounded bg-stone-200 px-1.5 py-0.5 font-bold text-stone-700'
@@ -583,6 +585,7 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
                 <span className="text-stone-500">{formatChangeTime(new Date(entry.timestamp).toISOString())}</span>
               </div>
               <p className="text-stone-600">Người đề xuất: <strong>{entry.request.by || 'Chưa rõ'}</strong></p>
+              {entry.event === 'cancelled' && <p className="text-stone-600">Người hủy: <strong>{entry.request.by || 'Thành viên gửi đề xuất'}</strong></p>}
               {entry.request.changes?._changed_by?.new && <p className="text-stone-600">Người sửa: <strong>{String(entry.request.changes._changed_by.new)}</strong></p>}
               {entry.event === 'reviewed' && entry.request.reviewed_by && (
                 <p className="text-stone-600">Người xử lý: <strong>Admin ({entry.request.reviewed_by})</strong></p>
