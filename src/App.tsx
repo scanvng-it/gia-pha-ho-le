@@ -1161,7 +1161,7 @@ export function App() {
 
       {/* Điện thoại (<lg): chú giải màu + Đời 1–4/Mở hết/Thu gọn gom vào
           nút xổ xuống "Hướng dẫn hiển thị" phía trên cây — cây rộng tối đa. */}
-      <div className="lg:hidden relative px-3 py-1.5 bg-amber-50 border-b border-amber-200 shrink-0 z-20">
+      <div className="lg:hidden relative px-3 py-1.5 bg-amber-50 border-b border-amber-200 shrink-0 z-30">
         <div className="flex items-center gap-2">
           {activeTab === 'ORG_CHART' && (
             <button
