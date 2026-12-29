@@ -391,23 +391,12 @@ export function siblingComparator(members: Member[]): (a: Member, b: Member) => 
  * người bị ẩn vẫn giữ chỗ, nhãn không nhảy số khi ẩn/hiện. Vợ giữ thứ
  * vợ, Cụ Tổ/người không có bố giữ nguyên.
  */
+/**
+ * Giữ nguyên số thứ tự gia đình đã nhập. Không đánh lại 1..N theo vị trí,
+ * vì có thể có những người con đã mất/khuyết hồ sơ nên dãy số được phép hở.
+ */
 export function normalizeSiblingThuTu(members: Member[]): Member[] {
-  const order = motherWifeOrder(members);
-  const thuTu = new Map<string, number>();
-  for (const kids of kidsByFather(members).values()) {
-    orderedKids(kids, order).forEach((m, i) => thuTu.set(m.id, i + 1));
-  }
-  if (thuTu.size === 0) return members;
-  let changed = false;
-  const next = members.map((m) => {
-    const t = thuTu.get(m.id);
-    if (t !== undefined && t !== m.thu_tu) {
-      changed = true;
-      return { ...m, thu_tu: t };
-    }
-    return m;
-  });
-  return changed ? next : members;
+  return members;
 }
 
 /** Con thuộc dãy thứ tự anh chị em (suất đinh/con gái nối theo id_bo). */
@@ -435,112 +424,38 @@ export interface SiblingOrderShiftResult {
  * (deletedIds) đóng hở. Con dâu chưa rõ chồng luôn xếp cuối dãy.
  * Vợ (vo_dau có id_chong) không thuộc dãy này — thu_tu của vợ là thứ vợ.
  */
+/**
+ * Giữ nguyên số thứ tự con theo dữ liệu gia đình nhập.
+ * Thêm, sửa, chuyển nhà hoặc xóa một người không được tự dịch số của anh chị em.
+ * Số khuyết là hợp lệ (ví dụ 1, 2, 6, 7) vì người con đã mất có thể không có hồ sơ.
+ * Vẫn trả về các hàng được cập nhật để luồng ghi dữ liệu/nhật ký hiện có hoạt động.
+ */
 export function applySiblingOrderShift(
   prevMembers: Member[],
   updatedRows: Member[],
   deletedIds: string[] = [],
 ): SiblingOrderShiftResult {
   const deleted = new Set(deletedIds);
-  const prevById = new Map(prevMembers.map((m) => [m.id, m]));
   const updatedById = new Map(updatedRows.map((m) => [m.id, m]));
-  const inputIndex = new Map(updatedRows.map((m, i) => [m.id, i]));
-
-  // Danh sách cuối dự kiến (trước khi dịch thu_tu).
-  const nextById = new Map<string, Member>();
-  for (const m of prevMembers) {
-    if (!deleted.has(m.id)) nextById.set(m.id, updatedById.get(m.id) ?? m);
-  }
-  for (const m of updatedRows) {
-    if (!deleted.has(m.id)) nextById.set(m.id, m);
-  }
-
-  // Các nhà bị ảnh hưởng: id_bo cũ + mới của hàng sắp ghi/xoá.
-  const affectedFathers = new Set<string>();
-  const noteFather = (m: Member | undefined) => {
-    if (m && (isNumberedChild(m) || isStandaloneDaughterInLaw(m))) {
-      affectedFathers.add(String(m.id_bo).trim());
-    }
-  };
-  for (const row of updatedRows) {
-    noteFather(prevById.get(row.id));
-    noteFather(row);
-  }
-  for (const id of deleted) noteFather(prevById.get(id));
-
-  const assignedThuTu = new Map<string, number>();
-
-  for (const fatherId of affectedFathers) {
-    const prevKids = prevMembers
-      .filter((m) => !deleted.has(m.id) && isNumberedChild(m) && String(m.id_bo).trim() === fatherId)
-      .sort((a, b) => (a.thu_tu || 999) - (b.thu_tu || 999) || a.id.localeCompare(b.id));
-    const finalKids = [...nextById.values()].filter(
-      (m) => isNumberedChild(m) && String(m.id_bo).trim() === fatherId,
-    );
-    const finalIds = new Set(finalKids.map((m) => m.id));
-
-    // Hàng "chèn chủ động": người mới, hoặc đổi thu_tu / id_bo / vai_tro.
-    const isExplicit = (m: Member): boolean => {
-      if (!updatedById.has(m.id)) return false;
-      const prev = prevById.get(m.id);
-      if (!prev) return true;
-      return (
-        prev.thu_tu !== m.thu_tu ||
-        String(prev.id_bo || '').trim() !== String(m.id_bo || '').trim() ||
-        prev.vai_tro !== m.vai_tro
-      );
-    };
-
-    // Giữ nguyên vị trí tương đối của anh chị em không chèn chủ động,
-    // rồi chèn từng hàng chủ động vào đúng Thứ N (dịch người cũ +1).
-    // Nền lấy bản cuối (id_me mới) và xếp theo đúng thứ tự hiển thị của tác giả.
-    const bySiblingOrder = siblingComparator([...nextById.values()]);
-    const ordered: Member[] = prevKids
-      .filter((m) => finalIds.has(m.id) && !isExplicit(nextById.get(m.id)!))
-      .map((m) => nextById.get(m.id)!)
-      .sort(bySiblingOrder);
-    const explicit = finalKids
-      .filter(isExplicit)
-      .sort(
-        (a, b) =>
-          (a.thu_tu || 999) - (b.thu_tu || 999) ||
-          (inputIndex.get(a.id) ?? 0) - (inputIndex.get(b.id) ?? 0),
-      );
-    for (const kid of explicit) {
-      const pos = Math.min(Math.max(Math.trunc(kid.thu_tu) || ordered.length + 1, 1), ordered.length + 1);
-      ordered.splice(pos - 1, 0, kid);
-    }
-    // Người còn lại (vd dữ liệu cũ chưa có trong prevKids vì đổi vai trò
-    // mà không qua updatedRows) xếp cuối theo thu_tu hiện có.
-    const placed = new Set(ordered.map((m) => m.id));
-    for (const kid of finalKids
-      .filter((m) => !placed.has(m.id))
-      .sort(bySiblingOrder)) {
-      ordered.push(kid);
-    }
-    ordered.forEach((m, i) => assignedThuTu.set(m.id, i + 1));
-
-    // Con dâu chưa rõ chồng: luôn sau dãy con, giữ thứ tự tương đối cũ.
-    const standalone = [...nextById.values()]
-      .filter((m) => isStandaloneDaughterInLaw(m) && String(m.id_bo).trim() === fatherId)
-      .sort((a, b) => (a.thu_tu || 999) - (b.thu_tu || 999) || a.id.localeCompare(b.id));
-    standalone.forEach((m, i) => assignedThuTu.set(m.id, ordered.length + i + 1));
-  }
-
-  const changedById = new Map<string, Member>();
   const members: Member[] = [];
   const seen = new Set<string>();
-  const pushMember = (m: Member) => {
-    if (seen.has(m.id) || deleted.has(m.id)) return;
-    seen.add(m.id);
-    const assigned = assignedThuTu.get(m.id);
-    const final = assigned !== undefined && assigned !== m.thu_tu ? { ...m, thu_tu: assigned } : m;
-    members.push(final);
-    if (updatedById.has(m.id) || final !== m) changedById.set(m.id, final);
-  };
-  for (const m of prevMembers) pushMember(nextById.get(m.id) ?? m);
-  for (const m of updatedRows) pushMember(nextById.get(m.id) ?? m);
 
-  return { members, changedRows: [...changedById.values()] };
+  for (const member of prevMembers) {
+    if (deleted.has(member.id)) continue;
+    const next = updatedById.get(member.id) ?? member;
+    members.push(next);
+    seen.add(member.id);
+  }
+  for (const member of updatedRows) {
+    if (deleted.has(member.id) || seen.has(member.id)) continue;
+    members.push(member);
+    seen.add(member.id);
+  }
+
+  return {
+    members,
+    changedRows: updatedRows.filter((member) => !deleted.has(member.id)),
+  };
 }
 
 /**
@@ -953,90 +868,12 @@ function birthYearOf(m: Member): number | null {
  * renumbered 1..n contiguously. Returns the same array reference when nothing
  * changes, otherwise a new array with only the changed members replaced.
  */
+/**
+ * Không tự đánh lại số thứ tự theo năm sinh. Năm sinh chỉ là thông tin hồ sơ;
+ * số thứ tự con là số gia đình chủ động ghi nhận và có thể có khoảng khuyết.
+ */
 export function reassignThuTuByAge(members: Member[]): Member[] {
-  const byFather = new Map<string, Member[]>();
-  for (const m of members) {
-    if ((m.vai_tro === 'xuat_dinh' || m.vai_tro === 'con_gai') && m.id_bo) {
-      const list = byFather.get(m.id_bo) ?? [];
-      list.push(m);
-      byFather.set(m.id_bo, list);
-    }
-  }
-  const order = motherWifeOrder(members);
-  const newThuTu = new Map<string, number>();
-  for (const kids of byFather.values()) {
-    if (kids.length < 2) continue;
-    // Nhà còn người chưa gán mẹ: đánh Thứ theo tuổi cả hàng (khớp hiển
-    // thị), không gom mẹ dở dang. Cần ít nhất 2 năm sinh mới sắp tuổi,
-    // tránh 1 người có năm bị đẩy lên Thứ 1 không bằng chứng.
-    if (kids.some((k) => motherRank(k, order) === Number.MAX_SAFE_INTEGER)) {
-      const dated = kids.filter((k) => birthYearOf(k) !== null).length;
-      const sorted = dated >= 2
-        ? [...kids].sort(compareByAge)
-        : [...kids].sort((a, b) => (a.thu_tu || 999) - (b.thu_tu || 999) || a.id.localeCompare(b.id));
-      sorted.forEach((m, i) => newThuTu.set(m.id, i + 1));
-      continue;
-    }
-    // A single known birth year cannot order siblings — it would promote
-    // that child to #1 with no evidence (BÌNH 1868 is the only dated child
-    // of THƠ, BẦU 1899 the only dated child of THƯ; the paper order puts
-    // them #3 and #5). Keep the paper order until at least 2 years are known
-    // within the same mother group.
-    const groups = new Map<string, Member[]>();
-    for (const k of kids) {
-      const rank = motherRank(k, order);
-      const key = rank === Number.MAX_SAFE_INTEGER ? '' : `${rank}|${k.id_me}`;
-      const list = groups.get(key) ?? [];
-      list.push(k);
-      groups.set(key, list);
-    }
-    const orderedGroups = [...groups.entries()].sort((a, b) => {
-      const ra = a[0] === '' ? Number.MAX_SAFE_INTEGER : Number(a[0].split('|')[0]);
-      const rb = b[0] === '' ? Number.MAX_SAFE_INTEGER : Number(b[0].split('|')[0]);
-      return ra - rb || a[0].localeCompare(b[0]);
-    });
-    // Chỉ đánh số lại khi có ít nhất một nhóm mẹ đủ 2 năm sinh để sắp tuổi,
-    // hoặc thứ tự gom mẹ hiện tại khác hẳn thu_tu đang lưu.
-    const anyAgeSortable = orderedGroups.some(
-      ([, g]) => g.filter((m) => birthYearOf(m) !== null).length >= 2,
-    );
-    const grouped = orderedGroups.flatMap(([, g]) =>
-      [...g].sort((a, b) => (a.thu_tu || 999) - (b.thu_tu || 999) || a.id.localeCompare(b.id)),
-    );
-    const groupOrderDiffers = grouped.some((m, i) => m.thu_tu !== i + 1);
-    if (!anyAgeSortable && !groupOrderDiffers) continue;
-    let next = 1;
-    for (const [, group] of orderedGroups) {
-      const current = [...group].sort(
-        (a, b) => (a.thu_tu || 999) - (b.thu_tu || 999) || a.id.localeCompare(b.id),
-      );
-      const knownCount = current.filter((m) => birthYearOf(m) !== null).length;
-      // Stable sort within the mother: known years ascending, unknown last.
-      const sorted =
-        knownCount >= 2
-          ? [...current].sort((a, b) => {
-              const ya = birthYearOf(a);
-              const yb = birthYearOf(b);
-              if (ya !== null && yb !== null) return ya - yb;
-              if (ya !== null) return -1;
-              if (yb !== null) return 1;
-              return 0;
-            })
-          : current;
-      for (const m of sorted) newThuTu.set(m.id, next++);
-    }
-  }
-  if (newThuTu.size === 0) return members;
-  let changed = false;
-  const next = members.map((m) => {
-    const t = newThuTu.get(m.id);
-    if (t !== undefined && t !== m.thu_tu) {
-      changed = true;
-      return { ...m, thu_tu: t };
-    }
-    return m;
-  });
-  return changed ? next : members;
+  return members;
 }
 
 export interface FamilyRelations {
