@@ -1,5 +1,15 @@
 @import "tailwindcss";
 
+/* Chữ lớn hơn riêng iPhone để dễ đọc; Android và máy tính giữ nguyên. */
+html.ios-readable {
+  --text-xs: 0.875rem;
+  --text-sm: 1rem;
+  --text-base: 1.0625rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.625rem;
+}
+
 @layer base {
   html,
   body,
