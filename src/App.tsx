@@ -1384,6 +1384,7 @@ export function App() {
           hideLegendBar
           onRegisterTreeControls={registerTreeControls}
           onPinchZoomStart={enterTreeFocusMode}
+          onFourTap={treeFocusMode ? exitTreeFocusMode : undefined}
         />
         {treeFocusMode && (
           <button
