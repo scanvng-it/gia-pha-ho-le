@@ -97,6 +97,8 @@ export function App() {
   const [treeFocusMode, setTreeFocusMode] = useState(false);
   const [headerBeforeTreeFocus, setHeaderBeforeTreeFocus] = useState(headerCollapsed);
   const enterTreeFocusMode = () => {
+    // Đang ở chế độ xem riêng thì không ghi đè trạng thái giao diện ban đầu.
+    if (treeFocusMode) return;
     setHeaderBeforeTreeFocus(headerCollapsed);
     setHeaderCollapsed(true);
     try { localStorage.setItem('gia_pha_header_collapsed_v2', '1'); } catch { /* ignore */ }
