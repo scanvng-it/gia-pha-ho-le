@@ -614,8 +614,8 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
     if (onFourTap) {
       const sequence = fourTapRef.current;
       // Chỉ tính là một chuỗi 4 chạm khi các lần chạm sát nhau;
-      // khoảng nghỉ dài hơn 600 ms sẽ bắt đầu chuỗi mới.
-      const next = sequence && now - sequence.lastAt <= 600
+      // khoảng nghỉ dài hơn 1.500 ms sẽ bắt đầu chuỗi mới.
+      const next = sequence && now - sequence.lastAt <= 1500
         ? { count: sequence.count + 1, lastAt: now }
         : { count: 1, lastAt: now };
       if (next.count >= 4) {
