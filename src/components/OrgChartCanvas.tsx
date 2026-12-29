@@ -601,7 +601,8 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
     dragStateRef.current.isDragging = false;
     pinchStateRef.current.active = false;
     if (wasDrag || e.changedTouches.length !== 1) {
-      // Vuốt/chụm xong không được để lại click chọn người hay mốc chạm đúp.
+      // Cử chỉ vuốt hoặc nhiều ngón làm ngắt chuỗi chạm liên tiếp.
+      fourTapRef.current = null;
       if (wasDrag) {
         suppressClickUntilRef.current = Date.now() + 400;
         lastTapRef.current = null;
@@ -612,7 +613,9 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
     const now = Date.now();
     if (onFourTap) {
       const sequence = fourTapRef.current;
-      const next = sequence && now - sequence.lastAt <= 1500
+      // Chỉ tính là một chuỗi 4 chạm khi các lần chạm sát nhau;
+      // khoảng nghỉ dài hơn 600 ms sẽ bắt đầu chuỗi mới.
+      const next = sequence && now - sequence.lastAt <= 600
         ? { count: sequence.count + 1, lastAt: now }
         : { count: 1, lastAt: now };
       if (next.count >= 4) {
