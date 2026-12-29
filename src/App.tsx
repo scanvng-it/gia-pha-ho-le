@@ -80,21 +80,21 @@ export function App() {
   // Main workspace tab: ORG_CHART vs ADMIN_BRANCH_EDITOR (Admin only!)
   const [activeTab, setActiveTab] = useState<'ORG_CHART' | 'ADMIN_EDITOR'>('ORG_CHART');
 
-  // Đồng bộ cách mở trang đầu với APP NHẮC GIỖ: lần đầu hiển thị đầy đủ thanh chức năng.
-  // Dùng key v3 để thiết bị đã lưu trạng thái thu gọn cũ cũng thấy giao diện đầy đủ sau cập nhật.
+  // Header starts collapsed so the tree gets the screen (esp. on phones);
+  // tap the down arrow to expand when needed. Choice persists (key v2).
   const [headerCollapsed, setHeaderCollapsed] = useState<boolean>(() => {
     try {
-      const saved = localStorage.getItem('gia_pha_header_collapsed_v3');
-      return saved === null ? false : saved === '1';
+      const saved = localStorage.getItem('gia_pha_header_collapsed_v2');
+      return saved === null ? true : saved === '1';
     } catch {
-      return false;
+      return true;
     }
   });
   const toggleHeaderCollapsed = () => {
     setHeaderCollapsed((prev) => {
       const next = !prev;
       try {
-        localStorage.setItem('gia_pha_header_collapsed_v3', next ? '1' : '0');
+        localStorage.setItem('gia_pha_header_collapsed_v2', next ? '1' : '0');
       } catch {
         /* ignore storage errors */
       }
@@ -882,7 +882,7 @@ export function App() {
                 />
                 <StoryProposalAdminQueue proposals={store.storyProposals} members={store.members} stories={store.stories} onReview={store.reviewStoryProposal} onOpenMember={(m) => jumpAndFocusMember(m, true)} />
 
-                <button type="button" onClick={() => window.dispatchEvent(new Event('gia-pha-open-family-chat'))} className="px-2.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-amber-950 border border-amber-300 text-xs font-extrabold inline-flex items-center gap-1 transition cursor-pointer" title="Soạn thông báo gia đình"><Send className="w-3.5 h-3.5" /> Thông báo</button>
+                <button type="button" onClick={() => window.dispatchEvent(new Event('gia-pha-open-family-chat'))} className="px-2.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-amber-950 border border-amber-300 text-xs font-extrabold inline-flex items-center gap-1 transition cursor-pointer" title="Soạn thông báo chung cho tất cả thành viên"><Send className="w-3.5 h-3.5" /> Thông báo chung</button>
 
                 {/* 16/12/2026 anh Hán: nút riêng mở thẳng Đổi mật khẩu cả hai */}
                 <button
