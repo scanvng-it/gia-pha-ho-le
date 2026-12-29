@@ -46,22 +46,22 @@ export function FamilyGroupChat({ role, editorName }: Props) {
   return <>
     {open && <section className="fixed inset-3 z-[90] mx-auto flex max-w-xl flex-col self-start overflow-hidden rounded-2xl border border-amber-400/60 bg-[#fffaf0] shadow-2xl sm:inset-x-4 sm:inset-y-20">
       <header className="flex items-center justify-between gap-3 bg-red-950 px-4 py-3 text-amber-50">
-        <div className="flex items-center gap-2"><Megaphone className="h-5 w-5"/><div><h2 className="font-extrabold">Soạn thông báo chung</h2><p className="text-xs text-amber-200">Gửi đến các thành viên khi họ mở ứng dụng</p></div></div>
+        <div className="flex items-center gap-2"><Megaphone className="h-5 w-5"/><div><h2 className="font-extrabold">Soạn thông báo gia đình</h2><p className="text-xs text-amber-200">Gửi thông báo đến các thành viên</p></div></div>
         <button type="button" onClick={() => setOpen(false)} className="rounded-lg p-2 hover:bg-white/10" aria-label="Đóng"><X className="h-5 w-5"/></button>
       </header>
       <form onSubmit={(event) => { event.preventDefault(); void send(); }} className="space-y-3 overflow-y-auto p-4">
-        <p className="text-xs text-stone-600">Thông báo sẽ xuất hiện trong chuông “Thông báo của thiết bị này” khi thành viên mở ứng dụng. Không gửi thông báo khi ứng dụng đã đóng.</p>
+        <p className="text-xs text-stone-600">Thông báo sẽ xuất hiện trong chuông thông báo của từng thành viên khi họ mở ứng dụng.</p>
         <section className="rounded-xl border border-amber-200 bg-white p-3">
           <h3 className="mb-2 text-sm font-extrabold text-stone-800">Theo dõi đăng nhập thành viên</h3>
           <AdminMonthlyLoginStats editorName={editorName} />
-          <p className="mt-2 text-[11px] text-stone-500">Bảng này ghi nhận tên người sửa, số lượt đăng nhập thành công trong tháng và thiết bị. Danh sách người nhận thông báo không hiển thị ở đây; thông báo chung vẫn gửi đến các thành viên khi họ mở ứng dụng.</p>
+          <p className="mt-2 text-[11px] text-stone-500">Bảng này ghi nhận tên người sửa, số lượt đăng nhập thành công trong tháng và thiết bị. Danh sách người nhận thông báo không hiển thị ở đây; thông báo gia đình vẫn gửi đến các thành viên khi họ mở ứng dụng.</p>
         </section>
         <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={120} placeholder="Tiêu đề thông báo" className="w-full rounded-xl border border-amber-300 bg-white px-3 py-2.5 text-sm"/>
         <textarea value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={2800} rows={5} placeholder="Nội dung thông báo gửi đến cả họ..." className="w-full resize-y rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm"/>
         {error && <p className="text-xs font-semibold text-rose-700">{error}</p>}
-        <button type="submit" disabled={!title.trim() || !draft.trim() || !editorName.trim() || sending} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-red-900 px-4 py-3 text-sm font-bold text-white disabled:opacity-40"><Send className="h-4 w-4"/>{sending ? 'Đang gửi…' : 'Gửi thông báo chung'}</button>
+        <button type="submit" disabled={!title.trim() || !draft.trim() || !editorName.trim() || sending} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-red-900 px-4 py-3 text-sm font-bold text-white disabled:opacity-40"><Send className="h-4 w-4"/>{sending ? 'Đang gửi…' : 'Gửi thông báo gia đình'}</button>
       </form>
     </section>}
-    {confirm && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4"><div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl"><h3 className="font-extrabold text-stone-900">Xác nhận gửi thông báo chung?</h3><p className="mt-2 text-sm text-stone-600">Thông báo này sẽ xuất hiện trong chuông thông báo của các thành viên khi họ mở ứng dụng.</p><p className="mt-2 rounded-lg bg-amber-50 p-3 text-sm font-bold text-amber-950">{title}</p><div className="mt-4 flex justify-end gap-2"><button type="button" onClick={() => setConfirm(false)} className="rounded-lg bg-stone-100 px-3 py-2 text-sm font-bold text-stone-700">Hủy</button><button type="button" onClick={() => void send()} className="rounded-lg bg-red-900 px-3 py-2 text-sm font-bold text-white">Xác nhận gửi</button></div></div></div>}
+    {confirm && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4"><div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl"><h3 className="font-extrabold text-stone-900">Xác nhận gửi thông báo gia đình?</h3><p className="mt-2 text-sm text-stone-600">Thông báo này sẽ xuất hiện trong chuông thông báo của các thành viên khi họ mở ứng dụng.</p><p className="mt-2 rounded-lg bg-amber-50 p-3 text-sm font-bold text-amber-950">{title}</p><div className="mt-4 flex justify-end gap-2"><button type="button" onClick={() => setConfirm(false)} className="rounded-lg bg-stone-100 px-3 py-2 text-sm font-bold text-stone-700">Hủy</button><button type="button" onClick={() => void send()} className="rounded-lg bg-red-900 px-3 py-2 text-sm font-bold text-white">Xác nhận gửi</button></div></div></div>}
   </>;
 }
