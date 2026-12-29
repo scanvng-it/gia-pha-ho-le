@@ -46,7 +46,7 @@ export function FamilyGroupChat({ role, editorName }: Props) {
   return <>
     {open && <section className="fixed inset-3 z-[90] mx-auto flex max-w-xl flex-col self-start overflow-hidden rounded-2xl border border-amber-400/60 bg-[#fffaf0] shadow-2xl sm:inset-x-4 sm:inset-y-20">
       <header className="flex items-center justify-between gap-3 bg-red-950 px-4 py-3 text-amber-50">
-        <div className="flex items-center gap-2"><Megaphone className="h-5 w-5"/><div><h2 className="font-extrabold">Soạn thông báo gia đình</h2><p className="text-xs text-amber-200">Gửi thông báo đến các thành viên</p></div></div>
+        <div className="flex items-center gap-2"><Megaphone className="h-5 w-5"/><div><h2 className="font-extrabold">Soạn thông báo chung</h2><p className="text-xs text-amber-200">Gửi đến các thành viên khi họ mở ứng dụng</p></div></div>
         <button type="button" onClick={() => setOpen(false)} className="rounded-lg p-2 hover:bg-white/10" aria-label="Đóng"><X className="h-5 w-5"/></button>
       </header>
       <form onSubmit={(event) => { event.preventDefault(); void send(); }} className="space-y-3 overflow-y-auto p-4">
