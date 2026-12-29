@@ -790,11 +790,6 @@ export function canAddMember(
 }
 
 /** Extract the birth year from nam_sinh ("1947" or a date starting with a year). */
-function birthYearOf(m: Member): number | null {
-  const match = /(\d{4})/.exec(m.nam_sinh ?? '');
-  return match ? parseInt(match[1], 10) : null;
-}
-
 /**
  * Auto-sort siblings by age (back-end formula for the family rule "anh chị em
  * cùng bố mẹ xếp thứ tự theo tuổi"): within each father's children, thu_tu is
