@@ -1,5 +1,15 @@
 @import "tailwindcss";
 
+/* Chữ lớn hơn riêng iPhone để người lớn tuổi dễ đọc; Android không bị ảnh hưởng. */
+html.ios-readable {
+  --text-xs: 0.875rem;
+  --text-sm: 1rem;
+  --text-base: 1.0625rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.625rem;
+}
+
 @layer base {
   html,
   body,
@@ -36,8 +46,8 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  padding-block: 0.35em;
-  margin-block: -0.35em;
+  padding-block: 0.5em;
+  margin-block: -0.5em;
 }
 /* Custom slim scrollbars for genealogy drawers and Excel table */
 ::-webkit-scrollbar {
