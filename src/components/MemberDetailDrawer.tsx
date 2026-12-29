@@ -952,18 +952,29 @@ export function MemberDetailDrawer({
                   )}
                 </>
               )}
-              {member.xac_nhan === 'da_xac_nhan' && role === 'admin' && onRevokeConfirmation && askName !== 'revoke' && (
-                <button
-                  type="button"
-                  disabled={!confirmationAvailable}
-                  onClick={() => {
-                    setConfirmError('');
-                    setAskName('revoke');
-                  }}
-                  className="mt-2 px-3 py-1.5 rounded-lg bg-white border border-rose-300 hover:bg-rose-50 disabled:opacity-45 text-rose-800 text-sm font-bold cursor-pointer"
-                >
-                  Gỡ xác nhận (Admin)
-                </button>
+              {member.xac_nhan === 'da_xac_nhan' && role === 'admin' && (
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  {onRevokeConfirmation && askName !== 'revoke' && (
+                    <button
+                      type="button"
+                      disabled={!confirmationAvailable}
+                      onClick={() => {
+                        setConfirmError('');
+                        setAskName('revoke');
+                      }}
+                      className="px-3 py-1.5 rounded-lg bg-white border border-rose-300 hover:bg-rose-50 disabled:opacity-45 text-rose-800 text-sm font-bold cursor-pointer"
+                    >
+                      Gỡ xác nhận (Admin)
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-sm"
+                    onClick={() => onOpenDirectAdminEdit(member)}
+                  >
+                    <Pencil className="w-3.5 h-3.5" /> Sửa trực tiếp (Admin)
+                  </button>
+                </div>
               )}
               {askName && (askName === 'revoke') === (member.xac_nhan === 'da_xac_nhan') && (
                 <form
