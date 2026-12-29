@@ -509,6 +509,7 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
     if (!el) return;
 
     if (e.touches.length === 2) {
+      multiTouchGestureRef.current = true;
       dragStateRef.current.isDragging = false;
       const t1 = e.touches[0];
       const t2 = e.touches[1];
@@ -584,7 +585,18 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
   const suppressClickUntilRef = useRef(0);
   const pendingSelectRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fourTapRef = useRef<{ count: number; lastAt: number } | null>(null);
+  // Một cử chỉ có từ hai ngón trở lên không được tính thành các lần chạm đơn
+  // khi từng ngón lần lượt nhấc khỏi màn hình.
+  const multiTouchGestureRef = useRef(false);
   const handleTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (multiTouchGestureRef.current) {
+      dragStateRef.current.isDragging = false;
+      pinchStateRef.current.active = false;
+      lastTapRef.current = null;
+      fourTapRef.current = null;
+      if (e.touches.length === 0) multiTouchGestureRef.current = false;
+      return;
+    }
     const wasDrag = dragStateRef.current.moved;
     dragStateRef.current.isDragging = false;
     pinchStateRef.current.active = false;
