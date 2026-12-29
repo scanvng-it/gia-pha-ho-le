@@ -77,6 +77,12 @@ export const SaoLuuZipHoLePanel: React.FC = () => {
         downloadHoLeZip(current.bytes, current.fileName.replace('sao-luu-gia-pha-', 'truoc-khoi-phuc-'));
       }
       const result = await restoreHoLeBackup(supabase, parsedBackup, confirmationText, setProgress);
+      // ZIP thay toàn bộ 19 bảng, không tạo nhật ký xóa cho từng hồ sơ.
+      // Xóa snapshot tại máy để lần Tải lại app đọc lại toàn bộ members từ Supabase.
+      try {
+        localStorage.removeItem('gia_pha_remote_members_cache_v1');
+        localStorage.removeItem('gia_pha_remote_members_cache_v2');
+      } catch { /* cache optional */ }
       setParsedBackup(null); setConfirmation('');
       const tableCount = Object.values(result.restored).reduce((sum, count) => sum + count, 0);
       setMessage({
