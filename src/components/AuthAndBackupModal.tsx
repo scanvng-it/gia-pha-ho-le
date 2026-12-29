@@ -787,61 +787,108 @@ export const PwaInstallModal: React.FC<PwaInstallModalProps> = ({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[1px]">
-      <div className="bg-[#fdfaf3] w-full max-w-md rounded-2xl shadow-2xl border border-amber-900/20 overflow-hidden">
-        <div className="px-5 py-4 bg-gradient-to-r from-red-900 to-amber-900 text-white flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Smartphone className="w-5 h-5 text-amber-300" />
-            <h2 className="font-bold text-base">Cài Đặt Ứng Dụng Gia Phả Ra Màn Hình Chính</h2>
+    <div className="fixed inset-0 z-[100] flex items-stretch justify-stretch bg-black/70 backdrop-blur-sm">
+      <div className="bg-[#fdfaf3] w-full h-[100dvh] max-w-none shadow-2xl overflow-hidden flex flex-col">
+        <div className="shrink-0 px-5 py-4 bg-gradient-to-r from-red-950 to-amber-900 text-white flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <Smartphone className="w-7 h-7 text-amber-300" />
+            <div>
+              <h2 className="font-extrabold text-xl sm:text-2xl">CÀI ĐẶT APP GIA PHẢ HỌ LÊ</h2>
+              <p className="text-sm text-amber-100">Cài một lần, mở nhanh từ màn hình chính</p>
+            </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded-full bg-white/15 hover:bg-white/25 cursor-pointer"
+            aria-label="Đóng hướng dẫn cài đặt"
+            className="p-2 rounded-full bg-white/15 hover:bg-white/25 cursor-pointer"
           >
-            <X className="w-4 h-4" />
+            <X className="w-6 h-6" />
           </button>
         </div>
 
-        <div className="p-5 space-y-3.5 text-xs text-stone-700">
-          {canNativeInstall && (
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-7 space-y-5 text-base text-stone-800">
+          <div className="rounded-2xl border-4 border-red-700 bg-amber-50 p-5 sm:p-7 text-center space-y-4 shadow-md">
+            <div className="text-xl sm:text-2xl font-extrabold text-red-950">
+              📲 CÀI APP GIA PHẢ HỌ LÊ LÊN ĐIỆN THOẠI
+            </div>
+            <p className="text-base sm:text-lg font-semibold">
+              Chỉ cần bấm nút lớn. Nếu trình duyệt hỗ trợ cài nhanh, cửa sổ cài đặt sẽ hiện ra; nếu không, app chỉ cách cài trên trình duyệt đó.
+            </p>
             <button
               type="button"
               onClick={() => {
-                onTriggerNativeInstall();
-                onClose();
+                if (canNativeInstall) {
+                  onTriggerNativeInstall();
+                  onClose();
+                } else {
+                  document.getElementById('pwa-install-steps')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
               }}
-              className="w-full py-3 rounded-xl bg-red-800 hover:bg-red-900 text-white font-bold text-sm cursor-pointer shadow"
+              className="w-full min-h-16 py-4 px-4 rounded-2xl bg-red-800 hover:bg-red-950 active:scale-[0.99] text-white font-black text-lg sm:text-2xl cursor-pointer shadow-xl border-b-[6px] border-red-950"
             >
-              📲 Cài đặt ngay lên thiết bị này
+              ⬇️ {canNativeInstall ? 'BẤM VÀO ĐÂY ĐỂ CÀI APP NGAY' : 'BẤM VÀO ĐÂY ĐỂ CÀI / XEM CÁCH CÀI'}
             </button>
-          )}
-
-          <div className="bg-white rounded-xl border border-stone-200 p-3.5 space-y-1.5">
-            <div className="font-bold text-stone-900">🍎 Điện thoại iPhone / iPad (Safari):</div>
-            <p>
-              1. Bấm nút <strong>Chia sẻ (Share ↑)</strong> ở thanh dưới cùng Safari.
-              <br />
-              2. Cuộn xuống chọn <strong>"Thêm vào MH chính" (Add to Home Screen)</strong> → bấm{' '}
-              <strong>Thêm</strong>.
+            <p className="text-sm text-stone-700">
+              {canNativeInstall
+                ? 'Trình duyệt sẽ mở hộp thoại chính thức. Ông chỉ cần xác nhận Cài đặt.'
+                : 'Trình duyệt hiện tại không cung cấp hộp thoại cài tự động. Bấm nút để xem cách thêm app vào màn hình chính.'}
             </p>
           </div>
 
-          <div className="bg-white rounded-xl border border-stone-200 p-3.5 space-y-1.5">
-            <div className="font-bold text-stone-900">🤖 Điện thoại Android (Chrome):</div>
-            <p>
-              Bấm biểu tượng <strong>⋮ (3 chấm góc phải trên)</strong> → chọn{' '}
-              <strong>"Cài đặt ứng dụng"</strong> hoặc <strong>"Thêm vào màn hình chính"</strong>.
-            </p>
-          </div>
+          <div id="pwa-install-steps" className="grid grid-cols-1 lg:grid-cols-2 gap-4 scroll-mt-4">
+            <div className="bg-white rounded-2xl border-2 border-stone-200 p-5 space-y-3">
+              <div className="font-extrabold text-lg text-stone-950">🤖 Android — Chrome / Edge</div>
+              <p>
+                Mở menu <strong>⋮</strong> ở góc trình duyệt → chọn <strong>Cài đặt ứng dụng</strong> hoặc <strong>Thêm vào màn hình chính</strong> → xác nhận.
+              </p>
+            </div>
 
-          <div className="bg-white rounded-xl border border-stone-200 p-3.5 space-y-1.5">
-            <div className="font-bold text-stone-900">💻 Máy tính Windows / Mac (Chrome, Edge):</div>
-            <p>
-              Bấm biểu tượng <strong>Cài đặt (🖥️↓)</strong> ở góc phải thanh địa chỉ URL để ghim
-              App ra Desktop / Taskbar như phần mềm độc lập.
-            </p>
+            <div className="bg-white rounded-2xl border-2 border-stone-200 p-5 space-y-3">
+              <div className="font-extrabold text-lg text-stone-950">📱 Samsung Internet</div>
+              <p>
+                Mở menu <strong>☰</strong> → chọn <strong>Thêm trang vào</strong> → <strong>Màn hình chờ</strong> (tên mục có thể khác tùy phiên bản).
+              </p>
+            </div>
+
+            <div className="bg-white rounded-2xl border-2 border-stone-200 p-5 space-y-3">
+              <div className="font-extrabold text-lg text-stone-950">🍎 iPhone / iPad — Safari</div>
+              <p>
+                Bấm <strong>Chia sẻ (Share ↑)</strong> → chọn <strong>Thêm vào màn hình chính (Add to Home Screen)</strong> → bấm <strong>Thêm</strong>.
+              </p>
+            </div>
+
+            <div className="bg-white rounded-2xl border-2 border-stone-200 p-5 space-y-3">
+              <div className="font-extrabold text-lg text-stone-950">🍎 iPhone / iPad — Chrome hoặc trình duyệt khác</div>
+              <p>
+                Trên iPhone, hãy mở trang bằng <strong>Safari</strong>, bấm <strong>Chia sẻ</strong> → <strong>Thêm vào màn hình chính</strong>. iOS không cho website tự bật hộp thoại cài đặt như Android.
+              </p>
+            </div>
+
+            <div className="bg-white rounded-2xl border-2 border-stone-200 p-5 space-y-3">
+              <div className="font-extrabold text-lg text-stone-950">🦊 Firefox / Brave và trình duyệt khác</div>
+              <p>
+                Mở menu trình duyệt và tìm mục <strong>Cài đặt ứng dụng</strong>, <strong>Install</strong> hoặc <strong>Thêm vào màn hình chính</strong>. Nếu không có, mở cùng đường dẫn bằng Chrome (Android) hoặc Safari (iPhone).
+              </p>
+            </div>
+
+            <div className="bg-white rounded-2xl border-2 border-stone-200 p-5 space-y-3">
+              <div className="font-extrabold text-lg text-stone-950">💬 Mở từ Zalo / Facebook</div>
+              <p>
+                Bấm menu <strong>⋯</strong> trong trang → chọn <strong>Mở bằng trình duyệt</strong> hoặc <strong>Mở bằng Chrome / Safari</strong>, rồi thực hiện hướng dẫn tương ứng ở trên.
+              </p>
+            </div>
+
+            <div className="bg-white rounded-2xl border-2 border-stone-200 p-5 space-y-3 lg:col-span-2">
+              <div className="font-extrabold text-lg text-stone-950">💻 Máy tính — Chrome / Edge</div>
+              <p>
+                Bấm biểu tượng <strong>Cài đặt</strong> ở bên phải thanh địa chỉ, hoặc mở menu trình duyệt và chọn <strong>Cài đặt trang / Cài đặt ứng dụng</strong>.
+              </p>
+            </div>
           </div>
+          <p className="text-sm text-stone-600 text-center">
+            Lưu ý: trình duyệt và hệ điều hành vẫn yêu cầu người dùng xác nhận; website không thể tự cài âm thầm.
+          </p>
         </div>
       </div>
     </div>

@@ -65,7 +65,12 @@ export function AdminMonthlyLoginStats({ editorName }: { editorName: string }) {
       const name = event.member_name?.trim() || 'Chưa nhập tên người sửa';
       const normalizedName = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
       const key = event.device_id ? `device:${event.device_id}` : `legacy:${event.editor_id || `${normalizedName}|${event.user_id || ''}`}`;
-      const row = grouped.get(key) ?? { key, userId: event.user_id, editorId: event.editor_id || '', deviceId: event.device_id || '', name, count: 0, opens: 0, devices: new Map<string, string>(), latest: event.created_at };
+      const row = grouped.get(key) ?? { key, userId: event.user_id || '', editorId: event.editor_id || '', deviceId: event.device_id || '', name, count: 0, opens: 0, devices: new Map<string, string>(), latest: event.created_at };
+      // Bản ghi đăng nhập đầu tiên có thể chưa kịp lưu editor_id.
+      // Bổ sung các định danh còn thiếu từ những lượt ghi nhận cùng thiết bị.
+      if (!row.userId && event.user_id) row.userId = event.user_id;
+      if (!row.editorId && event.editor_id) row.editorId = event.editor_id;
+      if (!row.deviceId && event.device_id) row.deviceId = event.device_id;
       row.count += 1;
       addDevice(row, event);
       if (event.created_at > row.latest) row.latest = event.created_at;
@@ -76,6 +81,10 @@ export function AdminMonthlyLoginStats({ editorName }: { editorName: string }) {
       const normalizedName = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
       const key = event.device_id ? `device:${event.device_id}` : `legacy:${event.editor_id || `${normalizedName}|${event.user_id || ''}`}`;
       const row = grouped.get(key) ?? { key, userId: event.user_id || '', editorId: event.editor_id || '', deviceId: event.device_id || '', name, count: 0, opens: 0, devices: new Map<string, string>(), latest: event.created_at };
+      // Lượt mở ứng dụng có thể chứa editor_id mà bản ghi đăng nhập còn thiếu.
+      if (!row.userId && event.user_id) row.userId = event.user_id;
+      if (!row.editorId && event.editor_id) row.editorId = event.editor_id;
+      if (!row.deviceId && event.device_id) row.deviceId = event.device_id;
       row.opens += 1;
       addDevice(row, event);
       if (event.created_at > row.latest) row.latest = event.created_at;
