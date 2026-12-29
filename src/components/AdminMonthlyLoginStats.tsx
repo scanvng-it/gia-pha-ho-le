@@ -113,13 +113,13 @@ export function AdminMonthlyLoginStats({ editorName }: { editorName: string }) {
   return (
     <>
       <button type="button" onClick={() => setOpen((value) => !value)} className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-amber-300 bg-red-950 px-4 py-3 text-xs font-extrabold text-amber-50 shadow-sm">
-        <Users className="h-4 w-4" /> Hoạt động tháng này
+        <Users className="h-4 w-4" /> Theo dõi đăng nhập thành viên
       </button>
       {open && <section className="mt-3 w-full overflow-hidden rounded-xl border border-amber-300 bg-[#fffaf0] shadow-sm">
       <header className="flex items-center justify-between gap-2 bg-red-950 px-4 py-3 text-amber-50">
         <div className="flex items-center gap-2">
           <Users className="h-5 w-5" />
-          <div><h2 className="text-sm font-extrabold">Thống kê hoạt động tháng này</h2><p className="text-[11px] text-amber-200 capitalize">{monthLabel}</p></div>
+          <div><h2 className="text-sm font-extrabold">Hoạt động tháng này</h2><p className="text-[11px] text-amber-200 capitalize">{monthLabel}</p></div>
         </div>
         <div className="flex items-center gap-1">
           <button type="button" onClick={() => void load()} disabled={loading} aria-label="Làm mới" title="Làm mới" className="rounded-lg p-2 hover:bg-white/10 disabled:opacity-50"><RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /></button>
@@ -160,7 +160,7 @@ export function AdminMonthlyLoginStats({ editorName }: { editorName: string }) {
             </div>
           </div>
         ))}
-        <p className="mt-2 text-[10px] leading-relaxed text-stone-500">Mỗi mã thiết bị là một dòng riêng, kể cả khi trùng tên người sửa, tài khoản hoặc cùng loại Android/Chrome. Dòng lịch sử cũ chưa có mã được đánh dấu riêng và không cho gửi yêu cầu vì không thể xác định chính xác TV.</p>
+        <p className="mt-2 text-[10px] leading-relaxed text-stone-500">Bảng này ghi nhận tên người sửa, số lượt đăng nhập thành công trong tháng và thiết bị. Danh sách người nhận thông báo không hiển thị ở đây; thông báo chung vẫn gửi đến các thành viên khi họ mở ứng dụng. Mỗi mã thiết bị là một dòng riêng, kể cả khi trùng tên người sửa hoặc cùng loại Android/Chrome. Dòng lịch sử cũ chưa có mã được đánh dấu riêng và không cho gửi yêu cầu vì không thể xác định chính xác thiết bị.</p>
       </div>
       </section>}
       {confirmTarget && (
