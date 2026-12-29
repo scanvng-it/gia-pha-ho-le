@@ -250,29 +250,6 @@ export function motherWifeOrder(members: Member[]): MotherWifeOrder {
   return order;
 }
 
-/** Hạng mẹ của một người con; chưa gán mẹ / mẹ không phải vợ của bố = chưa rõ. */
-function motherRank(m: Member, order?: MotherWifeOrder): number {
-  // Bản sao hiển thị khi mẹ bị ẩn: hang_me giữ thứ tự vợ của mẹ (mẹ không
-  // còn trong danh sách hiển thị nên motherWifeOrder không thấy mẹ).
-  if (typeof m.hang_me === 'number') return m.hang_me;
-  if (!order || !m.id_me) return Number.MAX_SAFE_INTEGER;
-  const wife = order.get(m.id_me);
-  if (!wife || wife.husbandId !== String(m.id_bo || '').trim()) {
-    return Number.MAX_SAFE_INTEGER;
-  }
-  return wife.thuTu;
-}
-
-/** So theo tuổi: lớn trước (năm sinh nhỏ hơn bên trái), chưa rõ năm sau. */
-function compareByAge(a: Member, b: Member): number {
-  const ya = birthYearOf(a);
-  const yb = birthYearOf(b);
-  if (ya !== null && yb !== null && ya !== yb) return ya - yb;
-  if (ya !== null && yb === null) return -1;
-  if (ya === null && yb !== null) return 1;
-  return (a.thu_tu || 999) - (b.thu_tu || 999) || a.id.localeCompare(b.id);
-}
-
 /**
  * Sắp anh chị em (cùng bố), quy tắc chung mọi nhà, siết chặt 24/12/2026:
  * - Cả nhà đã gán đủ mẹ: gom theo mẹ theo thứ tự vợ (con vợ cả trái, con
@@ -299,12 +276,6 @@ export function compareSiblings(a: Member, b: Member, _order?: MotherWifeOrder):
 
 const byThuTu = (a: Member, b: Member): number =>
   (a.thu_tu || 999) - (b.thu_tu || 999) || a.id.localeCompare(b.id);
-
-/** Xếp theo tuổi khi đủ từ 2 năm sinh; ít hơn thì giữ thứ tự giấy thu_tu. */
-function sortByAgeIfDated(kids: Member[]): Member[] {
-  const dated = kids.filter((k) => birthYearOf(k) !== null).length;
-  return [...kids].sort(dated >= 2 ? compareByAge : byThuTu);
-}
 
 /**
  * Thứ tự một hàng con (cùng id_bo) theo quy tắc chung: còn người chưa
