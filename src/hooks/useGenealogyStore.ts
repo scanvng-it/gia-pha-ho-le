@@ -68,7 +68,9 @@ import {
 
 // Khóa localStorage của bản mẫu.
 const LS_MEMBERS_KEY = 'gia_pha_mau_members_v3';
-const LS_REMOTE_MEMBERS_CACHE_KEY = 'gia_pha_remote_members_cache_v1';
+// Bump phiên bản cache sau khi đối chiếu cách tác giả: tải snapshot đầy đủ,
+// tránh giữ hồ sơ đã bị xóa khi ZIP khôi phục thay toàn bộ bảng mà không có tombstone.
+const LS_REMOTE_MEMBERS_CACHE_KEY = 'gia_pha_remote_members_cache_v2';
 const LS_REQUESTS_KEY = 'gia_pha_mau_requests_v3';
 const LS_SETTINGS_KEY = 'gia_pha_mau_settings_v2';
 const LS_ROLE_KEY = 'gia_pha_mau_role_v1';
