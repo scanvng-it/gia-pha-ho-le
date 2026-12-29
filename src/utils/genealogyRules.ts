@@ -290,30 +290,11 @@ function compareByAge(a: Member, b: Member): number {
  * người cùng hạng mẹ (giữ cách sắp cũ theo thu_tu) — nơi hiển thị cây/in
  * phải truyền qua siblingComparator(members) để xét cả nhà.
  */
-export function compareSiblings(a: Member, b: Member, order?: MotherWifeOrder): number {
+export function compareSiblings(a: Member, b: Member, _order?: MotherWifeOrder): number {
   const da = isStandaloneDaughterInLaw(a) ? 1 : 0;
   const db = isStandaloneDaughterInLaw(b) ? 1 : 0;
   if (da !== db) return da - db;
-  const ma = motherRank(a, order);
-  const mb = motherRank(b, order);
-  // Một trong hai chưa gán mẹ (hoặc cả hai): so theo tuổi, không gom mẹ.
-  if (order && (ma === Number.MAX_SAFE_INTEGER || mb === Number.MAX_SAFE_INTEGER)) {
-    return compareByAge(a, b);
-  }
-  if (ma !== mb) return ma - mb;
-  // Cùng mẹ nhưng khác id_me (vd hai hồ sơ mẹ trùng / mẹ không phải vợ bố):
-  // gom ổn định theo id_me trước khi xét thu_tu.
-  if (ma !== Number.MAX_SAFE_INTEGER && a.id_me !== b.id_me) {
-    return String(a.id_me).localeCompare(String(b.id_me));
-  }
-  const thuTu = (a.thu_tu || 999) - (b.thu_tu || 999);
-  if (thuTu !== 0) return thuTu;
-  const ya = birthYearOf(a);
-  const yb = birthYearOf(b);
-  if (ya !== null && yb !== null && ya !== yb) return ya - yb;
-  if (ya !== null && yb === null) return -1;
-  if (ya === null && yb !== null) return 1;
-  return a.id.localeCompare(b.id);
+  return (a.thu_tu || 999) - (b.thu_tu || 999) || a.id.localeCompare(b.id);
 }
 
 const byThuTu = (a: Member, b: Member): number =>
@@ -330,24 +311,8 @@ function sortByAgeIfDated(kids: Member[]): Member[] {
  * gán mẹ thì cả hàng theo tuổi; gán đủ mẹ gom theo mẹ, trong mẹ theo
  * tuổi. Con dâu chưa rõ chồng cuối hàng.
  */
-function orderedKids(kids: Member[], order: MotherWifeOrder): Member[] {
-  const numbered = kids.filter((m) => m.vai_tro === 'xuat_dinh' || m.vai_tro === 'con_gai');
-  const standalone = kids.filter((m) => isStandaloneDaughterInLaw(m)).sort(byThuTu);
-  const hasUnknownMother = numbered.some(
-    (m) => motherRank(m, order) === Number.MAX_SAFE_INTEGER,
-  );
-  if (hasUnknownMother) return [...sortByAgeIfDated(numbered), ...standalone];
-  const groups = new Map<string, Member[]>();
-  for (const k of numbered) {
-    const key = `${motherRank(k, order)}|${k.id_me}`;
-    const list = groups.get(key) ?? [];
-    list.push(k);
-    groups.set(key, list);
-  }
-  const sorted = [...groups.entries()]
-    .sort((a, b) => Number(a[0].split('|')[0]) - Number(b[0].split('|')[0]) || a[0].localeCompare(b[0]))
-    .flatMap(([, group]) => sortByAgeIfDated(group));
-  return [...sorted, ...standalone];
+function orderedKids(kids: Member[], _order: MotherWifeOrder): Member[] {
+  return [...kids].sort(byThuTu);
 }
 
 function kidsByFather(members: Member[]): Map<string, Member[]> {
