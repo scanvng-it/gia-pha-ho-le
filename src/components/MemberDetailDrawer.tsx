@@ -953,7 +953,7 @@ export function MemberDetailDrawer({
                 </>
               )}
               {member.xac_nhan === 'da_xac_nhan' && role === 'admin' && (
-                <div className="mt-2 flex flex-wrap items-center gap-2">
+                <div className="mt-2 flex flex-nowrap items-center gap-2">
                   {onRevokeConfirmation && askName !== 'revoke' && (
                     <button
                       type="button"
