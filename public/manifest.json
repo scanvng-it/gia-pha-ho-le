@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Gia Phả Họ Lê",
-  "short_name": "Gia Phả Họ Lê",
-  "description": "Ứng dụng gia phả họ Lê, tra cứu phả hệ và nhắc ngày giỗ",
+  "name": "Gia Phả Dòng Tộc",
+  "short_name": "Gia Phả Dòng Tộc",
+  "description": "Ứng dụng quản lý và tra cứu gia phả dòng tộc Dòng Tộc dạng Org Chart real-time",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
