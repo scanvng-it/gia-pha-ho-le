@@ -744,62 +744,68 @@ export const PwaInstallModal: React.FC<PwaInstallModalProps> = ({
 }) => {
   if (!open) return null;
 
+  const guide = (title: string, body: string) => (
+    <div className="bg-white rounded-xl border border-stone-200 p-3.5 space-y-1">
+      <div className="font-bold text-stone-900">{title}</div>
+      <p>{body}</p>
+    </div>
+  );
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[1px]">
-      <div className="bg-[#fdfaf3] w-full max-w-md rounded-2xl shadow-2xl border border-amber-900/20 overflow-hidden">
-        <div className="px-5 py-4 bg-gradient-to-r from-red-900 to-amber-900 text-white flex items-center justify-between">
+    <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/60 p-3 backdrop-blur-[1px]">
+      <div className="bg-[#fdfaf3] w-full max-w-lg max-h-[92dvh] rounded-2xl shadow-2xl border border-amber-900/20 overflow-hidden flex flex-col">
+        <div className="px-5 py-4 bg-gradient-to-r from-red-900 to-amber-900 text-white flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2">
             <Smartphone className="w-5 h-5 text-amber-300" />
-            <h2 className="font-bold text-base">Cài Đặt Ứng Dụng Gia Phả Ra Màn Hình Chính</h2>
+            <h2 className="font-bold text-base">Cài ứng dụng Gia Phả Họ Lê</h2>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1 rounded-full bg-white/15 hover:bg-white/25 cursor-pointer"
-          >
+          <button type="button" onClick={onClose} aria-label="Đóng hướng dẫn cài đặt" className="p-1 rounded-full bg-white/15 hover:bg-white/25 cursor-pointer">
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="p-5 space-y-3.5 text-xs text-stone-700">
-          {canNativeInstall && (
-            <button
-              type="button"
-              onClick={() => {
+        <div className="p-4 sm:p-5 space-y-3 text-xs text-stone-700 overflow-y-auto">
+          <div className="text-center space-y-1">
+            <div className="font-extrabold text-base sm:text-lg text-red-900">Cài một lần, mở nhanh từ màn hình chính</div>
+            <p className="text-stone-600">Không cần tìm lại đường dẫn mỗi lần xem gia phả.</p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (canNativeInstall) {
                 onTriggerNativeInstall();
-                onClose();
-              }}
-              className="w-full py-3 rounded-xl bg-red-800 hover:bg-red-900 text-white font-bold text-sm cursor-pointer shadow"
-            >
-              📲 Cài đặt ngay lên thiết bị này
+              } else {
+                document.getElementById('pwa-install-instructions')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }
+            }}
+            className="w-full min-h-14 py-3 px-4 rounded-xl bg-red-800 hover:bg-red-900 text-white font-extrabold text-sm cursor-pointer shadow-lg"
+          >
+            ⬇️ BẤM VÀO ĐÂY ĐỂ CÀI / XEM CÁCH CÀI
+          </button>
+
+          {canNativeInstall && (
+            <button type="button" onClick={onTriggerNativeInstall} className="w-full py-2.5 rounded-xl border border-red-800 text-red-900 font-bold hover:bg-red-50">
+              📲 Mở hộp thoại cài đặt trên thiết bị
             </button>
           )}
 
-          <div className="bg-white rounded-xl border border-stone-200 p-3.5 space-y-1.5">
-            <div className="font-bold text-stone-900">🍎 Điện thoại iPhone / iPad (Safari):</div>
-            <p>
-              1. Bấm nút <strong>Chia sẻ (Share ↑)</strong> ở thanh dưới cùng Safari.
-              <br />
-              2. Cuộn xuống chọn <strong>"Thêm vào MH chính" (Add to Home Screen)</strong> → bấm{' '}
-              <strong>Thêm</strong>.
-            </p>
+          <div id="pwa-install-instructions" className="space-y-2 scroll-mt-3">
+            {guide('🤖 Android – Chrome hoặc Edge', 'Bấm ⋮ (ba chấm) ở góc trình duyệt → chọn “Cài đặt ứng dụng / Install app” hoặc “Thêm vào màn hình chính / Add to Home Screen” → xác nhận Cài đặt.')}
+            {guide('📱 Samsung Internet', 'Bấm ☰ (Menu) → “Thêm trang vào / Add page to” → “Màn hình chờ / Home screen” → xác nhận Thêm.')}
+            {guide('🍎 iPhone / iPad – Safari', 'Bấm nút Chia sẻ (hình vuông có mũi tên ↑) → “Thêm vào MH chính / Add to Home Screen” → bấm “Thêm”.')}
+            {guide('🍎 iPhone – Chrome hoặc trình duyệt khác', 'Trên iPhone/iPad, hãy mở trang này bằng Safari trước, sau đó làm theo hướng dẫn Safari ở trên. iOS không cho website tự bật hộp thoại cài đặt.')}
+            {guide('🦊 Firefox hoặc Brave', 'Mở menu của trình duyệt và tìm “Install / Cài đặt” hoặc “Add to Home Screen / Thêm vào màn hình chính”. Nếu không thấy, hãy mở trang bằng Chrome (Android) hoặc Safari (iPhone).')}
+            {guide('💬 Mở từ Zalo hoặc Facebook', 'Bấm ⋯ trong trình duyệt bên trong ứng dụng → chọn “Mở bằng trình duyệt / Open in browser” hoặc “Mở bằng Chrome/Safari”, rồi làm theo hướng dẫn tương ứng.')}
+            {guide('💻 Máy tính Windows / Mac – Chrome hoặc Edge', 'Bấm biểu tượng Cài đặt ở bên phải thanh địa chỉ; hoặc mở menu ⋮ → “Cài đặt trang / Install page or app”. Sau đó ghim ứng dụng ra màn hình hoặc thanh tác vụ nếu muốn.')}
           </div>
 
-          <div className="bg-white rounded-xl border border-stone-200 p-3.5 space-y-1.5">
-            <div className="font-bold text-stone-900">🤖 Điện thoại Android (Chrome):</div>
-            <p>
-              Bấm biểu tượng <strong>⋮ (3 chấm góc phải trên)</strong> → chọn{' '}
-              <strong>"Cài đặt ứng dụng"</strong> hoặc <strong>"Thêm vào màn hình chính"</strong>.
-            </p>
-          </div>
-
-          <div className="bg-white rounded-xl border border-stone-200 p-3.5 space-y-1.5">
-            <div className="font-bold text-stone-900">💻 Máy tính Windows / Mac (Chrome, Edge):</div>
-            <p>
-              Bấm biểu tượng <strong>Cài đặt (🖥️↓)</strong> ở góc phải thanh địa chỉ URL để ghim
-              App ra Desktop / Taskbar như phần mềm độc lập.
-            </p>
-          </div>
+          <p className="text-[11px] text-stone-500 bg-amber-50 border border-amber-200 rounded-lg p-3">
+            Lưu ý: Trình duyệt và thiết bị sẽ yêu cầu bạn xác nhận. Trang web không thể tự ý cài ứng dụng khi chưa được bạn đồng ý.
+          </p>
+          <button type="button" onClick={onClose} className="w-full py-2.5 rounded-xl bg-stone-200 hover:bg-stone-300 text-stone-800 font-bold">
+            Để sau
+          </button>
         </div>
       </div>
     </div>
