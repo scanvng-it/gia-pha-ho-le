@@ -134,6 +134,9 @@ export function App() {
     setTreeFocusMode(false);
     setHeaderCollapsed(headerBeforeTreeFocus);
     try { localStorage.setItem('gia_pha_header_collapsed_v2', headerBeforeTreeFocus ? '1' : '0'); } catch { /* ignore */ }
+    // Khi trở lại giao diện thường (4 chạm hoặc nút "Hiện giao diện"),
+    // căn cây về 28% theo tâm Cụ Tổ như nút "Thu vừa toàn khung hình".
+    window.setTimeout(() => treeActions?.fitEntireTree?.(), 120);
   };
 
   const toggleHeaderCollapsed = () => {
