@@ -776,7 +776,7 @@ export function useGenealogyStore() {
       setAuthRestoreError('');
       setAuthRestoring(false);
     };
-    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
       // INITIAL_SESSION is the authoritative result of reading the persisted session.
       authEventResolved = true;
       applySession(session);
