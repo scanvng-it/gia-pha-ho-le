@@ -71,6 +71,19 @@ import { daysLeftLabel, upcomingAnniversaries } from './utils/lunar';
 
 export function App() {
   const store = useGenealogyStore();
+  const [networkOnline, setNetworkOnline] = useState<boolean>(() =>
+    typeof navigator === 'undefined' ? true : navigator.onLine
+  );
+  useEffect(() => {
+    const online = () => setNetworkOnline(true);
+    const offline = () => setNetworkOnline(false);
+    window.addEventListener('online', online);
+    window.addEventListener('offline', offline);
+    return () => {
+      window.removeEventListener('online', online);
+      window.removeEventListener('offline', offline);
+    };
+  }, []);
   // Đăng ký mở khóa âm thanh ngay từ màn hình đầu, trước thao tác đăng nhập.
   // Nhờ vậy thao tác chạm nút Đăng nhập cũng mở khóa được chuông trên Android.
   useEffect(() => { prepareNotificationAudio(); }, []);
@@ -534,6 +547,30 @@ export function App() {
     });
   };
 
+  if (store.authRestoring) {
+    return (
+      <div className="min-h-[100dvh] w-screen flex flex-col items-center justify-center bg-[#f7ead0] px-5 text-center text-stone-800">
+        <div className="rounded-2xl border border-amber-800/20 bg-white/90 p-6 shadow-xl">
+          <div className="mx-auto mb-3 h-8 w-8 animate-spin rounded-full border-4 border-amber-800/20 border-t-amber-800" />
+          <p className="font-bold text-red-900">Đang khôi phục phiên đăng nhập…</p>
+          <p className="mt-2 text-sm text-stone-600">Vui lòng chờ kiểm tra phiên đã lưu trên thiết bị. Chưa cần nhập lại mật khẩu.</p>
+        </div>
+      </div>
+    );
+  }
+  if (store.authRestoreError && store.role === 'guest') {
+    return (
+      <div className="min-h-[100dvh] w-screen flex flex-col items-center justify-center bg-[#f7ead0] px-5 text-center text-stone-800">
+        <div className="w-full max-w-md rounded-2xl border border-amber-800/20 bg-white/95 p-6 shadow-xl">
+          <div className="text-3xl">📶</div>
+          <h1 className="mt-2 text-lg font-extrabold text-red-900">Chưa kiểm tra được đăng nhập</h1>
+          <p className="mt-2 text-sm leading-relaxed text-stone-700">{store.authRestoreError}</p>
+          <button type="button" onClick={store.retryAuthRestore} className="mt-5 w-full rounded-xl bg-red-900 px-4 py-3 font-bold text-white">Thử kiểm tra lại</button>
+        </div>
+      </div>
+    );
+  }
+
   // Password gate: guests must enter the member/admin password before seeing
   // any genealogy data (tree, stats, search, calendars). Passwords are checked
   // client-side by the store (serverless auth is a later step).
@@ -646,6 +683,12 @@ export function App() {
 
   return (
     <div className="h-[100dvh] w-screen box-border flex flex-col overflow-hidden bg-[#fdf8ef] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-stone-900">
+      {!networkOnline && (
+        <div role="status" className="z-[200] flex shrink-0 items-center justify-center gap-2 bg-rose-800 px-3 py-2 text-center text-xs font-bold text-white">
+          <span>Đang mất kết nối mạng. Dữ liệu có thể chưa tải được; ứng dụng không tự đăng xuất.</span>
+          <button type="button" onClick={() => window.location.reload()} className="shrink-0 rounded-lg bg-white px-2.5 py-1.5 text-rose-900">Thử lại</button>
+        </div>
+      )}
       {/* Top Heritage Header */}
       <header
         className={`sticky top-0 bg-gradient-to-r from-red-950 via-red-900 to-red-950 text-amber-50 border-b-2 border-amber-500/60 px-3 sm:px-5 shadow-md shrink-0 z-30 ${
