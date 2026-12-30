@@ -121,10 +121,10 @@ export function DeviceNotifications({ members, editorName, onOpenMember }: Props
       const pendingIdentityIds = readJson<string[]>(identityPendingKey, []);
       const [approvalResult, announcementResult, identityResult] = await Promise.all([
         approvalCursor.current
-          ? supabase.from('device_notifications').select('id,device_id,request_id,target_id,status,notification_type,target_name,sender_name,note,created_at,read_at').eq('device_id', deviceIdentity.id).gt('created_at', approvalCursor.current).order('created_at', { ascending: true }).limit(50)
+          ? supabase.from('device_notifications').select('id,device_id,request_id,target_id,status,notification_type,target_name,sender_name,note,created_at,read_at').eq('device_id', deviceIdentity.id).gte('created_at', approvalCursor.current).order('created_at', { ascending: true }).limit(50)
           : supabase.from('device_notifications').select('id,device_id,request_id,target_id,status,notification_type,target_name,sender_name,note,created_at,read_at').eq('device_id', deviceIdentity.id).order('created_at', { ascending: false }).limit(40),
         announcementCursor.current
-          ? supabase.from('family_chat_messages').select('id,sender_name,message,message_type,created_at').eq('message_type', 'announcement').gt('created_at', announcementCursor.current).order('created_at', { ascending: true }).limit(50)
+          ? supabase.from('family_chat_messages').select('id,sender_name,message,message_type,created_at').eq('message_type', 'announcement').gte('created_at', announcementCursor.current).order('created_at', { ascending: true }).limit(50)
           : supabase.from('family_chat_messages').select('id,sender_name,message,message_type,created_at').eq('message_type', 'announcement').order('created_at', { ascending: false }).limit(20),
         pendingIdentityIds.length
           ? supabase.from('member_editor_identity_change_requests').select('id,requested_editor_name,reason,status,requested_at,reviewed_at,reviewed_by').in('id', pendingIdentityIds)
@@ -240,13 +240,22 @@ export function DeviceNotifications({ members, editorName, onOpenMember }: Props
     // liên hệ Admin ngay khi ghi vào Supabase; polling bên dưới chỉ làm dự phòng.
     const channel = supabase!
       .channel('gia-pha-device-notifications')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'device_notifications', filter: `device_id=eq.${deviceIdentity.id}` }, () => { void load(); })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'device_notifications', filter: `device_id=eq.${deviceIdentity.id}` }, (payload) => {
+        // Phát chuông ngay trên sự kiện INSERT như luồng Admin; không phụ thuộc
+        // lần tải dữ liệu tiếp theo. Đánh dấu ID trước để load() không kêu lặp.
+        const row = payload.new as DeviceNotification;
+        if (row?.id && !seenIds.current.has(row.id)) {
+          seenIds.current.add(row.id);
+          playNotificationChime();
+        }
+        void load();
+      })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'family_chat_messages', filter: 'message_type=eq.announcement' }, () => { void load(); })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'member_editor_identity_change_requests' }, () => { void load(); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'admin_contact_settings' }, () => { void loadContact(); })
       .subscribe();
     // Đồng bộ dự phòng nhanh nếu Realtime/mạng di động chập chờn.
-    const timer = window.setInterval(() => { if (document.visibilityState === 'visible') void load(); }, 10000);
+    const timer = window.setInterval(() => { if (document.visibilityState === 'visible') void load(); }, 5000);
     const onFocus = () => { void load(); void loadContact(); };
     const onVisible = () => { if (document.visibilityState === 'visible') { void load(); void loadContact(); } };
     window.addEventListener('focus', onFocus);
