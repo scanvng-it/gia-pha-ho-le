@@ -683,6 +683,12 @@ export function App() {
 
   return (
     <div className="h-[100dvh] w-screen box-border flex flex-col overflow-hidden bg-[#fdf8ef] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-stone-900">
+      {store.dataLoadError && (
+        <div role="alert" className="z-[199] flex shrink-0 flex-wrap items-center justify-center gap-2 bg-amber-100 px-3 py-2 text-center text-xs font-bold text-amber-950">
+          <span>{store.dataLoadError}</span>
+          <button type="button" onClick={() => window.location.reload()} className="shrink-0 rounded-lg border border-amber-800 bg-white px-2.5 py-1.5">Thử tải lại</button>
+        </div>
+      )}
       {!networkOnline && (
         <div role="status" className="z-[200] flex shrink-0 items-center justify-center gap-2 bg-rose-800 px-3 py-2 text-center text-xs font-bold text-white">
           <span>Đang mất kết nối mạng. Dữ liệu có thể chưa tải được; ứng dụng không tự đăng xuất.</span>
