@@ -616,7 +616,7 @@ export function MemberDetailDrawer({
                     <div key={w.id} className={`flex flex-wrap items-center gap-2 py-1.5 px-2 rounded-lg ${selected ? 'bg-amber-50 ring-1 ring-amber-300' : ''}`}>
                       <span className="text-stone-500 w-16 shrink-0">Vợ thứ {idx + 1}:</span>
                       <button type="button" className={`${roleColors(w.vai_tro).linkTextClass} hover:underline font-semibold cursor-pointer text-left flex-1 min-w-[130px]`} onClick={() => onNavigateToMember(w)}>{w.ho_ten}</button>
-                      {wives.length > 1 && !selected && (role === 'admin' ? !!onReorderWife : role === 'member' && !!onProposeWifeOrder) && (
+                      {wives.length > 1 && !selectedWifeId && (role === 'admin' ? !!onReorderWife : role === 'member' && !!onProposeWifeOrder) && (
                         <button type="button" onClick={() => startWifeOrder(w)} className="min-h-[44px] px-2 rounded-lg border border-amber-300 bg-amber-50 text-sm font-semibold cursor-pointer">{role === 'admin' ? 'Đổi thứ tự' : 'Đề xuất đổi thứ tự'}</button>
                       )}
                       {wives.length > 1 && selected && <>
