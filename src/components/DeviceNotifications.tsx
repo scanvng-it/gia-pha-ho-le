@@ -115,6 +115,9 @@ export function DeviceNotifications({ members, editorName, onOpenMember }: Props
     if (!supabase || loading.current || document.visibilityState !== 'visible') return;
     loading.current = true;
     try {
+      // Cursor đã có nghĩa là thiết bị từng đồng bộ; nếu có thông báo mới
+      // trong lúc thành viên vắng mặt thì vẫn phải phát chuông ở lần tải lại này.
+      const hadPreviousSync = Boolean(approvalCursor.current || announcementCursor.current);
       const pendingIdentityIds = readJson<string[]>(identityPendingKey, []);
       const [approvalResult, announcementResult, identityResult] = await Promise.all([
         approvalCursor.current
@@ -177,7 +180,7 @@ export function DeviceNotifications({ members, editorName, onOpenMember }: Props
       }
 
       const fresh = incoming.filter((item) => !seenIds.current.has(item.id));
-      if (hasLoaded.current && fresh.length) {
+      if ((hasLoaded.current || hadPreviousSync) && fresh.length) {
         playNotificationChime();
         const announcements = fresh.filter((item) => item.kind === 'announcement').sort((a, b) => a.created_at.localeCompare(b.created_at));
         if (announcements.length && 'speechSynthesis' in window) {
