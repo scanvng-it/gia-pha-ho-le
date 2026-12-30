@@ -47,6 +47,8 @@ interface OrgChartCanvasProps {
   members: Member[];
   /** Chỉ căn tâm sau khi dữ liệu máy chủ tải xong. */
   dataLoading?: boolean;
+  /** Yêu cầu căn toàn cây về mức 28% sau khi đăng nhập. */
+  centerAfterLoginKey?: number;
   selectedMemberId: string | null;
   highlightedMemberId: string | null;
   focusedRootId: string | null;
@@ -81,6 +83,7 @@ interface OrgChartCanvasProps {
 export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
   members,
   dataLoading = false,
+  centerAfterLoginKey = 0,
   selectedMemberId,
   highlightedMemberId,
   focusedRootId,
@@ -378,6 +381,22 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
     const nextY = 76;
     setTransform({ x: nextX, y: nextY, scale: nextScale });
   }, [layout, viewportSize.width]);
+
+  // Khi đăng nhập thành công, đợi dữ liệu và kích thước vùng cây sẵn sàng,
+  // rồi tự căn toàn cây đúng mức 28% như thao tác kéo làm tươi trang.
+  const handledLoginCenterKeyRef = useRef(0);
+  useEffect(() => {
+    if (
+      centerAfterLoginKey > 0 &&
+      handledLoginCenterKeyRef.current !== centerAfterLoginKey &&
+      !dataLoading &&
+      viewportSize.width > 0 &&
+      layout.cards.length > 0
+    ) {
+      handledLoginCenterKeyRef.current = centerAfterLoginKey;
+      fitEntireTree();
+    }
+  }, [centerAfterLoginKey, dataLoading, viewportSize.width, layout, fitEntireTree]);
 
   // Focus & smoothly pan to requested member ( auto-expanding ancestors if collapsed )
   const pendingFocusIdRef = useRef<string | null>(null);
