@@ -9,7 +9,7 @@
 // Chỉ đổi cách xem, không đổi dữ liệu.
 import { useEffect, useMemo, useRef, useState, type TouchEvent, type WheelEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowLeft, ChevronDown, ChevronUp, Info, Link2, Network, X } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronUp, Flower2, Info, Link2, Network, X } from 'lucide-react';
 import type { Member } from '../../types/genealogy';
 import { calculateVietnameseKinship, chiNam } from '../../utils/genealogyRules';
 import { groupChildrenForMerge } from '../../utils/treeLayout';
@@ -47,8 +47,9 @@ function Anh({ m, url, to }: { m: Member; url?: string; to: boolean }) {
   const cls = to ? 'w-20 h-20 text-2xl' : 'w-14 h-14 text-lg';
   if (url) return <img src={url} alt="" className={`${cls} rounded-full object-cover border-2 border-white shadow`} />;
   const chu = (m.ho_ten || '?').trim().split(/\s+/).pop()?.[0] ?? '?';
-  const mau = m.vai_tro === 'con_gai' ? 'bg-sky-200 text-sky-900' : m.vai_tro === 'vo_dau' ? 'bg-stone-300 text-stone-900' : 'bg-amber-200 text-red-900';
-  return <div className={`${cls} ${mau} rounded-full flex items-center justify-center font-bold border-2 border-white shadow`}>{chu}</div>;
+  const laConGai = m.vai_tro === 'con_gai';
+  const mau = laConGai ? 'bg-rose-100 text-rose-600' : m.vai_tro === 'vo_dau' ? 'bg-stone-300 text-stone-900' : 'bg-amber-200 text-red-900';
+  return <div className={`${cls} ${mau} rounded-full flex items-center justify-center font-bold border-2 border-white shadow`}>{laConGai ? <Flower2 className={to ? 'w-10 h-10' : 'w-7 h-7'} strokeWidth={1.8} /> : chu}</div>;
 }
 
 export function XemTheoNguoi({
@@ -350,10 +351,10 @@ export function XemTheoNguoi({
                                     key={d.id}
                                     type="button"
                                     onClick={() => chon(d.id)}
-                                    className={`text-[11px] leading-tight font-semibold hover:underline truncate max-w-[4.2rem] cursor-pointer ${roleColors(d.vai_tro).linkTextClass}`}
+                                    className={`text-[11px] leading-tight font-semibold hover:underline truncate max-w-[4.2rem] cursor-pointer inline-flex items-center gap-0.5 ${roleColors(d.vai_tro).linkTextClass}`}
                                     title={d.ho_ten}
                                   >
-                                    {d.ho_ten}
+                                    <Flower2 className="w-3 h-3 shrink-0 text-rose-500" strokeWidth={2} />{d.ho_ten}
                                   </button>
                                 ))}
                               </div>
