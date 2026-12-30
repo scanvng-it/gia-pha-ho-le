@@ -2543,7 +2543,19 @@ export function useGenealogyStore() {
               ? (membersRef.current.find((m) => m.id === String(req.changes._related_member_id.new))?.ho_ten ?? String(req.changes._related_member_id.new))
               : updatedMember.ho_ten,
             sender_name: req.by,
-            note: [req.note?.trim(), `Admin xử lý: ${editorName.trim() || 'Admin'}`].filter(Boolean).join('\n'),
+            note: [
+              req.type === WIFE_ORDER_REQUEST_TYPE
+                ? (() => {
+                    const names = (side: 'old' | 'new') => decodeWifeOrder(req.changes?.[WIFE_ORDER_CHANGE_FIELD]?.[side])
+                      .map((id) => membersRef.current.find((m) => m.id === id)?.ho_ten || 'Người trong gia phả');
+                    return 'ĐỔI THỨ TỰ VỢ CỦA ' + (updatedMember.ho_ten || 'người chồng') +
+                      '\\nThứ tự cũ: ' + names('old').join(' → ') +
+                      '\\nThứ tự mới: ' + names('new').join(' → ') +
+                      '\\nKết quả: Admin đã duyệt và áp dụng.';
+                  })()
+                : req.note?.trim(),
+              `Admin xử lý: ${editorName.trim() || 'Admin'}`
+            ].filter(Boolean).join('\n'),
           });
           if (notice.error) console.error('Không tạo được thông báo duyệt đề xuất:', notice.error);
         }
@@ -2678,7 +2690,19 @@ export function useGenealogyStore() {
               ? (membersRef.current.find((m) => m.id === String(req.changes._related_member_id.new))?.ho_ten ?? String(req.changes._related_member_id.new))
               : (members.find((m) => m.id === req.target_id)?.ho_ten ?? req.target_id),
             sender_name: req.by,
-            note: [req.note?.trim(), `Admin xử lý: ${editorName.trim() || 'Admin'}`].filter(Boolean).join('\n'),
+            note: [
+              req.type === WIFE_ORDER_REQUEST_TYPE
+                ? (() => {
+                    const names = (side: 'old' | 'new') => decodeWifeOrder(req.changes?.[WIFE_ORDER_CHANGE_FIELD]?.[side])
+                      .map((id) => membersRef.current.find((m) => m.id === id)?.ho_ten || 'Người trong gia phả');
+                    return 'ĐỀ XUẤT ĐỔI THỨ TỰ VỢ CỦA ' + (membersRef.current.find((m) => m.id === req.target_id)?.ho_ten || 'người chồng') +
+                      '\\nThứ tự hiện tại: ' + names('old').join(' → ') +
+                      '\\nThứ tự đề xuất: ' + names('new').join(' → ') +
+                      '\\nKết quả: Admin đã từ chối, thứ tự vợ được giữ nguyên.';
+                  })()
+                : req.note?.trim(),
+              `Admin xử lý: ${editorName.trim() || 'Admin'}`
+            ].filter(Boolean).join('\n'),
           });
           if (notice.error) console.error('Không tạo được thông báo từ chối đề xuất:', notice.error);
         }
