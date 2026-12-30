@@ -111,7 +111,7 @@ export function AdminProposalNotifications({
             ? 'Đề xuất đổi thứ tự vợ · ' + (husband?.ho_ten || 'Hồ sơ người chồng')
             : isWifeProposal ? 'Đề xuất thêm vợ · ' + newName : 'Có đề xuất mới cần duyệt',
           detail: (isWifeOrderChange
-            ? 'Thứ tự mới: ' + wifeNames('new').join(' → ')
+            ? 'Thứ tự cũ: ' + wifeNames('old').join(' → ') + '  →  Thứ tự mới: ' + wifeNames('new').join(' → ')
             : isWifeProposal
               ? 'Quan hệ với: ' + (husband?.ho_ten ? husband.ho_ten + ' (chồng)' : 'Chưa xác định được họ tên chồng')
               : (member?.ho_ten || 'Hồ sơ thành viên')) +
