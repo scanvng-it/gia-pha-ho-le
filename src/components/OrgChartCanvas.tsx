@@ -742,6 +742,17 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
   useEffect(() => {
     if (selectedMemberId) setStickyPathId(selectedMemberId);
   }, [selectedMemberId]);
+  // Khi tắt đường nối giữa hai người, xóa luôn đường sáng đang ghim theo
+  // ô được chọn/rê chuột; nếu không, màu vàng cũ vẫn còn sau khi đóng thông báo.
+  const hadRelationshipPathRef = useRef(Boolean(relationshipPathIds?.length === 2));
+  useEffect(() => {
+    const active = relationshipPathIds?.length === 2;
+    if (hadRelationshipPathRef.current && !active) {
+      setHoverPathId(null);
+      setStickyPathId(null);
+    }
+    hadRelationshipPathRef.current = Boolean(active);
+  }, [relationshipPathIds]);
   const onHoverPath = useCallback((id: string | null) => {
     if (id && dragStateRef.current.isDragging && dragStateRef.current.moved) return;
     setHoverPathId(id);
