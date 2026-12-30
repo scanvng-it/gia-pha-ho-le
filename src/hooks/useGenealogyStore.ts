@@ -2549,9 +2549,9 @@ export function useGenealogyStore() {
                     const names = (side: 'old' | 'new') => decodeWifeOrder(req.changes?.[WIFE_ORDER_CHANGE_FIELD]?.[side])
                       .map((id) => membersRef.current.find((m) => m.id === id)?.ho_ten || 'Người trong gia phả');
                     return 'ĐỔI THỨ TỰ VỢ CỦA ' + (updatedMember.ho_ten || 'người chồng') +
-                      '\\nThứ tự cũ: ' + names('old').join(' → ') +
-                      '\\nThứ tự mới: ' + names('new').join(' → ') +
-                      '\\nKết quả: Admin đã duyệt và áp dụng.';
+                      '\nThứ tự cũ: ' + names('old').join(' → ') +
+                      '\nThứ tự mới: ' + names('new').join(' → ') +
+                      '\nKết quả: Admin đã duyệt và áp dụng.';
                   })()
                 : req.note?.trim(),
               `Admin xử lý: ${editorName.trim() || 'Admin'}`
@@ -2696,9 +2696,9 @@ export function useGenealogyStore() {
                     const names = (side: 'old' | 'new') => decodeWifeOrder(req.changes?.[WIFE_ORDER_CHANGE_FIELD]?.[side])
                       .map((id) => membersRef.current.find((m) => m.id === id)?.ho_ten || 'Người trong gia phả');
                     return 'ĐỀ XUẤT ĐỔI THỨ TỰ VỢ CỦA ' + (membersRef.current.find((m) => m.id === req.target_id)?.ho_ten || 'người chồng') +
-                      '\\nThứ tự hiện tại: ' + names('old').join(' → ') +
-                      '\\nThứ tự đề xuất: ' + names('new').join(' → ') +
-                      '\\nKết quả: Admin đã từ chối, thứ tự vợ được giữ nguyên.';
+                      '\nThứ tự hiện tại: ' + names('old').join(' → ') +
+                      '\nThứ tự đề xuất: ' + names('new').join(' → ') +
+                      '\nKết quả: Admin đã từ chối, thứ tự vợ được giữ nguyên.';
                   })()
                 : req.note?.trim(),
               `Admin xử lý: ${editorName.trim() || 'Admin'}`
