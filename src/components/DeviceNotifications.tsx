@@ -180,9 +180,21 @@ export function DeviceNotifications({ members, editorName, onOpenMember }: Props
       }
 
       const fresh = incoming.filter((item) => !seenIds.current.has(item.id));
-      if ((hasLoaded.current || hadPreviousSync) && fresh.length) {
+      // Lần đồng bộ đầu trên thiết bị thành viên cũng phải báo chuông cho
+      // thông báo chưa đọc mới phát sinh khi họ đang đăng xuất/đóng ứng dụng.
+      // Chỉ giới hạn 24 giờ để không phát lại tiếng cho lịch sử quá cũ.
+      const recentUnreadFresh = fresh.filter((item) =>
+        !item.read_at &&
+        Number.isFinite(Date.parse(item.created_at)) &&
+        Date.now() - Date.parse(item.created_at) <= 24 * 60 * 60 * 1000
+      );
+      const shouldPlayIncomingChime = hasLoaded.current || hadPreviousSync
+        ? fresh.length > 0
+        : recentUnreadFresh.length > 0;
+      const chimeItems = hasLoaded.current || hadPreviousSync ? fresh : recentUnreadFresh;
+      if (shouldPlayIncomingChime) {
         playNotificationChime();
-        const announcements = fresh.filter((item) => item.kind === 'announcement').sort((a, b) => a.created_at.localeCompare(b.created_at));
+        const announcements = chimeItems.filter((item) => item.kind === 'announcement').sort((a, b) => a.created_at.localeCompare(b.created_at));
         if (announcements.length && 'speechSynthesis' in window) {
           // Chỉ đọc người gửi và tiêu đề; tuyệt đối không đưa nội dung chi tiết vào giọng đọc.
           window.speechSynthesis.cancel();
