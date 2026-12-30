@@ -877,9 +877,13 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
           {state === 'ready' && (() => {
             const timeline = [
               ...rows.map((change) => ({ kind: 'change' as const, id: change.id, timestamp: new Date(change.created_at).getTime() || 0, change })),
-              ...pendingRequests.filter((request) => request.status === 'PENDING').map((request) => ({
+              ...pendingRequests.filter((request) =>
+                request.status === 'PENDING' || request.type === WIFE_ORDER_REQUEST_TYPE
+              ).map((request) => ({
                 kind: 'request' as const, id: request.req_id,
-                timestamp: Number(request.ts || 0) < 1_000_000_000_000 ? Number(request.ts || 0) * 1000 : Number(request.ts || 0),
+                timestamp: request.status === 'PENDING'
+                  ? (Number(request.ts || 0) < 1_000_000_000_000 ? Number(request.ts || 0) * 1000 : Number(request.ts || 0))
+                  : (request.reviewed_at ? new Date(request.reviewed_at).getTime() : (Number(request.ts || 0) < 1_000_000_000_000 ? Number(request.ts || 0) * 1000 : Number(request.ts || 0))),
                 request,
               })),
               // Đề xuất thêm con/vợ đã bị từ chối vẫn phải còn trong lịch sử,
@@ -995,8 +999,8 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
               return <article key={request.req_id} className="rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="inline-flex rounded bg-rose-200 px-1.5 py-0.5 font-bold text-rose-950">#{pendingRequestNumbers.get(request.req_id)}</span>
-                  <strong className="text-stone-900">{request.type === 'THEM_NGUOI' ? 'Đề xuất thêm ' + (request.changes?.vai_tro?.new === 'vo_dau' ? 'vợ' : 'con') + (request.changes?.ho_ten?.new ? ': ' + String(request.changes.ho_ten.new) : '') : 'Đề xuất cập nhật hồ sơ'}</strong>
-                  <span className="rounded bg-amber-100 px-1.5 py-0.5 font-bold text-amber-900">ĐANG CHỜ DUYỆT</span>
+                  <strong className="text-stone-900">{request.type === WIFE_ORDER_REQUEST_TYPE ? 'Đề xuất đổi thứ tự vợ của ' + (member?.ho_ten || 'người chồng') : request.type === 'THEM_NGUOI' ? 'Đề xuất thêm ' + (request.changes?.vai_tro?.new === 'vo_dau' ? 'vợ' : 'con') + (request.changes?.ho_ten?.new ? ': ' + String(request.changes.ho_ten.new) : '') : 'Đề xuất cập nhật hồ sơ'}</strong>
+                  <span className={`rounded px-1.5 py-0.5 font-bold ${request.status === 'PENDING' ? 'bg-amber-100 text-amber-900' : request.status === 'APPROVED' ? 'bg-emerald-100 text-emerald-900' : request.status === 'REJECTED' ? 'bg-rose-100 text-rose-900' : 'bg-stone-200 text-stone-800'}`}>{request.status === 'PENDING' ? 'ĐANG CHỜ DUYỆT' : request.status === 'APPROVED' ? 'ĐÃ DUYỆT' : request.status === 'REJECTED' ? 'ĐÃ TỪ CHỐI' : 'ĐÃ HỦY'}</span>
                 </div>
                 <p className="text-stone-600">Người đề xuất: <strong>{request.by || 'Chưa rõ'}</strong></p>
                 {request.changes?._changed_by?.new && <p className="text-stone-600">Người sửa: <strong>{String(request.changes._changed_by.new)}</strong></p>}
