@@ -766,12 +766,14 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
       id: change.id,
       timestamp: new Date(change.created_at).getTime() || 0,
     })),
-    ...pendingRequests.filter((request) => request.status === 'PENDING').map((request) => ({
+    ...pendingRequests.filter((request) =>
+      request.status === 'PENDING' || request.type === WIFE_ORDER_REQUEST_TYPE
+    ).map((request) => ({
       kind: 'request' as const,
       id: request.req_id,
-      timestamp: Number(request.ts || 0) < 1_000_000_000_000
-        ? Number(request.ts || 0) * 1000
-        : Number(request.ts || 0),
+      timestamp: request.status === 'PENDING'
+        ? (Number(request.ts || 0) < 1_000_000_000_000 ? Number(request.ts || 0) * 1000 : Number(request.ts || 0))
+        : (request.reviewed_at ? new Date(request.reviewed_at).getTime() : (Number(request.ts || 0) < 1_000_000_000_000 ? Number(request.ts || 0) * 1000 : Number(request.ts || 0))),
     })),
     ...pendingPhotoRequests.map((item) => ({
       kind: 'photo' as const,
