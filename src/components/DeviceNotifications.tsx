@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Bell, Check, CheckCheck, Facebook, Heart, Megaphone, X } from 'lucide-react';
 import { deviceIdentity, supabase } from '../lib/supabase';
-import { playNotificationChime } from '../utils/notificationSound';
+import { playNotificationChime, prepareNotificationAudio } from '../utils/notificationSound';
 import type { Member } from '../types/genealogy';
 
 type DeviceNotification = {
@@ -41,6 +41,9 @@ function readJson<T>(key: string, fallback: T): T {
 type Props = { members: Member[]; editorName: string; onOpenMember: (member: Member) => void };
 
 export function DeviceNotifications({ members, editorName, onOpenMember }: Props) {
+  // Đăng ký sớm các sự kiện mở khóa âm thanh; thao tác chạm/nhấn đầu tiên
+  // của thành viên sẽ cho phép chuông ba nốt phát khi có thông báo đến.
+  useEffect(() => { prepareNotificationAudio(); }, []);
   const [items, setItems] = useState<DeviceNotification[]>(() => readJson<DeviceNotification[]>(storageKey, []));
   const [adminContacts, setAdminContacts] = useState<Record<string, { facebook_url: string; zalo_phone: string }>>({});
   const [open, setOpen] = useState(false);
