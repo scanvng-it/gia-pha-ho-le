@@ -246,7 +246,10 @@ export function App() {
     dangOCay: activeTab === 'ORG_CHART',
     showToast: store.showToast,
     moChiTiet: setSelectedMemberId,
-    onRelationshipPath: setRelationshipPathIds,
+    onRelationshipPath: (ids) => {
+      setRelationshipPathIds(ids);
+      if (!ids) setHighlightedMemberId(null);
+    },
     veCayTaiNguoi: (id) => {
       setKinshipModalOpen(false);
       setFocusedRootId(null);
