@@ -7,6 +7,8 @@ export interface TreeControlActions {
   expandDefault: () => void;
   expandAll: () => void;
   collapseTop: () => void;
+  /** Căn mức 28% theo tâm Cụ Tổ, giống nút Thu vừa toàn khung hình. */
+  fitEntireTree?: () => void;
   /** Chỉ hiển thị đúng một đời được chọn. */
   showSingleGeneration?: (doi: number) => void;
   /** Các đời có trong dữ liệu để chọn (1–9). */
