@@ -48,8 +48,9 @@ function Anh({ m, url, to }: { m: Member; url?: string; to: boolean }) {
   if (url) return <img src={url} alt="" className={`${cls} rounded-full object-cover border-2 border-white shadow`} />;
   const chu = (m.ho_ten || '?').trim().split(/\s+/).pop()?.[0] ?? '?';
   const laConGai = m.vai_tro === 'con_gai';
-  const mau = laConGai ? 'bg-rose-100 text-rose-600' : m.vai_tro === 'vo_dau' ? 'bg-stone-300 text-stone-900' : 'bg-amber-200 text-red-900';
-  return <div className={`${cls} ${mau} rounded-full flex items-center justify-center font-bold border-2 border-white shadow`}>{laConGai ? <Flower2 className={to ? 'w-10 h-10' : 'w-7 h-7'} strokeWidth={1.8} /> : chu}</div>;
+  const laConTrai = m.gioi_tinh === 'Nam';
+  const mau = laConGai ? 'bg-rose-100 text-rose-600' : laConTrai ? 'bg-emerald-50 text-emerald-700' : m.vai_tro === 'vo_dau' ? 'bg-stone-300 text-stone-900' : 'bg-amber-200 text-red-900';
+  return <div className={`${cls} ${mau} rounded-full flex items-center justify-center font-bold border-2 border-white shadow`}>{laConGai ? <Flower2 className={to ? 'w-10 h-10' : 'w-7 h-7'} strokeWidth={1.8} /> : laConTrai ? <span className={to ? 'text-4xl' : 'text-3xl'} aria-label="Hoa sen">🪷</span> : chu}</div>;
 }
 
 export function XemTheoNguoi({
