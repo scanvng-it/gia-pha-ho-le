@@ -712,6 +712,7 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
     if (!onRegisterTreeControls) return;
     onRegisterTreeControls({
       expandDefault: expandDefaultDoi1To4,
+      fitEntireTree,
       expandAll: expandAllGenerations,
       collapseTop: collapseToTop,
       showSingleGeneration,
