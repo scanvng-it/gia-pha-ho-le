@@ -252,10 +252,29 @@ export function MemberDetailDrawer({
     : [];
   const handleAssignMother = async (child: Member, motherId: string) => {
     if (!onAssignChildMother || assigningChildId) return;
+    const currentMother = child.id_me ? allMembers.find((m) => m.id === child.id_me) : undefined;
+    const targetMother = motherId ? allMembers.find((m) => m.id === motherId) : undefined;
+    const actionLabel = !motherId
+      ? `gỡ mẹ ${member.ho_ten} khỏi`
+      : currentMother && currentMother.id !== motherId
+        ? `chuyển mẹ của`
+        : `gán`;
+    const detail = !motherId
+      ? `Bạn có chắc muốn gỡ ${member.ho_ten} khỏi hồ sơ mẹ của ${child.ho_ten}?`
+      : currentMother && currentMother.id !== motherId
+        ? `Bạn có chắc muốn chuyển mẹ của ${child.ho_ten} từ ${currentMother.ho_ten} sang ${targetMother?.ho_ten || member.ho_ten}?`
+        : `Bạn có chắc muốn gán ${child.ho_ten} cho mẹ ${targetMother?.ho_ten || member.ho_ten}?`;
+    if (!window.confirm(`${detail}\n\nThay đổi sẽ được lưu ngay và ghi vào nhật ký. Nếu chọn nhầm, hãy chọn Hủy.`)) return;
     setAssigningChildId(child.id);
     setAssignMotherError('');
     try {
       await onAssignChildMother(child, motherId);
+      showToast?.(
+        !motherId
+          ? `Đã gỡ gán mẹ ${member.ho_ten} của ${child.ho_ten}.`
+          : `Đã ${actionLabel} ${child.ho_ten} cho mẹ ${targetMother?.ho_ten || member.ho_ten}.`,
+        'success',
+      );
     } catch (err) {
       setAssignMotherError(
         err instanceof Error ? err.message : 'Không lưu được gán mẹ, anh thử lại giúp em.',
@@ -778,9 +797,9 @@ export function MemberDetailDrawer({
                       </button>
                     ))}
                   </div>
-                ) : (
+                ) : !onAssignChildMother ? (
                   <p className="mt-1 text-base text-stone-500">Chưa có con nào được gán cho mẹ này.</p>
-                )}
+                ) : null}
               </div>
             )}
             {family.daughters.length > 0 && member.vai_tro !== 'vo_dau' && (
