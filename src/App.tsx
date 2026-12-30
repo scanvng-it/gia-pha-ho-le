@@ -71,6 +71,15 @@ import { daysLeftLabel, upcomingAnniversaries } from './utils/lunar';
 
 export function App() {
   const store = useGenealogyStore();
+  // Sau mỗi lần đăng nhập thành công, yêu cầu cây tự thu vừa 28% như nút căn cây.
+  const previousAuthenticatedRoleRef = React.useRef(store.role);
+  const [centerTreeAfterLoginKey, setCenterTreeAfterLoginKey] = useState(0);
+  useEffect(() => {
+    const wasAuthenticated = previousAuthenticatedRoleRef.current === 'member' || previousAuthenticatedRoleRef.current === 'admin';
+    const isAuthenticated = store.role === 'member' || store.role === 'admin';
+    if (!wasAuthenticated && isAuthenticated) setCenterTreeAfterLoginKey((value) => value + 1);
+    previousAuthenticatedRoleRef.current = store.role;
+  }, [store.role]);
   const [networkOnline, setNetworkOnline] = useState<boolean>(() =>
     typeof navigator === 'undefined' ? true : navigator.onLine
   );
@@ -1448,6 +1457,7 @@ export function App() {
         <OrgChartCanvas
           members={visibleTreeMembers}
           dataLoading={store.loading}
+          centerAfterLoginKey={centerTreeAfterLoginKey}
           selectedMemberId={selectedMemberId}
           highlightedMemberId={highlightedMemberId}
           focusedRootId={focusedRootId}
