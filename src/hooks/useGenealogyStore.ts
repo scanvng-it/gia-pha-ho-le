@@ -510,6 +510,14 @@ export function useGenealogyStore() {
   });
 
   const [role, setRoleState] = useState<UserRole>('guest');
+  const [authRestoring, setAuthRestoring] = useState<boolean>(isSupabaseConfigured);
+  const [authRestoreError, setAuthRestoreError] = useState<string>('');
+  const [authRetryKey, setAuthRetryKey] = useState(0);
+  const retryAuthRestore = useCallback(() => {
+    setAuthRestoreError('');
+    setAuthRestoring(Boolean(supabase));
+    setAuthRetryKey((value) => value + 1);
+  }, []);
 
   const [editTabUnlocked, setEditTabUnlocked] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(isSupabaseConfigured);
@@ -751,18 +759,43 @@ export function useGenealogyStore() {
   }, []);
 
 
-  // Lệnh 004: quyền lấy từ phiên Supabase Auth (app_metadata.role).
+  // Khôi phục phiên trước khi hiện màn hình đăng nhập. Lỗi mạng không đồng nghĩa đăng xuất.
   useEffect(() => {
-    if (!supabase) return;
+    if (!supabase) {
+      setAuthRestoring(false);
+      setAuthRestoreError('');
+      return;
+    }
+    let alive = true;
+    let authEventResolved = false;
     const applySession = (session: { user?: { app_metadata?: Record<string, unknown> } } | null) => {
+      if (!alive) return;
       const r = session?.user?.app_metadata?.role;
       setRoleState(r === 'admin' || r === 'member' ? r : 'guest');
       if (r !== 'admin') setEditTabUnlocked(false);
+      setAuthRestoreError('');
+      setAuthRestoring(false);
     };
-    supabase.auth.getSession().then(({ data }) => applySession(data.session));
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => applySession(session));
-    return () => sub.subscription.unsubscribe();
-  }, []);
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      // INITIAL_SESSION is the authoritative result of reading the persisted session.
+      authEventResolved = true;
+      applySession(session);
+    });
+    void supabase.auth.getSession().then(({ data, error }) => {
+      if (!alive || authEventResolved) return;
+      if (error) throw error;
+      applySession(data.session);
+    }).catch((error: unknown) => {
+      if (!alive || authEventResolved) return;
+      console.warn('[auth] Không khôi phục được phiên; giữ nguyên trạng thái để thử lại:', error);
+      setAuthRestoreError('Không thể kiểm tra phiên đăng nhập do kết nối mạng hoặc máy chủ. Hãy kiểm tra mạng rồi thử lại; bạn chưa bị tự động đăng xuất.');
+      setAuthRestoring(false);
+    });
+    return () => {
+      alive = false;
+      sub.subscription.unsubscribe();
+    };
+  }, [authRetryKey]);
 
   // Đếm lượt mở ứng dụng riêng với lượt đăng nhập: ghi lúc mở app và mỗi lần quay lại foreground.
   useEffect(() => {
@@ -4040,6 +4073,9 @@ export function useGenealogyStore() {
     pendingOnly,
     settings,
     role,
+    authRestoring,
+    authRestoreError,
+    retryAuthRestore,
     editTabUnlocked,
     setEditTabUnlocked,
     loading,
