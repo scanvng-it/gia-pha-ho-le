@@ -766,14 +766,12 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
       id: change.id,
       timestamp: new Date(change.created_at).getTime() || 0,
     })),
-    ...pendingRequests.filter((request) =>
-      request.status === 'PENDING' || request.type === WIFE_ORDER_REQUEST_TYPE
-    ).map((request) => ({
+    ...pendingRequests.filter((request) => request.status === 'PENDING').map((request) => ({
       kind: 'request' as const,
       id: request.req_id,
-      timestamp: request.status === 'PENDING'
-        ? (Number(request.ts || 0) < 1_000_000_000_000 ? Number(request.ts || 0) * 1000 : Number(request.ts || 0))
-        : (request.reviewed_at ? new Date(request.reviewed_at).getTime() : (Number(request.ts || 0) < 1_000_000_000_000 ? Number(request.ts || 0) * 1000 : Number(request.ts || 0))),
+      timestamp: Number(request.ts || 0) < 1_000_000_000_000
+        ? Number(request.ts || 0) * 1000
+        : Number(request.ts || 0),
     })),
     ...pendingPhotoRequests.map((item) => ({
       kind: 'photo' as const,
@@ -1000,7 +998,7 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
               const related = members.find((m) => m.id === relatedId);
               return <article key={request.req_id} className="rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex rounded bg-rose-200 px-1.5 py-0.5 font-bold text-rose-950">#{pendingRequestNumbers.get(request.req_id)}</span>
+                  {request.status === 'PENDING' && <span className="inline-flex rounded bg-rose-200 px-1.5 py-0.5 font-bold text-rose-950">#{pendingRequestNumbers.get(request.req_id)}</span>}
                   <strong className="text-stone-900">{request.type === WIFE_ORDER_REQUEST_TYPE ? 'Đề xuất đổi thứ tự vợ của ' + (member?.ho_ten || 'người chồng') : request.type === 'THEM_NGUOI' ? 'Đề xuất thêm ' + (request.changes?.vai_tro?.new === 'vo_dau' ? 'vợ' : 'con') + (request.changes?.ho_ten?.new ? ': ' + String(request.changes.ho_ten.new) : '') : 'Đề xuất cập nhật hồ sơ'}</strong>
                   <span className={`rounded px-1.5 py-0.5 font-bold ${request.status === 'PENDING' ? 'bg-amber-100 text-amber-900' : request.status === 'APPROVED' ? 'bg-emerald-100 text-emerald-900' : request.status === 'REJECTED' ? 'bg-rose-100 text-rose-900' : 'bg-stone-200 text-stone-800'}`}>{request.status === 'PENDING' ? 'ĐANG CHỜ DUYỆT' : request.status === 'APPROVED' ? 'ĐÃ DUYỆT' : request.status === 'REJECTED' ? 'ĐÃ TỪ CHỐI' : 'ĐÃ HỦY'}</span>
                 </div>
