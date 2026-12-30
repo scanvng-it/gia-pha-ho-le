@@ -204,13 +204,20 @@ export function App() {
 
   useEffect(() => {
     const dismissedKey = 'gia_pha_ho_le_pwa_install_dismissed_v1';
-    const isStandalone = window.matchMedia('(display-mode: standalone)').matches ||
-      (window.navigator as any).standalone === true;
-    if (!isStandalone) {
-      const isMobile = window.matchMedia('(max-width: 900px), (pointer: coarse)').matches;
-      let dismissed = false;
-      try { dismissed = localStorage.getItem(dismissedKey) === '1'; } catch { /* ignore */ }
-      if (isMobile && !dismissed) setPwaModalOpen(true);
+    // Khi người dùng đã đăng ký Tên người sửa trên thiết bị này, không tự
+    // bật lại bảng hướng dẫn tải app. Nút "Cài đặt App" vẫn mở thủ công.
+    if (store.editorName.trim()) {
+      try { localStorage.setItem(dismissedKey, '1'); } catch { /* ignore */ }
+      setPwaModalOpen(false);
+    } else {
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches ||
+        (window.navigator as any).standalone === true;
+      if (!isStandalone) {
+        const isMobile = window.matchMedia('(max-width: 900px), (pointer: coarse)').matches;
+        let dismissed = false;
+        try { dismissed = localStorage.getItem(dismissedKey) === '1'; } catch { /* ignore */ }
+        if (isMobile && !dismissed) setPwaModalOpen(true);
+      }
     }
     const handler = (e: Event) => {
       e.preventDefault();
@@ -218,7 +225,7 @@ export function App() {
     };
     window.addEventListener('beforeinstallprompt', handler);
     return () => window.removeEventListener('beforeinstallprompt', handler);
-  }, []);
+  }, [store.editorName]);
   const dismissPwaInstallGuide = () => {
     try { localStorage.setItem('gia_pha_ho_le_pwa_install_dismissed_v1', '1'); } catch { /* ignore */ }
     setPwaModalOpen(false);
