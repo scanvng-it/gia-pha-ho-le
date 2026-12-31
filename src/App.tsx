@@ -576,28 +576,6 @@ export function App() {
 
   return (
     <div className="h-[100dvh] w-screen box-border flex flex-col overflow-hidden bg-[#fdf8ef] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-stone-900">
-      <div className="absolute top-2 right-3 z-[60]">
-        <MenuTrangChinh role={store.role} memberName={store.editorName}
-          confirmationCount={store.members.filter((m) => m.xac_nhan === 'da_xac_nhan').length}
-          memberTotal={store.members.length}
-          onSelect={(id) => {
-            if (id === 'tree') { setActiveTab('ORG_CHART'); return; }
-            if (id === 'editor') { setActiveTab('ADMIN_EDITOR'); return; }
-            if (id === 'filter') { setShowFilterBar(true); return; }
-            if (id === 'calendar') { setLunarModalOpen(true); return; }
-            if (id === 'stats') { setStatsModalOpen(true); return; }
-            if (id === 'kinship') { setKinshipInitialMember(selectedMember); setKinshipModalOpen(true); return; }
-            if (id === 'print') { setPrintModalOpen(true); return; }
-            if (id === 'pwa') { setPwaModalOpen(true); return; }
-            if (id === 'confirmations') { setConfirmationListOpen(true); return; }
-            if (id === 'backup') { setBackupModalOpen(true); return; }
-            if (id === 'password') { setApprovalInitialTab('PASSWORDS'); setApprovalModalOpen(true); return; }
-            if (id === 'history') { setChangeHistoryModalOpen(true); return; }
-            if (id === 'guide') { setGuideOpen(true); return; }
-            if (id === 'account') { setLoginModalOpen(true); return; }
-          }}
-        />
-      </div>
       {/* Top Heritage Header */}
       <header
         className={`sticky top-0 bg-gradient-to-r from-red-950 via-red-900 to-red-950 text-amber-50 border-b-2 border-amber-500/60 px-3 sm:px-5 shadow-md shrink-0 z-30 ${
@@ -990,6 +968,32 @@ export function App() {
             </button>
           </div>
         </div>
+
+        {/* Menu đặt cùng vị trí với APP NHẮC GIỖ: dưới tên ứng dụng, thống kê và chú giải. */}
+        {!headerCollapsed && (
+          <div className="order-2 flex w-full min-w-0 items-center justify-start gap-3 pt-1 border-t border-amber-300/20">
+            <MenuTrangChinh role={store.role} memberName={store.editorName}
+              confirmationCount={store.members.filter((m) => m.xac_nhan === 'da_xac_nhan').length}
+              memberTotal={store.members.length}
+              onSelect={(id) => {
+                if (id === 'tree') { setActiveTab('ORG_CHART'); return; }
+                if (id === 'editor') { setActiveTab('ADMIN_EDITOR'); return; }
+                if (id === 'filter') { setShowFilterBar(true); return; }
+                if (id === 'calendar') { setLunarModalOpen(true); return; }
+                if (id === 'stats') { setStatsModalOpen(true); return; }
+                if (id === 'kinship') { setKinshipInitialMember(selectedMember); setKinshipModalOpen(true); return; }
+                if (id === 'print') { setPrintModalOpen(true); return; }
+                if (id === 'pwa') { setPwaModalOpen(true); return; }
+                if (id === 'confirmations') { setConfirmationListOpen(true); return; }
+                if (id === 'backup') { setBackupModalOpen(true); return; }
+                if (id === 'password') { setApprovalInitialTab('PASSWORDS'); setApprovalModalOpen(true); return; }
+                if (id === 'history') { setChangeHistoryModalOpen(true); return; }
+                if (id === 'guide') { setGuideOpen(true); return; }
+                if (id === 'account') { setLoginModalOpen(true); return; }
+              }}
+            />
+          </div>
+        )}
 
         {/* Admin Exclusive Workspace Tab Bar (Only rendered when logged in as Admin!) */}
         {store.role === 'admin' && !headerCollapsed && (
