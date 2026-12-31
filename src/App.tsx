@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { MenuTrangChinh } from './features/menu-truot/MenuTrangChinh';
 import { GreetingWeather } from './components/GreetingWeather';
+import { SharedAnniversaryModal, type SharedLunarAnniversary } from './components/SharedAnniversaryModal';
+import { supabase } from './lib/supabase';
 import {
   BarChart3,
   Bell,
@@ -307,6 +309,27 @@ export function App() {
     setShowFilteredResultsDrawer(false);
   };
 
+  const [sharedAnniversaryOpen, setSharedAnniversaryOpen] = useState(false);
+  const [sharedAnniversaries, setSharedAnniversaries] = useState<SharedLunarAnniversary[]>([]);
+  useEffect(() => {
+    const client = supabase;
+    if (!client || (store.role !== 'admin' && store.role !== 'member')) {
+      setSharedAnniversaries([]);
+      return;
+    }
+    let active = true;
+    const loadShared = async () => {
+      const { data, error } = await client.from('shared_lunar_anniversaries')
+        .select('*').order('lunar_month').order('lunar_day');
+      if (!error && active) setSharedAnniversaries((data ?? []) as SharedLunarAnniversary[]);
+    };
+    void loadShared();
+    const channel = client.channel('shared-lunar-anniversaries-hole')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'shared_lunar_anniversaries' }, () => { void loadShared(); })
+      .subscribe();
+    return () => { active = false; void client.removeChannel(channel); };
+  }, [store.role]);
+
   // Bản Nâng cấp: nhắc giỗ trong app — giỗ (âm lịch) trong 30 ngày tới.
   const upcomingGio = useMemo(() => {
     if (store.role === 'guest') return [];
@@ -316,8 +339,15 @@ export function App() {
       store.gioSelectedIds.length > 0
         ? store.members.filter((m) => store.gioSelectedIds.includes(m.id))
         : store.members;
-    return upcomingAnniversaries(pool, 30);
-  }, [store.gioSelectedIds, store.members, store.role]);
+    const shared = sharedAnniversaries.map((row) => ({
+      id: `shared:${row.id}`,
+      ho_ten: row.display_name,
+      ngay_gio_am: `${row.lunar_day}/${row.lunar_month}`,
+      shared: true,
+      sharedDescription: row.description,
+    }));
+    return upcomingAnniversaries([...pool, ...shared], 30);
+  }, [sharedAnniversaries, store.gioSelectedIds, store.members, store.role]);
   const todayGio = upcomingGio.filter((item) => item.daysLeft === 0);
   // Chỉ ẩn banner trong phiên mở ứng dụng hiện tại.
   // Khi tải lại hoặc mở ứng dụng lần sau, banner tự hiện lại nếu còn giỗ sắp tới.
@@ -685,6 +715,7 @@ export function App() {
                   if (id === 'history') { setChangeHistoryModalOpen(true); return; }
                   if (id === 'guide') { setGuideOpen(true); return; }
                   if (id === 'account') { setLoginModalOpen(true); return; }
+                  if (id === 'shared-anniversary') { setSharedAnniversaryOpen(true); return; }
                 }}
               />
               <div className="min-w-0 flex-1">
@@ -1487,6 +1518,7 @@ export function App() {
       <LunarCalendarModal
         open={lunarModalOpen}
         members={store.members}
+        sharedAnniversaries={sharedAnniversaries}
         onClose={() => setLunarModalOpen(false)}
         onSelectMember={(m) => jumpAndFocusMember(m, true)}
         gioSelectedIds={store.gioSelectedIds}
@@ -1500,6 +1532,18 @@ export function App() {
         onClearGioSelected={store.clearGioSelected}
         onGioRemindDaysChange={store.setGioRemindDays}
         showToast={store.showToast}
+      />
+
+      <SharedAnniversaryModal
+        open={sharedAnniversaryOpen}
+        isAdmin={store.role === 'admin'}
+        editorName={store.editorName}
+        onClose={() => setSharedAnniversaryOpen(false)}
+        onChanged={() => {
+          if (supabase) void supabase.from('shared_lunar_anniversaries').select('*')
+            .order('lunar_month').order('lunar_day')
+            .then(({ data }) => setSharedAnniversaries((data ?? []) as SharedLunarAnniversary[]));
+        }}
       />
 
       <StatisticsModal
