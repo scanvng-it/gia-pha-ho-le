@@ -1,3 +1,4 @@
+import { MenuTrangChinh } from './features/menu-truot/MenuTrangChinh';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   BarChart3,
@@ -892,6 +893,22 @@ export function App() {
               headerCollapsed ? 'hidden' : ''
             }`}
           >
+            <MenuTrangChinh role={store.role === 'admin' ? 'admin' : 'member'} onSelect={(id) => {
+              if (id === 'tree') setActiveTab('ORG_CHART');
+              else if (id === 'editor') setActiveTab('ADMIN_EDITOR');
+              else if (id === 'filter') setShowFilterBar(v => !v);
+              else if (id === 'calendar') setLunarModalOpen(true);
+              else if (id === 'stats') setStatsModalOpen(true);
+              else if (id === 'kinship') { setKinshipInitialMember(selectedMember); setKinshipModalOpen(true); }
+              else if (id === 'print') setPrintModalOpen(true);
+              else if (id === 'backup') setBackupModalOpen(true);
+              else if (id === 'password') { setApprovalInitialTab('PASSWORDS'); setApprovalModalOpen(true); }
+              else if (id === 'history') setChangeHistoryModalOpen(true);
+              else if (id === 'guide') setGuideOpen(true);
+              else if (id === 'pwa') setPwaModalOpen(true);
+              else if (id === 'account') setLoginModalOpen(true);
+            }} />
+
             {/* Filter Toggle */}
             <button
               type="button"
