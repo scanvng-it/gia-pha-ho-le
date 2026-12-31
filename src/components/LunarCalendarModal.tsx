@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Calendar, ChevronDown, ChevronUp, Flame, Search, X } from 'lucide-react';
 import { Member } from '../types/genealogy';
+import type { SharedLunarAnniversary } from './SharedAnniversaryModal';
 import { buildLunarAnniversaryCalendar, LUNAR_MONTH_NAMES } from '../utils/genealogyRules';
 import type { GioRemindDays } from '../utils/gioReminder';
 import { GioReminderPanel } from './GioReminderPanel';
@@ -8,6 +9,7 @@ import { GioReminderPanel } from './GioReminderPanel';
 interface LunarCalendarModalProps {
   open: boolean;
   members: Member[];
+  sharedAnniversaries?: SharedLunarAnniversary[];
   onClose: () => void;
   onSelectMember: (member: Member) => void;
   /** Nhắc giỗ cá nhân (lưu localStorage trên máy). */
@@ -27,6 +29,7 @@ interface LunarCalendarModalProps {
 export const LunarCalendarModal: React.FC<LunarCalendarModalProps> = ({
   open,
   members,
+  sharedAnniversaries = [],
   onClose,
   onSelectMember,
   gioSelectedIds = [],
@@ -52,7 +55,7 @@ export const LunarCalendarModal: React.FC<LunarCalendarModalProps> = ({
 
   if (!open) return null;
 
-  const totalWithLunar = Object.values(byMonth).reduce((sum, list) => sum + list.length, 0);
+  const totalWithLunar = Object.values(byMonth).reduce((sum, list) => sum + list.length, 0) + sharedAnniversaries.length;
   const qLower = query.trim().toLocaleLowerCase('vi-VN');
 
   const monthsToShow =
@@ -131,13 +134,22 @@ export const LunarCalendarModal: React.FC<LunarCalendarModalProps> = ({
             />
           )}
           {monthsToShow.map((m) => {
+            const sharedItems = sharedAnniversaries.filter(item =>
+              item.lunar_month === m &&
+              (!qLower || item.display_name.toLocaleLowerCase('vi-VN').includes(qLower) ||
+                item.description.toLocaleLowerCase('vi-VN').includes(qLower))
+            );
             const items = byMonth[m].filter(
               (it) =>
                 !qLower ||
                 it.member.ho_ten.toLocaleLowerCase('vi-VN').includes(qLower) ||
                 it.rawText.toLocaleLowerCase('vi-VN').includes(qLower)
             );
-            if (items.length === 0) return null;
+            const combined = [
+              ...items.map(item => ({ kind: 'member' as const, day: item.day, member: item.member, details: item })),
+              ...sharedItems.map(item => ({ kind: 'shared' as const, day: item.lunar_day, anniversary: item })),
+            ].sort((a, b) => a.day - b.day);
+            if (combined.length === 0) return null;
 
             return (
               <div
@@ -150,59 +162,77 @@ export const LunarCalendarModal: React.FC<LunarCalendarModalProps> = ({
                     {LUNAR_MONTH_NAMES[m]}
                   </div>
                   <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-red-100 text-red-800">
-                    {items.length} ngày giỗ
+                    {combined.length} ngày giỗ
                   </span>
                 </div>
                 <div className="divide-y divide-stone-100">
-                  {items.map((item) => (
-                    <div
-                      key={item.member.id}
-                      onClick={() => {
-                        onSelectMember(item.member);
-                        onClose();
-                      }}
-                      className="lunar-day-row px-3 sm:px-4 py-2 hover:bg-amber-50/70 flex flex-wrap md:flex-nowrap items-center justify-between gap-2 sm:gap-3 cursor-pointer transition-colors"
-                    >
-                      <div className="flex items-center gap-3 min-w-0 flex-[1_1_100%] md:flex-1">
-                        <div className="lunar-day-badge w-[58px] h-11 rounded-xl bg-gradient-to-br from-red-800 to-red-950 text-white flex flex-col items-center justify-center shrink-0 shadow-sm ring-1 ring-red-900/10">
-                          <span className="text-xs font-bold leading-none">
-                            {String(item.day).padStart(2, '0')}/{String(item.month).padStart(2, '0')}
-                          </span>
-                          <span className="text-[9px] opacity-80 mt-0.5">Âm lịch</span>
-                        </div>
-                        <div className="min-w-0">
-                          <div className="font-bold text-[13px] sm:text-sm text-stone-900 whitespace-normal break-words leading-snug">
-                            {item.member.ho_ten}
+                  {combined.map((entry) => {
+                    if (entry.kind === 'member') {
+                      const item = entry.details;
+                      return (
+                        <div
+                          key={item.member.id}
+                          onClick={() => {
+                            onSelectMember(item.member);
+                            onClose();
+                          }}
+                          className="lunar-day-row px-3 sm:px-4 py-2 hover:bg-amber-50/70 flex flex-wrap md:flex-nowrap items-center justify-between gap-2 sm:gap-3 cursor-pointer transition-colors"
+                        >
+                          <div className="flex items-center gap-3 min-w-0 flex-[1_1_100%] md:flex-1">
+                            <div className="lunar-day-badge w-[58px] h-11 rounded-xl bg-gradient-to-br from-red-800 to-red-950 text-white flex flex-col items-center justify-center shrink-0 shadow-sm ring-1 ring-red-900/10">
+                              <span className="text-xs font-bold leading-none">
+                                {String(item.day).padStart(2, '0')}/{String(item.month).padStart(2, '0')}
+                              </span>
+                              <span className="text-[9px] opacity-80 mt-0.5">Âm lịch</span>
+                            </div>
+                            <div className="min-w-0">
+                              <div className="font-bold text-[13px] sm:text-sm text-stone-900 whitespace-normal break-words leading-snug">
+                                {item.member.ho_ten}
+                              </div>
+                              <div className="text-[11px] sm:text-xs text-stone-500 whitespace-normal break-words leading-relaxed mt-0.5">
+                                Đời {item.member.doi}
+                                {item.spouseOrFatherInfo ? `• ${item.spouseOrFatherInfo}` : ''}
+                                {item.member.ngay_mat ? `• Mất: ${item.member.ngay_mat}` : ''}
+                              </div>
+                            </div>
                           </div>
-                          <div className="text-[11px] sm:text-xs text-stone-500 whitespace-normal break-words leading-relaxed mt-0.5">
-                            Đời {item.member.doi}
-                            {item.spouseOrFatherInfo ? `• ${item.spouseOrFatherInfo}` : ''}
-                            {item.member.ngay_mat ? `• Mất: ${item.member.ngay_mat}` : ''}
+                          {onToggleGioSelected && (
+                            <label
+                              className="flex items-center gap-1.5 text-xs font-semibold text-amber-900 shrink-0 cursor-pointer"
+                              onClick={(e) => e.stopPropagation()}
+                              title="Chọn nhắc giỗ người này cho riêng bạn (lưu trên máy)"
+                            >
+                              <input
+                                type="checkbox"
+                                checked={gioSelectedIds.includes(item.member.id)}
+                                onChange={(e) => onToggleGioSelected(item.member.id, e.target.checked)}
+                                className="w-4 h-4 accent-red-800 cursor-pointer"
+                              />
+                              Nhắc tôi
+                            </label>
+                          )}
+                          <span className="text-[11px] sm:text-xs text-red-800 font-bold shrink-0 rounded-full bg-red-50 px-2.5 py-1">
+                            Xem thẻ →
+                          </span>
+                        </div>
+                      );
+                    }
+                    const item = entry.anniversary;
+                    return (
+                      <div key={`shared-${item.id}`} className="lunar-day-row px-3 sm:px-4 py-2 bg-amber-50/60 flex flex-wrap md:flex-nowrap items-center justify-between gap-2 sm:gap-3">
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                          <div className="lunar-day-badge w-[58px] h-11 rounded-xl bg-gradient-to-br from-red-800 to-red-950 text-white flex flex-col items-center justify-center shrink-0 shadow-sm">
+                            <span className="text-xs font-bold leading-none">{String(item.lunar_day).padStart(2, '0')}/{String(item.lunar_month).padStart(2, '0')}</span>
+                            <span className="text-[9px] opacity-80 mt-0.5">Âm lịch</span>
+                          </div>
+                          <div className="min-w-0">
+                            <div className="font-bold text-[13px] sm:text-sm text-stone-900">{item.display_name} <span className="text-[10px] rounded bg-amber-200 px-1.5 py-0.5 text-amber-950">GIỖ CHUNG</span></div>
+                            <div className="text-[11px] sm:text-xs text-stone-500">{item.description || 'Ngày giỗ chung tổ tiên chưa rõ ngày mất chính xác'}</div>
                           </div>
                         </div>
                       </div>
-                      {onToggleGioSelected && (
-                        <label
-                          className="flex items-center gap-1.5 text-xs font-semibold text-amber-900 shrink-0 cursor-pointer"
-                          onClick={(e) => e.stopPropagation()}
-                          title="Chọn nhắc giỗ người này cho riêng bạn (lưu trên máy)"
-                        >
-                          <input
-                            type="checkbox"
-                            checked={gioSelectedIds.includes(item.member.id)}
-                            onChange={(e) =>
-                              onToggleGioSelected(item.member.id, e.target.checked)
-                            }
-                            className="w-4 h-4 accent-red-800 cursor-pointer"
-                          />
-                          Nhắc tôi
-                        </label>
-                      )}
-                      <span className="text-[11px] sm:text-xs text-red-800 font-bold shrink-0 rounded-full bg-red-50 px-2.5 py-1">
-                        Xem thẻ →
-                      </span>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             );
