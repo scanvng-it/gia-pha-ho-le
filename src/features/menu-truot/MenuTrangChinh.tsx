@@ -1,7 +1,7 @@
 import { NutDongTron } from './NutDongTron';
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Menu, FolderTree, Wrench, Filter, Calendar, BarChart3, Users, Printer, Database, KeyRound, History, HelpCircle, Smartphone, ShieldCheck } from 'lucide-react';
+import { Menu, FolderTree, Wrench, Filter, Calendar, BarChart3, Users, Printer, Database, KeyRound, History, HelpCircle, Smartphone, ShieldCheck, CalendarPlus } from 'lucide-react';
 
 type Role = 'admin' | 'member' | 'guest';
 type Item = { id: string; title: string; detail: string };
@@ -13,6 +13,7 @@ const COMMON: Item[] = [
   { id: 'kinship', title: 'Tra cứu xưng hô', detail: 'Danh xưng giữa các thành viên' },
   { id: 'print', title: 'In ấn gia phả', detail: 'Xuất ảnh và bản in' },
   { id: 'pwa', title: 'Cài ứng dụng', detail: 'Cài ra màn hình điện thoại / máy tính' },
+  { id: 'shared-anniversary', title: 'Giỗ chung tổ tiên', detail: 'Xem ngày giỗ chung; Admin được thêm, sửa và xóa' },
   { id: 'confirmations', title: 'Xác nhận thành viên', detail: 'Xem danh sách đã xác nhận và chưa xác nhận' },
 ];
 const ADMIN: Item[] = [
@@ -28,7 +29,7 @@ const ADMIN: Item[] = [
 const ICONS: Record<string, React.ComponentType<{className?: string}>> = {
   tree: FolderTree, editor: Wrench, filter: Filter, calendar: Calendar, stats: BarChart3,
   kinship: Users, print: Printer, backup: Database,
-  password: KeyRound, history: History, guide: HelpCircle, pwa: Smartphone, confirmations: ShieldCheck,
+  password: KeyRound, history: History, guide: HelpCircle, pwa: Smartphone, confirmations: ShieldCheck, 'shared-anniversary': CalendarPlus,
 };
 export function MenuTrangChinh({ role, onSelect, memberName, confirmationCount, memberTotal }: { role: Role; onSelect: (id: string) => void; memberName?: string; confirmationCount: number; memberTotal: number }) {
   const [open, setOpen] = useState(false);
