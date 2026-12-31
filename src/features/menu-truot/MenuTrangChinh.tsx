@@ -1,0 +1,72 @@
+import { NutDongTron } from './NutDongTron';
+import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Menu, FolderTree, Wrench, Filter, Calendar, BarChart3, Users, Printer, Database, KeyRound, History, HelpCircle, Smartphone } from 'lucide-react';
+
+type Role = 'admin' | 'member' | 'guest';
+type Item = { id: string; title: string; detail: string };
+const COMMON: Item[] = [
+  { id: 'filter', title: 'Bộ lọc gia phả', detail: 'Lọc theo đời, tình trạng và thông tin' },
+  { id: 'calendar', title: 'Lịch giỗ âm lịch', detail: 'Theo dõi ngày giỗ trong năm' },
+  { id: 'stats', title: 'Thống kê', detail: 'Thống kê thành viên và các đời' },
+  { id: 'kinship', title: 'Tra cứu xưng hô', detail: 'Danh xưng giữa các thành viên' },
+  { id: 'print', title: 'In ấn gia phả', detail: 'Xuất ảnh và bản in' },
+  { id: 'pwa', title: 'Cài ứng dụng', detail: 'Cài ra màn hình điện thoại / máy tính' },
+];
+const ADMIN: Item[] = [
+  { id: 'tree', title: 'Sơ đồ gia phả chính', detail: 'Trở về cây gia phả' },
+  { id: 'editor', title: 'Sửa thông tin & Nối nhánh', detail: 'Quản trị hồ sơ và quan hệ' },
+  { id: 'backup', title: 'Sao lưu CSV / JSON', detail: 'Xuất và nhập dữ liệu' },
+  { id: 'password', title: 'Đổi mật khẩu', detail: 'Quản lý mật khẩu tài khoản' },
+  { id: 'history', title: 'Lịch sử thay đổi', detail: 'Nhật ký chỉnh sửa' },
+  { id: 'guide', title: 'Hướng dẫn', detail: 'Cách sử dụng ứng dụng' },
+];
+const ICONS: Record<string, React.ComponentType<{className?: string}>> = {
+  tree: FolderTree, editor: Wrench, filter: Filter, calendar: Calendar, stats: BarChart3,
+  kinship: Users, print: Printer, backup: Database,
+  password: KeyRound, history: History, guide: HelpCircle, pwa: Smartphone,
+};
+export function MenuTrangChinh({ role, onSelect }: { role: Role; onSelect: (id: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const panel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    window.addEventListener('keydown', key);
+    panel.current?.focus();
+    return () => window.removeEventListener('keydown', key);
+  }, [open]);
+  const groups = role === 'admin'
+    ? [{ name: 'Màn hình quản trị', items: ADMIN.slice(0, 2) }, { name: 'Chức năng gia phả', items: COMMON }, { name: 'Quản trị dữ liệu', items: ADMIN.slice(2) }]
+    : [{ name: 'Chức năng gia phả', items: COMMON }, { name: 'Tài khoản', items: [{ id: 'account', title: 'Đăng nhập / tài khoản', detail: 'Đổi vai trò hoặc đăng xuất' }] }];
+  return <>
+    <button type="button" data-nut-menu aria-label="Mở menu chức năng" aria-expanded={open}
+      onClick={() => setOpen(true)}
+      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 border border-amber-200 text-xs font-extrabold">
+      <Menu className="w-5 h-5"/><span>Menu</span>
+    </button>
+    {createPortal(<>
+      <button type="button" aria-label="Đóng menu" onClick={() => setOpen(false)}
+        className={`fixed inset-0 z-[70] bg-black/50 transition-opacity ${open ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}/>
+      <aside ref={panel} role="dialog" aria-modal="true" aria-label="Menu chức năng" tabIndex={-1}
+        aria-hidden={!open}
+        className={`fixed inset-y-0 left-0 z-[71] w-[min(82vw,360px)] flex flex-col bg-[#fdf8ef] text-stone-900 shadow-2xl border-r-2 border-amber-500 transition-transform duration-200 ${open ? 'translate-x-0' : '-translate-x-full pointer-events-none'}`}>
+        <div className="flex items-center gap-2 px-3 py-3 bg-gradient-to-r from-red-950 to-red-800 text-amber-100 border-b-2 border-amber-500">
+          <div className="flex-1 font-extrabold">MENU CHỨC NĂNG</div>
+          <NutDongTron onClick={() => setOpen(false)} className="bg-white/15 text-amber-100 hover:bg-white/25" />
+        </div>
+        <nav className="flex-1 overflow-y-auto p-2">
+          {groups.map(g => <section key={g.name} className="mb-3">
+            <h2 className="px-2 py-2 text-[11px] font-extrabold uppercase tracking-wide text-red-900/70">{g.name}</h2>
+            {g.items.map(item => { const Icon = ICONS[item.id] || KeyRound; return <button key={item.id} type="button"
+              onClick={() => { setOpen(false); onSelect(item.id); }}
+              className="w-full min-h-[54px] flex items-center gap-3 px-3 py-2 rounded-xl text-left hover:bg-amber-100 active:bg-amber-200 border border-transparent hover:border-amber-300">
+              <Icon className="w-5 h-5 text-red-800 shrink-0"/>
+              <span className="min-w-0"><span className="block text-sm font-bold">{item.title}</span><span className="block text-[11px] text-stone-500">{item.detail}</span></span>
+            </button>; })}
+          </section>)}
+        </nav>
+      </aside>
+    </>, document.body)}
+  </>;
+}
