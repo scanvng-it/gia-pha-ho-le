@@ -345,7 +345,7 @@ export function App() {
       ngay_gio_am: `${row.lunar_day}/${row.lunar_month}`,
       shared: true,
       sharedDescription: row.description,
-    }));
+    } as unknown as Member));
     return upcomingAnniversaries([...pool, ...shared], 30);
   }, [sharedAnniversaries, store.gioSelectedIds, store.members, store.role]);
   const todayGio = upcomingGio.filter((item) => item.daysLeft === 0);
@@ -1202,7 +1202,7 @@ export function App() {
                       {todayGio.map((item, index) => (
                         <React.Fragment key={item.member.id}>
                           {index > 0 && <span>&amp;</span>}
-                          <span>{item.member.ho_ten}</span>
+                          <span>{item.member.ho_ten}{item.member.id.startsWith('shared:') ? ' • Giỗ chung' : ''}</span>
                         </React.Fragment>
                       ))}
                     </span>
@@ -1212,7 +1212,7 @@ export function App() {
                   <>
                     <Bell className="w-3.5 h-3.5 shrink-0" />
                     <span className="truncate-vn">
-                      {`Giỗ sắp tới (${upcomingGio.length}) • ${upcomingGio[0].member.ho_ten} • ${daysLeftLabel(upcomingGio[0].daysLeft)}`}
+                      {`Giỗ sắp tới (${upcomingGio.length}) • ${upcomingGio[0].member.ho_ten}${upcomingGio[0].member.id.startsWith('shared:') ? ' • Giỗ chung' : ''} • ${daysLeftLabel(upcomingGio[0].daysLeft)}`}
                     </span>
                   </>
                 )}
@@ -1239,12 +1239,12 @@ export function App() {
                     type="button"
                     onClick={() => {
                       setGioListOpen(false);
-                      jumpAndFocusMember(item.member, true);
+                      if (!item.member.id.startsWith('shared:')) jumpAndFocusMember(item.member, true);
                     }}
                     className="w-full px-2.5 py-2 rounded-lg bg-white border border-amber-300 hover:bg-amber-50 text-left cursor-pointer"
                   >
                     <span className="block text-xs font-bold text-amber-950">
-                      {item.member.ho_ten}
+                      {item.member.ho_ten}{item.member.id.startsWith('shared:') ? ' • GIỖ CHUNG' : ''}
                     </span>
                     <span className="block text-[11px] text-amber-900">
                       Giỗ {item.lunarText} ÂL ({item.solarDate.getDate()}/
@@ -1290,11 +1290,11 @@ export function App() {
                 <button
                   key={item.member.id}
                   type="button"
-                  onClick={() => jumpAndFocusMember(item.member, true)}
+                  onClick={() => { if (!item.member.id.startsWith('shared:')) jumpAndFocusMember(item.member, true); }}
                   className="shrink-0 px-2 py-0.5 lg:text-[11px] rounded-lg bg-white border border-amber-300 hover:bg-amber-50 font-semibold text-amber-950 whitespace-nowrap cursor-pointer"
                   title={`Giỗ ${item.lunarText} Âm lịch (${item.solarDate.getDate()}/${item.solarDate.getMonth() + 1}/${item.solarDate.getFullYear()} Dương lịch)`}
                 >
-                  {item.member.ho_ten} • Giỗ {item.lunarText} ÂL (
+                  {item.member.ho_ten}{item.member.id.startsWith('shared:') ? ' • GIỖ CHUNG' : ''} • Giỗ {item.lunarText} ÂL (
                   {item.solarDate.getDate()}/{item.solarDate.getMonth() + 1} DL,{' '}
                   {item.solarDate.toLocaleDateString('vi-VN', { weekday: 'long' })}) •{' '}
                   {daysLeftLabel(item.daysLeft)}
