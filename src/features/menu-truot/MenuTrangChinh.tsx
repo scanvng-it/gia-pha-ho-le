@@ -6,6 +6,7 @@ import { Menu, FolderTree, Wrench, Filter, Calendar, BarChart3, Users, Printer, 
 type Role = 'admin' | 'member' | 'guest';
 type Item = { id: string; title: string; detail: string };
 const COMMON: Item[] = [
+  { id: 'tree', title: 'Sơ đồ gia phả chính', detail: 'Trở về cây gia phả chính' },
   { id: 'filter', title: 'Bộ lọc gia phả', detail: 'Lọc theo đời, tình trạng và thông tin' },
   { id: 'calendar', title: 'Lịch giỗ âm lịch', detail: 'Theo dõi ngày giỗ trong năm' },
   { id: 'stats', title: 'Thống kê', detail: 'Thống kê thành viên và các đời' },
