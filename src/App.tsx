@@ -1,3 +1,5 @@
+import { MenuTrangChinh } from './features/menu-truot/MenuTrangChinh';
+import { GreetingWeather } from './components/GreetingWeather';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   BarChart3,
@@ -795,349 +797,96 @@ export function App() {
             </button>
           </div>
 
-          {/* Màn rộng (tablet ngang/PC): chú giải màu + Đời 1–4/Mở hết/Thu gọn
-              nằm trên vùng đỏ trống của header, cạnh tiêu đề — không nổi che cây. */}
+          {/* Công cụ xem cây trên màn hình rộng, giữ nguyên chức năng phóng/thu cây. */}
           {activeTab === 'ORG_CHART' && (
             <div className="hidden lg:flex items-center order-2 px-3 py-1.5 rounded-xl bg-black/25 border border-amber-300/25">
               <TreeDisplayControls actions={treeActions} variant="header" />
             </div>
           )}
 
-          {/* Tab switcher gọn khi phần đầu đã thu gọn (chỉ Admin) */}
-          {headerCollapsed && store.role === 'admin' && (
-            <div className="flex items-center gap-1.5 text-xs order-2">
-              <button
-                type="button"
-                onClick={() => setActiveTab('ORG_CHART')}
-                className={`px-2.5 py-1 rounded-lg font-bold inline-flex items-center gap-1 transition cursor-pointer ${
-                  activeTab === 'ORG_CHART'
-                    ? 'bg-amber-400 text-amber-950'
-                    : 'bg-white/10 text-amber-100 hover:bg-white/20'
-                }`}
-              >
-                <FolderTree className="w-3.5 h-3.5" />
-                Sơ đồ
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('ADMIN_EDITOR')}
-                className={`px-2.5 py-1 rounded-lg font-bold inline-flex items-center gap-1 transition cursor-pointer ${
-                  activeTab === 'ADMIN_EDITOR'
-                    ? 'bg-amber-400 text-amber-950'
-                    : 'bg-white/10 text-amber-100 hover:bg-white/20'
-                }`}
-              >
-                <Wrench className="w-3.5 h-3.5" />
-                Sửa &amp; Nối
-              </button>
-            </div>
-          )}
-
-          {/* Lệnh 016: "Xác nhận X / tổng" vẫn hiện khi phần đầu thu gọn */}
-          {headerCollapsed && (
-            <button
-              type="button"
-              onClick={() => setConfirmationListOpen(true)}
-              className="order-2 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold inline-flex items-center gap-1 transition cursor-pointer"
-              title="Danh sách đã xác nhận / chưa xác nhận"
-            >
-              <ShieldCheck className="w-3.5 h-3.5" />
-              Xác nhận: {store.members.filter((m) => m.xac_nhan === 'da_xac_nhan').length} / {store.members.length}
-            </button>
-          )}
-
-          {/* Lệnh 024: nút "Thêm người" cho Thành viên ngay trên màn chính,
-              kể cả khi phần đầu thu gọn (mặc định trên điện thoại). */}
-          {headerCollapsed && store.role === 'member' && (
-            <button
-              type="button"
-              data-testid="nut-them-nguoi"
-              onClick={() =>
-                setProposalState({ open: true, member: null, mode: 'edit', startWithAdd: true })
-              }
-              className="order-2 px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-amber-950 text-xs font-bold inline-flex items-center gap-1 transition cursor-pointer"
-              title="Thêm con, vợ / con dâu vào gia phả (gửi Admin duyệt)"
-            >
-              <UserPlus className="w-3.5 h-3.5" />
-              Thêm người
-            </button>
-          )}
-
-          {/* Lệnh 024: nút Hướng dẫn cũng hiện khi phần đầu thu gọn (mặc định
-              trên điện thoại), trước đây chỉ có khi mở rộng nên không thấy. */}
-          {headerCollapsed && (
-            <button
-              type="button"
-              onClick={() => setGuideOpen(true)}
-              className="order-2 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-amber-50 border border-white/15 text-xs font-bold inline-flex items-center gap-1 transition cursor-pointer"
-              title="Hướng dẫn dùng app"
-            >
-              <HelpCircle className="w-3.5 h-3.5 text-amber-200" />
-              Hướng dẫn
-            </button>
-          )}
-
-          {/* Search: màn rộng trong header; điện thoại chuyển ra ngoài
-              header, cạnh nút "Hướng dẫn hiển thị" (không trùng hai ô). */}
-          {renderSearchBox(
-            'header',
-            `relative flex-1 max-w-md min-w-[180px] order-3 w-full lg:w-auto ${
-              headerCollapsed ? 'hidden' : 'hidden lg:block'
-            }`,
-          )}
-
-          {/* Action Buttons & 3-Tier Role Controls */}
-          <div
-            className={`flex flex-wrap items-center gap-1.5 order-2 lg:order-4 ${
-              headerCollapsed ? 'hidden' : ''
-            }`}
-          >
-            {/* Filter Toggle */}
-            <button
-              type="button"
-              onClick={() => setShowFilterBar((v) => !v)}
-              className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1 border transition cursor-pointer ${
-                isAnyFilterActive || showFilterBar
-                  ? 'bg-amber-400 text-amber-950 border-amber-300 font-bold'
-                  : 'bg-white/10 hover:bg-white/20 text-amber-50 border-white/15'
-              }`}
-              title="Bộ lọc theo Đời, Sống/Mất, Liệt sỹ, Cần kiểm tra"
-            >
-              <Filter className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Lọc</span>
-              {isAnyFilterActive && (
-                <span className="px-1.5 rounded-full bg-red-900 text-white text-[10px]">
-                  {filteredMembers.length}
-                </span>
-              )}
-            </button>
-
-            {/* Lunar Death Anniversary Calendar */}
-            <button
-              type="button"
-              onClick={() => setLunarModalOpen(true)}
-              className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-amber-50 border border-white/15 text-xs font-semibold inline-flex items-center gap-1 transition cursor-pointer"
-              title="Lịch giỗ Âm lịch 12 tháng"
-            >
-              <Calendar className="w-3.5 h-3.5 text-amber-300" />
-              <span className="hidden sm:inline">Lịch giỗ</span>
-            </button>
-
-            {/* Clan Statistics */}
-            <button
-              type="button"
-              onClick={() => setStatsModalOpen(true)}
-              className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-amber-50 border border-white/15 text-xs font-semibold inline-flex items-center gap-1 transition cursor-pointer"
-              title="Thống kê dòng họ"
-            >
-              <BarChart3 className="w-3.5 h-3.5 text-amber-300" />
-              <span className="hidden sm:inline">Thống kê</span>
-            </button>
-
-            {/* Print family tree as image (nhóm B) */}
-            <button
-              type="button"
-              onClick={() => setPrintModalOpen(true)}
-              className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-amber-50 border border-white/15 text-xs font-semibold inline-flex items-center gap-1 transition cursor-pointer"
-              title="In ấn gia phả — xuất ảnh JPEG, lịch sử ấn bản, tra cứu phạm húy"
-            >
-              <Printer className="w-3.5 h-3.5 text-amber-300" />
-              <span className="hidden sm:inline">In ấn</span>
-            </button>
-
-            {/* Automatic Kinship Calculator */}
-            <button
-              type="button"
-              onClick={() => {
-                setKinshipInitialMember(selectedMember);
-                setKinshipModalOpen(true);
+          {/* Menu và lời chào đặt dưới tiêu đề, thống kê và chú giải; không che nội dung đầu trang. */}
+          <div className="order-3 flex w-full min-w-0 flex-wrap items-center gap-2 border-t border-amber-300/20 pt-2">
+            <MenuTrangChinh
+              role={store.role}
+              memberName={store.editorName}
+              confirmationCount={store.members.filter((m) => m.xac_nhan === 'da_xac_nhan').length}
+              memberTotal={store.members.length}
+              onSelect={(id) => {
+                if (id === 'tree') setActiveTab('ORG_CHART');
+                else if (id === 'confirmations') setConfirmationListOpen(true);
+                else if (id === 'editor' && store.role === 'admin') setActiveTab('ADMIN_EDITOR');
+                else if (id === 'filter') setShowFilterBar((v) => !v);
+                else if (id === 'calendar') setLunarModalOpen(true);
+                else if (id === 'stats') setStatsModalOpen(true);
+                else if (id === 'kinship') { setKinshipInitialMember(selectedMember); setKinshipModalOpen(true); }
+                else if (id === 'print' && store.role === 'admin') setPrintModalOpen(true);
+                else if (id === 'backup' && store.role === 'admin') setBackupModalOpen(true);
+                else if (id === 'password' && store.role === 'admin') { setApprovalInitialTab('PASSWORDS'); setApprovalModalOpen(true); }
+                else if (id === 'history' && store.role === 'admin') setChangeHistoryModalOpen(true);
+                else if (id === 'guide') setGuideOpen(true);
+                else if (id === 'pwa' && store.role === 'admin') setPwaModalOpen(true);
+                else if (id === 'account') setLoginModalOpen(true);
               }}
-              className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-amber-50 border border-white/15 text-xs font-semibold inline-flex items-center gap-1 transition cursor-pointer"
-              title="Tra cứu danh xưng tự động giữa 2 thành viên"
-            >
-              <Users className="w-3.5 h-3.5 text-amber-300" />
-              <span className="hidden xl:inline">Xưng hô</span>
-            </button>
+            />
+            <div className="min-w-0 flex-1">
+              <GreetingWeather editorName={store.editorName} />
+            </div>
+          </div>
 
-            {/* Lệnh 016: Xác nhận X / tổng — mọi người đã đăng nhập */}
-            <button
-              type="button"
-              onClick={() => setConfirmationListOpen(true)}
-              className="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold inline-flex items-center gap-1 transition cursor-pointer"
-              title="Danh sách đã xác nhận / chưa xác nhận"
-            >
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>
-                Xác nhận: {store.members.filter((m) => m.xac_nhan === 'da_xac_nhan').length} / {store.members.length}
-              </span>
-            </button>
-
-            {/* Member Quick Proposal Button (visible when role === 'member') */}
+          {/* Các nút bên ngoài theo bố cục APP NHẮC GIỖ: Thành viên chỉ Đề xuất/Hướng dẫn;
+              Admin chỉ giữ thông báo và Người đang ẩn, không đưa nút Admin ra ngoài. */}
+          <div className="order-4 flex w-full flex-wrap items-center gap-1.5">
             {store.role === 'member' && (
-              <button
-                type="button"
-                onClick={() => {
-                  // Mở chung: vào bước chọn/tìm tên hoặc thêm mới người,
-                  // không mặc định Cụ Tổ (members[0]).
-                  setProposalState({ open: true, member: null, mode: 'edit' });
-                }}
-                className="px-2.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 text-xs font-bold inline-flex items-center gap-1 transition cursor-pointer"
-              >
-                <Send className="w-3.5 h-3.5" />
-                <span>Đề xuất</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => setProposalState({ open: true, member: null, mode: 'edit' })}
+                  className="px-2.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 text-xs font-bold inline-flex items-center gap-1 transition cursor-pointer"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  <span>Đề xuất</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setGuideOpen(true)}
+                  className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-amber-50 border border-white/15 text-xs font-bold inline-flex items-center gap-1 transition cursor-pointer"
+                  title="Hướng dẫn dùng app"
+                >
+                  <HelpCircle className="w-4 h-4 text-amber-200" />
+                  <span>Hướng dẫn</span>
+                </button>
+              </>
             )}
-            {store.role === 'member' && (
-              <button
-                type="button"
-                data-testid="nut-them-nguoi"
-                onClick={() =>
-                  setProposalState({ open: true, member: null, mode: 'edit', startWithAdd: true })
-                }
-                className="px-2.5 py-1.5 rounded-xl bg-amber-300 hover:bg-amber-200 text-amber-950 text-xs font-bold inline-flex items-center gap-1 transition cursor-pointer"
-                title="Thêm con, vợ / con dâu vào gia phả (gửi Admin duyệt)"
-              >
-                <UserPlus className="w-3.5 h-3.5" />
-                <span>Thêm người</span>
-              </button>
-            )}
-
-            {/* ADMIN EXCLUSIVE CONTROLS (Strictly hidden from Guest & Member!) */}
             {store.role === 'admin' && (
               <>
-                {/* FIFO Approval Queue + notification panel in the existing bell */}
                 <AdminProposalNotifications
                   members={store.members}
                   queueCount={store.pendingOnly.length + anhChoXoa(store.media).length}
                   queueOpen={approvalModalOpen && approvalInitialTab === 'PENDING'}
                   onOpenQueue={() => { setApprovalInitialTab('PENDING'); setApprovalModalOpen(true); }}
                 />
-                <StoryProposalAdminQueue proposals={store.storyProposals} members={store.members} stories={store.stories} onReview={store.reviewStoryProposal} onOpenMember={(m) => jumpAndFocusMember(m, true)} />
-
-                <button type="button" onClick={() => window.dispatchEvent(new Event('gia-pha-open-family-chat'))} className="px-2.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-amber-950 border border-amber-300 text-xs font-extrabold inline-flex items-center gap-1 transition cursor-pointer" title="Soạn thông báo chung cho tất cả thành viên"><Send className="w-3.5 h-3.5" /> Thông báo chung</button>
-
-                {/* 16/12/2026 anh Hán: nút riêng mở thẳng Đổi mật khẩu cả hai */}
+                <StoryProposalAdminQueue
+                  proposals={store.storyProposals}
+                  members={store.members}
+                  stories={store.stories}
+                  onReview={store.reviewStoryProposal}
+                  onOpenMember={(m) => jumpAndFocusMember(m, true)}
+                />
                 <button
                   type="button"
-                  onClick={() => { setApprovalInitialTab('PASSWORDS'); setApprovalModalOpen(true); }}
-                  className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-amber-50 border border-white/15 text-xs font-bold inline-flex items-center gap-1 transition cursor-pointer"
-                  title="Đổi mật khẩu Admin hoặc Thành viên (xác nhận mật khẩu Admin hiện tại)"
+                  onClick={() => setHiddenMembersOpen(true)}
+                  className="px-2.5 py-1.5 rounded-xl bg-amber-300 text-red-950 font-bold text-xs cursor-pointer"
+                  title="Quản lý thành viên đang ẩn"
                 >
-                  <KeyRound className="w-3.5 h-3.5 text-amber-300" />
-                  <span>Đổi mật khẩu</span>
-                </button>
-
-                {/* Nhật ký sửa tổng (kể cả Admin) */}
-                <button
-                  type="button"
-                  onClick={() => setChangeHistoryModalOpen(true)}
-                  className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-amber-50 border border-white/15 text-xs font-bold inline-flex items-center gap-1 transition cursor-pointer"
-                  title="Lịch sử thay đổi — nhật ký sửa kể cả Admin"
-                >
-                  <History className="w-3.5 h-3.5 text-amber-300" />
-                  <span className="hidden md:inline">Lịch sử thay đổi</span>
-                </button>
-
-                {/* Lệnh 037: bỏ nút khiên Tiến độ ở đây (anh Hán chọn); Admin mở
-                    Tiến độ xác nhận từ nút trong hộp Xác nhận. */}
-
-                {/* Exclusive CSV / JSON Export & Import */}
-                <button
-                  type="button"
-                  onClick={() => setBackupModalOpen(true)}
-                  className="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold inline-flex items-center gap-1 transition cursor-pointer"
-                  title="Độc quyền Admin: Xuất/Nhập CSV (26 cột UTF-8 BOM) & JSON"
-                >
-                  <Database className="w-3.5 h-3.5" />
-                  <span className="hidden md:inline">CSV / JSON</span>
+                  Người đang ẩn ({store.members.filter((m) => m.hien_thi_in === false).length})
                 </button>
               </>
             )}
-
-            {/* Lệnh 013: nút Hướng dẫn (mọi vai trò) */}
-            <button
-              type="button"
-              onClick={() => setGuideOpen(true)}
-              className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-amber-50 border border-white/15 text-xs font-bold inline-flex items-center gap-1 transition cursor-pointer"
-              title="Hướng dẫn dùng app"
-            >
-              <HelpCircle className="w-4 h-4 text-amber-200" />
-              <span>Hướng dẫn</span>
-            </button>
-
-            {/* PWA Install Guide / Native Install Button */}
-            <button
-              type="button"
-              onClick={() => setPwaModalOpen(true)}
-              className="p-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-amber-200 border border-white/15 transition cursor-pointer"
-              title="Cài đặt App ra màn hình chính Điện thoại / Máy tính (PWA)"
-            >
-              <Smartphone className="w-4 h-4" />
-            </button>
-
-            {/* Role Badge / Login Switcher */}
-            <button
-              type="button"
-              onClick={() => setLoginModalOpen(true)}
-              className={`px-2.5 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1 border transition cursor-pointer ${
-                store.role === 'admin'
-                  ? 'bg-emerald-400 text-emerald-950 border-emerald-200'
-                  : store.role === 'member'
-                    ? 'bg-sky-300 text-sky-950 border-sky-200'
-                    : 'bg-black/30 hover:bg-black/45 text-amber-100 border-amber-300/30'
-              }`}
-            >
-              <KeyRound className="w-3.5 h-3.5" />
-              <span>
-                {store.role === 'admin'
-                  ? 'Admin'
-                  : store.role === 'member'
-                    ? 'Thành viên'
-                    : 'Khách'}
-              </span>
-              <ChevronDown className="w-3 h-3" />
-            </button>
-          </div>
-        </div>
-
-        {/* Admin Exclusive Workspace Tab Bar (Only rendered when logged in as Admin!) */}
-        {store.role === 'admin' && !headerCollapsed && (
-          <div className="mt-1.5 pt-1.5 border-t border-white/15 flex items-center gap-2 text-xs">
-            <button
-              type="button"
-              onClick={() => setActiveTab('ORG_CHART')}
-              className={`px-3 py-1 rounded-lg font-bold inline-flex items-center gap-1.5 transition cursor-pointer ${
-                activeTab === 'ORG_CHART'
-                  ? 'bg-amber-400 text-amber-950 shadow-2xs'
-                  : 'bg-white/10 text-amber-100 hover:bg-white/20'
-              }`}
-            >
-              <FolderTree className="w-3.5 h-3.5" /> Sơ đồ Gia phả chính
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab('ADMIN_EDITOR')}
-              className={`px-3 py-1 rounded-lg font-bold inline-flex items-center gap-1.5 transition cursor-pointer ${
-                activeTab === 'ADMIN_EDITOR'
-                  ? 'bg-amber-400 text-amber-950 shadow-2xs'
-                  : 'bg-white/10 text-amber-100 hover:bg-white/20'
-              }`}
-            >
-              <Wrench className="w-3.5 h-3.5" /> 🛠️ Sửa thông tin & Nối nhánh
-              {warnings.length > 0 && (
-                <span className="px-1.5 py-0.2 rounded-full bg-red-800 text-amber-200 text-[10px]">
-                  {warnings.length}
-                </span>
-              )}
-            </button>
-            {store.role === 'admin' && (
-              <button type="button" onClick={() => setHiddenMembersOpen(true)} className="px-3 py-1 rounded-lg bg-amber-300 text-red-950 font-bold text-xs cursor-pointer">
-                Người đang ẩn ({store.members.filter((m) => m.hien_thi_in === false).length})
-              </button>
+            {renderSearchBox(
+              'header',
+              'relative min-w-[180px] flex-1 max-w-md',
             )}
           </div>
-        )}
       </header>
 
       {/* Collapsible Filter Bar (for Guest, Member, Admin on Org Chart) */}
