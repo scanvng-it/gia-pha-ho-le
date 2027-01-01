@@ -13,7 +13,6 @@ const COMMON: Item[] = [
   { id: 'kinship', title: 'Tra cứu xưng hô', detail: 'Danh xưng giữa các thành viên' },
   { id: 'print', title: 'In ấn gia phả', detail: 'Xuất ảnh và bản in' },
   { id: 'pwa', title: 'Cài ứng dụng', detail: 'Cài ra màn hình điện thoại / máy tính' },
-  { id: 'shared-anniversary', title: 'Giỗ chung tổ tiên', detail: 'Xem ngày giỗ chung; Admin được thêm, sửa và xóa' },
   { id: 'confirmations', title: 'Xác nhận thành viên', detail: 'Xem danh sách đã xác nhận và chưa xác nhận' },
 ];
 const ADMIN: Item[] = [
@@ -67,7 +66,7 @@ export function MenuTrangChinh({ role, onSelect, memberName, confirmationCount, 
     return () => window.removeEventListener('keydown', key);
   }, [open]);
   const groups = role === 'admin'
-    ? [{ name: 'Màn hình quản trị', items: ADMIN.slice(0, 2) }, { name: 'Chức năng gia phả', items: COMMON.filter((item) => item.id !== 'print' && item.id !== 'pwa') }, { name: 'Quản trị dữ liệu', items: ADMIN.slice(2) }, { name: 'Tài khoản', items: [{ id: 'account', title: 'Tài khoản / Đăng nhập', detail: 'Đổi tài khoản hoặc đăng xuất' }] }]
+    ? [{ name: 'Màn hình quản trị', items: ADMIN.slice(0, 2) }, { name: 'Chức năng gia phả', items: COMMON.filter((item) => !['print', 'pwa', 'tree'].includes(item.id)) }, { name: 'Quản trị dữ liệu', items: ADMIN.slice(2) }, { name: 'Tài khoản', items: [{ id: 'account', title: 'Tài khoản / Đăng nhập', detail: 'Đổi tài khoản hoặc đăng xuất' }] }]
     : [{ name: 'Chức năng gia phả', items: COMMON }, { name: 'Tài khoản', items: [{ id: 'account', title: 'Đăng nhập / tài khoản', detail: 'Đổi vai trò hoặc đăng xuất' }] }];
   return <>
     <button type="button" data-nut-menu aria-label="Mở menu chức năng" aria-expanded={open}
