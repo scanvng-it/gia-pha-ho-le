@@ -69,7 +69,7 @@ import { detectDataWarnings, hasOcrWarningText, rankMemberSearch } from './utils
 import { UpdateGuide } from './components/UpdateGuide';
 import { motherConfirmNote } from './utils/motherProposal';
 import { encodeWifeOrder, WIFE_ORDER_CHANGE_FIELD, WIFE_ORDER_REQUEST_TYPE, wivesOfHusband } from './utils/wifeOrder';
-import { daysLeftLabel, upcomingAnniversaries } from './utils/lunar';
+import { daysLeftLabel, upcomingAnniversaries, upcomingSharedAnniversaries } from './utils/lunar';
 
 export function App() {
   const store = useGenealogyStore();
@@ -407,14 +407,17 @@ export function App() {
   // Bản Nâng cấp: nhắc giỗ trong app — giỗ (âm lịch) trong 30 ngày tới.
   const upcomingGio = useMemo(() => {
     if (store.role === 'guest') return [];
-    // Nhắc giỗ cá nhân: đã chọn danh sách thì banner chỉ hiện giỗ đã chọn;
-    // chưa chọn ai thì hiện tất cả như cũ.
-    const pool =
-      store.gioSelectedIds.length > 0
-        ? store.members.filter((m) => store.gioSelectedIds.includes(m.id))
-        : store.members;
-    return upcomingAnniversaries(pool, 30);
-  }, [store.gioSelectedIds, store.members, store.role]);
+    // Nhắc giỗ cá nhân giữ nguyên lựa chọn riêng của từng thiết bị.
+    const pool = store.gioSelectedIds.length > 0
+      ? store.members.filter((m) => store.gioSelectedIds.includes(m.id))
+      : store.members;
+    const personal = upcomingAnniversaries(pool, 30).map((item) => ({ ...item, shared: false }));
+    // Giỗ chung luôn áp dụng cho toàn dòng tộc, không phụ thuộc danh sách giỗ cá nhân.
+    const shared = upcomingSharedAnniversaries(store.settings.shared_anniversaries ?? [], 30).map((item) => ({
+      ...item, member: { id: 'shared-' + item.anniversary.id, ho_ten: item.anniversary.name }, shared: true,
+    }));
+    return [...personal, ...shared].sort((a, b) => a.daysLeft - b.daysLeft || a.lunarText.localeCompare(b.lunarText));
+  }, [store.gioSelectedIds, store.members, store.role, store.settings.shared_anniversaries]);
   const todayGio = upcomingGio.filter((item) => item.daysLeft === 0);
   // Chỉ ẩn banner trong phiên mở ứng dụng hiện tại.
   // Khi tải lại hoặc mở ứng dụng lần sau, banner tự hiện lại nếu còn giỗ sắp tới.
@@ -1121,7 +1124,8 @@ export function App() {
                     type="button"
                     onClick={() => {
                       setGioListOpen(false);
-                      jumpAndFocusMember(item.member, true);
+                      if (item.shared) setLunarModalOpen(true);
+                      else jumpAndFocusMember(item.member as Member, true);
                     }}
                     className="w-full px-2.5 py-2 rounded-lg bg-white border border-amber-300 hover:bg-amber-50 text-left cursor-pointer"
                   >
@@ -1172,11 +1176,11 @@ export function App() {
                 <button
                   key={item.member.id}
                   type="button"
-                  onClick={() => jumpAndFocusMember(item.member, true)}
+                  onClick={() => item.shared ? setLunarModalOpen(true) : jumpAndFocusMember(item.member as Member, true)}
                   className="shrink-0 px-2 py-0.5 lg:text-[11px] rounded-lg bg-white border border-amber-300 hover:bg-amber-50 font-semibold text-amber-950 whitespace-nowrap cursor-pointer"
                   title={`Giỗ ${item.lunarText} Âm lịch (${item.solarDate.getDate()}/${item.solarDate.getMonth() + 1}/${item.solarDate.getFullYear()} Dương lịch)`}
                 >
-                  {item.member.ho_ten} • Giỗ {item.lunarText} ÂL (
+                  {item.member.ho_ten}{item.shared ? ' · Giỗ chung' : ''} • Giỗ {item.lunarText} ÂL (
                   {item.solarDate.getDate()}/{item.solarDate.getMonth() + 1} DL,{' '}
                   {item.solarDate.toLocaleDateString('vi-VN', { weekday: 'long' })}) •{' '}
                   {daysLeftLabel(item.daysLeft)}
@@ -1444,6 +1448,8 @@ export function App() {
       <LunarCalendarModal
         open={lunarModalOpen}
         members={store.members}
+        sharedAnniversaries={store.settings.shared_anniversaries ?? []}
+        onSaveSharedAnniversaries={store.role === 'admin' ? store.updateSharedAnniversaries : undefined}
         onClose={() => setLunarModalOpen(false)}
         onSelectMember={(m) => jumpAndFocusMember(m, true)}
         gioSelectedIds={store.gioSelectedIds}
