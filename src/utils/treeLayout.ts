@@ -105,15 +105,11 @@ export function familyCardHeight(
   /** Tập ID người có ảnh đại diện (bản Nâng cấp); thiếu thì ô như cũ. */
   avatarIds?: Set<string>,
 ): number {
-  // Con dâu chưa rõ chồng (chốt 13/12): vẫn ô gia đình kiểu
-  // con trai — dòng đỏ "- CHƯA RÕ CHỒNG" ở trên (không phải người thật),
-  // con dâu chữ đen ở dưới như dòng vợ. Chiều cao = header + dòng chồng
-  // placeholder + dòng con dâu.
+  // Chồng bị ẩn/chưa xác định: ô chỉ còn hàng tên người vợ/con dâu,
+  // không dành chỗ cho dòng placeholder "CHƯA RÕ CHỒNG".
   if (isStandaloneDaughterInLaw(primary)) {
     return (
       CARD_HEADER_H +
-      NAME_LINE_H +
-      ROW_PAD_H +
       wifeRowHeight(primary, false, Boolean(avatarIds?.has(primary.id))) +
       (editableMode ? EDIT_ROW_H : 0) +
       CARD_BOTTOM_PAD_H
