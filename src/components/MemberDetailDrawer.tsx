@@ -516,6 +516,7 @@ export function MemberDetailDrawer({
             <div className="space-y-1.5">
               {member.biet_danh ? <InfoItem label="Biệt danh" value={member.biet_danh} /> : null}
               <InfoItem label="Năm sinh" value={chiNam(member.nam_sinh) || '—'} />
+              <InfoItem label="Ngày tháng năm sinh" value={member.ngay_sinh_day_du ? member.ngay_sinh_day_du.split('-').reverse().join('/') : '—'} />
               <InfoItem label="Năm mất" value={chiNam(member.ngay_mat) || '—'} />
               <InfoItem
                 label="Ngày giỗ"
