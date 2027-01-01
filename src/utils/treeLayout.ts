@@ -302,7 +302,14 @@ export function buildOrgTreeLayout(
    * một hàng theo gia đình, vợ vẫn trong ô chồng, không vẽ đời khác/đường nối. */
   onlyDoi?: number | null,
 ): OrgTreeLayoutResult {
-  if (members.length === 0) {
+  // Khi chọn xem riêng một đời, giới hạn toàn bộ dữ liệu layout đúng đời đó.
+  // Không chỉ lọc ô chính: nếu để danh sách vợ/dâu hoặc thành viên chưa nối
+  // dùng toàn bộ members thì người ở đời khác vẫn có thể lọt ra ngoài cây.
+  const layoutMembers = onlyDoi == null
+    ? members
+    : members.filter((m) => Number(m.doi) === onlyDoi);
+
+  if (layoutMembers.length === 0) {
     return {
       cards: [],
       cardById: new Map(),
@@ -312,8 +319,8 @@ export function buildOrgTreeLayout(
     };
   }
 
-  const byId = new Map<string, Member>(members.map((m) => [m.id, m]));
-  const compareFamilySiblings = siblingComparator(members);
+  const byId = new Map<string, Member>(layoutMembers.map((m) => [m.id, m]));
+  const compareFamilySiblings = siblingComparator(layoutMembers);
   const wivesByHusband = new Map<string, Member[]>();
   const childrenByFather = new Map<string, Member[]>();
 
@@ -323,14 +330,14 @@ export function buildOrgTreeLayout(
   const unlinkedMembers: Member[] = [];
   const primaryCandidates: Member[] = [];
 
-  for (const m of members) {
+  for (const m of layoutMembers) {
     if (m.vai_tro === 'vo_dau') {
       const husband = m.id_chong ? byId.get(m.id_chong) : undefined;
       if (husband && husband.vai_tro === 'xuat_dinh') {
         const list = wivesByHusband.get(husband.id) ?? [];
         list.push(m);
         wivesByHusband.set(husband.id, list);
-      } else if (isStandaloneDaughterInLaw(m)) {
+      } else if (isStandaloneDaughterInLaw(m) || m.hien_thi_goc) {
         // Con dâu chưa rõ chồng: ô gia đình (đỏ "- CHƯA RÕ CHỒNG" trên,
         // con dâu đen dưới) nối từ đời trước theo id_bo, xếp cuối.
         primaryCandidates.push(m);
@@ -350,13 +357,14 @@ export function buildOrgTreeLayout(
   const roots: Member[] = [];
 
   for (const m of primaryCandidates) {
-    const father = m.id_bo ? byId.get(m.id_bo) : undefined;
-    // Parent is usually an xuat_dinh father; a con_gai mother is also allowed
-    // (documented exception: con nối theo mẹ).
-    if (father && father.vai_tro !== 'vo_dau' && father.id !== m.id) {
-      const list = childrenByFather.get(father.id) ?? [];
+    // Ưu tiên nối theo bố nếu có; khi id_bo trống thì nối theo mẹ (id_me).
+    // Đây là trường hợp con được thêm trực tiếp từ hồ sơ một người Con gái.
+    const parentId = m.id_bo || m.id_me;
+    const parent = parentId ? byId.get(parentId) : undefined;
+    if (parent && (parent.vai_tro !== 'vo_dau' || isStandaloneDaughterInLaw(parent) || parent.hien_thi_goc) && parent.id !== m.id) {
+      const list = childrenByFather.get(parent.id) ?? [];
       list.push(m);
-      childrenByFather.set(father.id, list);
+      childrenByFather.set(parent.id, list);
     } else {
       if (m.doi === 1 || m.hien_thi_goc) {
         // Gốc hiển thị tạm thời khi tổ tiên bị ẩn; giữ nguyên đời thật của người này.
