@@ -11,7 +11,7 @@ import { buildPersonIndex, readTenBoMarker, removeTenBoMarker, safeFacebookLink,
 // Lệnh 013: tầng 1 = phần cần cho cây (luôn hiện); tầng 2 = thông tin thêm.
 const TIER1_COLUMNS: CsvColumnKey[] = [
   'ho_ten', 'biet_danh', 'vai_tro', 'gioi_tinh', 'id_bo', 'id_chong', 'id_me', 'doi', 'thu_tu',
-  'trang_thai', 'nam_sinh', 'ngay_mat', 'ngay_gio_am', 'lien_he_facebook',
+  'trang_thai', 'nam_sinh', 'ngay_sinh_day_du', 'ngay_mat', 'ngay_gio_am', 'lien_he_facebook',
 ];
 const TIER2_COLUMNS: CsvColumnKey[] = CSV_COLUMNS.filter(
   // Lệnh 025: bỏ 5 mục nghề nghiệp/học vị khỏi form (dữ liệu cũ giữ nguyên).
