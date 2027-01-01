@@ -778,6 +778,17 @@ export function App() {
               )}
               {!headerCollapsed && <SymbolLegend />}
             </div>
+            {headerCollapsed && store.role === 'member' && (
+              <button
+                type="button"
+                onClick={() => setGuideOpen(true)}
+                className="shrink-0 p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-amber-100 border border-white/15"
+                title="Hướng dẫn dùng app"
+                aria-label="Hướng dẫn"
+              >
+                <HelpCircle className="w-4 h-4" />
+              </button>
+            )}
             {/* Thu gọn / Mở rộng phần đầu (để xem cây rộng hơn trên điện thoại) */}
             <button
               type="button"
