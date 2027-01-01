@@ -12,7 +12,7 @@ const f = readFileSync('src/components/ProposalModal.tsx', 'utf8');
 const list = f.slice(f.indexOf('const EDITABLE_PROFILE_FIELDS'), f.indexOf('];', f.indexOf('const EDITABLE_PROFILE_FIELDS')));
 const order = [...list.matchAll(/'([a-z_]+)'/g)].map((m) => m[1]);
 check('4 ô đầu luôn hiện, Năm sinh đứng thứ 4 (cột phải)', order.slice(0, 4).join(',') === 'ho_ten,biet_danh,trang_thai,nam_sinh');
-check('điện thoại 1 cột: Năm sinh, Năm mất, Ngày giỗ', order.indexOf('ngay_mat') === 4 && order.indexOf('ngay_gio_am') === 5);
+check('điện thoại 1 cột: Năm sinh đầy đủ, Năm mất, Ngày giỗ', order.indexOf('ngay_sinh_day_du') === 4 && order.indexOf('ngay_mat') === 5 && order.indexOf('ngay_gio_am') === 6);
 check('lưới 2 cột xếp dày', f.includes('sm:grid-cols-2 sm:grid-flow-row-dense'));
 check('Năm mất cột phải', f.includes("col === 'ngay_mat' ? 'sm:col-start-2'"));
 check('Ngày giỗ cột trái', f.includes("col === 'ngay_gio_am' ? 'sm:col-start-1'"));
