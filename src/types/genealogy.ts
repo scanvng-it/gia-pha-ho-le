@@ -173,6 +173,14 @@ export interface PendingRequest {
 
 export type UserRole = 'guest' | 'member' | 'admin';
 
+export interface SharedAnniversary {
+  id: string;
+  name: string;
+  lunar_day: number;
+  lunar_month: number;
+  note: string;
+}
+
 export interface AppSettings {
   id: string;
   // Không còn cột mật khẩu chữ thường (lệnh 004): đăng nhập dùng Supabase Auth.
@@ -186,6 +194,8 @@ export interface AppSettings {
   ten_ho?: string;
   cau_doi_trai?: string;
   cau_doi_phai?: string;
+  /** Ngày giỗ chung của dòng tộc; tách biệt hoàn toàn với hồ sơ thành viên. */
+  shared_anniversaries?: SharedAnniversary[];
   updated_at?: string;
 }
 
