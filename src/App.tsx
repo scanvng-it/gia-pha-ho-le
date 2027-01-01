@@ -819,12 +819,12 @@ export function App() {
                 else if (id === 'calendar') setLunarModalOpen(true);
                 else if (id === 'stats') setStatsModalOpen(true);
                 else if (id === 'kinship') { setKinshipInitialMember(selectedMember); setKinshipModalOpen(true); }
-                else if (id === 'print' && store.role === 'admin') setPrintModalOpen(true);
+                else if (id === 'print') setPrintModalOpen(true);
                 else if (id === 'backup' && store.role === 'admin') setBackupModalOpen(true);
                 else if (id === 'password' && store.role === 'admin') { setApprovalInitialTab('PASSWORDS'); setApprovalModalOpen(true); }
                 else if (id === 'history' && store.role === 'admin') setChangeHistoryModalOpen(true);
                 else if (id === 'guide') setGuideOpen(true);
-                else if (id === 'pwa' && store.role === 'admin') setPwaModalOpen(true);
+                else if (id === 'pwa') setPwaModalOpen(true);
                 else if (id === 'account') setLoginModalOpen(true);
               }}
             />
@@ -887,6 +887,7 @@ export function App() {
               'relative min-w-[180px] flex-1 max-w-md',
             )}
           </div>
+        </div>
       </header>
 
       {/* Collapsible Filter Bar (for Guest, Member, Admin on Org Chart) */}
