@@ -9,6 +9,7 @@ const COMMON: Item[] = [
   { id: 'tree', title: 'Sơ đồ gia phả chính', detail: 'Trở về cây gia phả chính' },
   { id: 'filter', title: 'Bộ lọc gia phả', detail: 'Lọc theo đời, tình trạng và thông tin' },
   { id: 'calendar', title: 'Lịch giỗ âm lịch', detail: 'Theo dõi ngày giỗ trong năm' },
+  { id: 'shared-anniversary', title: 'Giỗ chung tổ tiên', detail: 'Ngày giỗ chung do Ban quản trị cập nhật' },
   { id: 'stats', title: 'Thống kê', detail: 'Thống kê thành viên và các đời' },
   { id: 'kinship', title: 'Tra cứu xưng hô', detail: 'Danh xưng giữa các thành viên' },
   { id: 'print', title: 'In ấn gia phả', detail: 'Xuất ảnh và bản in' },
