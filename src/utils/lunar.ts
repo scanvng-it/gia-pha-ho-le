@@ -240,6 +240,42 @@ export function upcomingAnniversaries<T extends { ngay_gio_am: string }>(
   return out;
 }
 
+
+export interface SharedAnniversaryInput {
+  id: string;
+  name: string;
+  lunar_day: number;
+  lunar_month: number;
+  note?: string;
+}
+
+/** Tính lịch dương và số ngày còn lại cho các giỗ chung (không gắn với hồ sơ members). */
+export function upcomingSharedAnniversaries(
+  anniversaries: SharedAnniversaryInput[],
+  withinDays: number,
+  today: Date = new Date(),
+) {
+  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const lunarNow = solarToLunar(start.getDate(), start.getMonth() + 1, start.getFullYear());
+  const out: Array<{ anniversary: SharedAnniversaryInput; lunarText: string; solarDate: Date; daysLeft: number }> = [];
+  for (const anniversary of anniversaries) {
+    const day = Number(anniversary.lunar_day), month = Number(anniversary.lunar_month);
+    if (!Number.isInteger(day) || day < 1 || day > 30 || !Number.isInteger(month) || month < 1 || month > 12) continue;
+    let best: { anniversary: SharedAnniversaryInput; lunarText: string; solarDate: Date; daysLeft: number } | null = null;
+    for (const year of [lunarNow.year, lunarNow.year + 1]) {
+      let solar = lunarToSolar(day, month, year);
+      if (!solar && day === 30) solar = lunarToSolar(29, month, year);
+      if (!solar) continue;
+      const solarDate = new Date(solar.year, solar.month - 1, solar.day);
+      const daysLeft = Math.round((solarDate.getTime() - start.getTime()) / 86400000);
+      if (daysLeft < 0 || daysLeft > withinDays) continue;
+      if (!best || daysLeft < best.daysLeft) best = { anniversary, lunarText: `${day}/${month}`, solarDate, daysLeft };
+    }
+    if (best) out.push(best);
+  }
+  return out.sort((a, b) => a.daysLeft - b.daysLeft || a.lunarText.localeCompare(b.lunarText));
+}
+
 /** Nhãn "còn X ngày" thân thiện cho banner nhắc giỗ. */
 export function daysLeftLabel(daysLeft: number): string {
   if (daysLeft <= 0) return 'Hôm nay';
