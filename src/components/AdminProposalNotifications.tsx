@@ -338,7 +338,7 @@ export function AdminProposalNotifications({
         title="Phê duyệt hàng chờ FIFO & Thông báo mới"
       >
         <Bell className="w-3.5 h-3.5" />
-        <span className="hidden sm:inline">Duyệt</span>
+        <span>Thông báo</span>
         <span className="px-1.5 py-0.2 rounded-full bg-red-900 text-white text-[10px]">{queueCount + identityPendingCount}</span>
         {unread.length > 0 && <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-emerald-400 px-1 text-[9px] font-extrabold text-emerald-950 ring-1 ring-white">{unread.length > 9 ? '9+' : unread.length}</span>}
       </button>
