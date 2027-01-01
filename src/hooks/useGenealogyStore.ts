@@ -499,6 +499,7 @@ export function useGenealogyStore() {
     return [];
   });
 
+  const [sharedAnniversaries, setSharedAnniversaries] = useState<SharedAnniversary[]>([]);
   const [settings, setSettings] = useState<AppSettings>(() => {
     if (!isSupabaseConfigured) {
       try {
@@ -512,6 +513,21 @@ export function useGenealogyStore() {
   });
 
   const [role, setRoleState] = useState<UserRole>('guest');
+  useEffect(() => {
+    if (!supabase || (role !== 'admin' && role !== 'member')) { setSharedAnniversaries([]); return; }
+    let active = true;
+    const load = async () => {
+      const { data, error } = await supabase.from('shared_lunar_anniversaries').select('id,display_name,description,lunar_day,lunar_month,created_by').order('lunar_month').order('lunar_day');
+      if (error) { console.error('Không tải được giỗ chung:', error.message); return; }
+      if (active) setSharedAnniversaries((data ?? []).map((row: any) => ({id:row.id,name:row.display_name,lunar_day:Number(row.lunar_day),lunar_month:Number(row.lunar_month),note:row.description ?? ''})));
+    };
+    void load();
+    const channel = supabase.channel('shared-lunar-anniversaries')
+      .on('postgres_changes',{event:'*',schema:'public',table:'shared_lunar_anniversaries'},()=>{void load();})
+      .subscribe();
+    return () => { active=false; void supabase?.removeChannel(channel); };
+  }, [role]);
+
   const [authRestoring, setAuthRestoring] = useState<boolean>(isSupabaseConfigured);
   const [authRestoreError, setAuthRestoreError] = useState<string>('');
   const [dataLoadError, setDataLoadError] = useState<string>('');
@@ -2160,21 +2176,30 @@ export function useGenealogyStore() {
     [persistLocal, showToast],
   );
 
-  /** Admin quản lý danh sách giỗ chung trong cột JSONB riêng của app_settings. */
+  /** Giỗ chung lưu trong bảng riêng giống APP NHẮC GIỖ; không tạo hồ sơ members. */
   const updateSharedAnniversaries = useCallback(async (items: SharedAnniversary[]) => {
-    if (role !== 'admin') throw new Error('Chỉ Admin mới được quản lý giỗ chung.');
+    if (role !== 'admin' || !supabase) throw new Error('Chỉ Admin đã đăng nhập mới được quản lý giỗ chung.');
     const cleaned = items.map((item) => ({
-      id: String(item.id), name: String(item.name || '').trim().slice(0, 120),
+      id: String(item.id), display_name: String(item.name || '').trim().slice(0,160),
+      description: String(item.note || '').trim().slice(0,300),
       lunar_day: Number(item.lunar_day), lunar_month: Number(item.lunar_month),
-      note: String(item.note || '').trim().slice(0, 300),
+      created_by: editorName.trim(),
     }));
-    if (cleaned.some((item) => !item.id || !item.name || !Number.isInteger(item.lunar_day) || item.lunar_day < 1 || item.lunar_day > 30 || !Number.isInteger(item.lunar_month) || item.lunar_month < 1 || item.lunar_month > 12)) {
-      throw new Error('Thông tin giỗ chung chưa hợp lệ.');
+    if (cleaned.some((item) => !item.id || !item.display_name || !/^[0-9a-f-]{36}$/i.test(item.id) || !Number.isInteger(item.lunar_day) || item.lunar_day < 1 || item.lunar_day > 30 || !Number.isInteger(item.lunar_month) || item.lunar_month < 1 || item.lunar_month > 12)) throw new Error('Thông tin giỗ chung chưa hợp lệ.');
+    const existing = await supabase.from('shared_lunar_anniversaries').select('id');
+    if (existing.error) throw existing.error;
+    const keep = new Set(cleaned.map((item) => item.id));
+    const removed = (existing.data ?? []).map((row: any) => row.id).filter((id: string) => !keep.has(id));
+    if (removed.length) { const del = await supabase.from('shared_lunar_anniversaries').delete().in('id', removed); if (del.error) throw del.error; }
+    if (cleaned.length) {
+      const upsert = await supabase.from('shared_lunar_anniversaries').upsert(cleaned.map(({id,...row})=>({id,...row,updated_at:new Date().toISOString()})),{onConflict:'id'});
+      if (upsert.error) throw upsert.error;
     }
-    const next = { ...settings, shared_anniversaries: cleaned };
-    await saveSettings(next);
+    const refreshed = await supabase.from('shared_lunar_anniversaries').select('id,display_name,description,lunar_day,lunar_month').order('lunar_month').order('lunar_day');
+    if (refreshed.error) throw refreshed.error;
+    setSharedAnniversaries((refreshed.data ?? []).map((row:any)=>({id:row.id,name:row.display_name,lunar_day:Number(row.lunar_day),lunar_month:Number(row.lunar_month),note:row.description ?? ''})));
     showToast('Đã lưu danh sách giỗ chung cho toàn dòng tộc.', 'success');
-  }, [role, settings, saveSettings, showToast]);
+  }, [role, editorName, showToast]);
 
   // Lệnh 024: Admin đổi mật khẩu Admin hoặc Thành viên ngay trong app.
   // Máy chủ /api/doi-mat-khau kiểm phiên Admin, kiểm mật khẩu Admin hiện tại
@@ -4094,6 +4119,7 @@ export function useGenealogyStore() {
     requests,
     pendingOnly,
     settings,
+    sharedAnniversaries,
     updateSharedAnniversaries,
     role,
     dataLoadError,
