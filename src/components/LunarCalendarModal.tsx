@@ -73,7 +73,7 @@ export const LunarCalendarModal: React.FC<LunarCalendarModalProps> = ({
     if (!Number.isInteger(day) || day < 1 || day > 30 || !Number.isInteger(month) || month < 1 || month > 12) {
       showToast?.('Vui lòng chọn ngày âm lịch hợp lệ (ngày 1–30, tháng 1–12).', 'error'); return;
     }
-    const nextItem: SharedAnniversary = { id: editingSharedId || (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : 'shared-' + Date.now()), name: sharedName.trim(), lunar_day: day, lunar_month: month, note: sharedNote.trim() };
+    const nextItem: SharedAnniversary = { id: editingSharedId || (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : '00000000-0000-4000-8000-' + Date.now().toString().padStart(12,'0').slice(-12)), name: sharedName.trim(), lunar_day: day, lunar_month: month, note: sharedNote.trim() };
     const next = editingSharedId ? sharedAnniversaries.map((item) => item.id === editingSharedId ? nextItem : item) : [...sharedAnniversaries, nextItem];
     setSavingShared(true);
     try { await onSaveSharedAnniversaries(next); resetSharedForm(); }
