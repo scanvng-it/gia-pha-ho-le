@@ -830,7 +830,7 @@ export function App() {
                 else if (id === 'confirmations') setConfirmationListOpen(true);
                 else if (id === 'editor' && store.role === 'admin') setActiveTab('ADMIN_EDITOR');
                 else if (id === 'filter') setShowFilterBar((v) => !v);
-                else if (id === 'calendar') setLunarModalOpen(true);
+                else if (id === 'calendar' || id === 'shared-anniversary') setLunarModalOpen(true);
                 else if (id === 'stats') setStatsModalOpen(true);
                 else if (id === 'kinship') { setKinshipInitialMember(selectedMember); setKinshipModalOpen(true); }
                 else if (id === 'print') setPrintModalOpen(true);
