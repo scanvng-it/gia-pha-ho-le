@@ -85,9 +85,23 @@ export function fitNameFontSize(
  * Chiều cao 1 dòng vợ trong ô gia đình. Tên vợ luôn 1 dòng (chữ tự thu nhỏ),
  * kể cả khi có ảnh đại diện.
  */
-export function wifeRowHeight(wife: Member, compact: boolean, hasAvatar: boolean): number {
-  if (compact) return hasAvatar ? AVATAR_WIFE_PX + 4 : WIFE_ROW_COMPACT_H;
-  return Math.max(WIFE_ROW_H, hasAvatar ? AVATAR_WIFE_PX + 8 : 0);
+export function wifeRowHeight(
+  wife: Member,
+  compact: boolean,
+  hasAvatar: boolean,
+  editableMode = false,
+): number {
+  const hasGiỗ = wife.trang_thai === 'da_mat' && Boolean(wife.ngay_gio_am);
+  const availableNamePx =
+    CARD_WIDTH - 28 -
+    (hasAvatar ? AVATAR_WIFE_PX + 6 : 0) -
+    (hasGiỗ ? 48 : 0) -
+    (editableMode ? 58 : 0);
+  const needsSecondNameLine = nameWidthEm(wife.ho_ten) * 8.5 > availableNamePx;
+  const wrappedNameHeight = needsSecondNameLine ? NAME_LINE_H * 2 : NAME_LINE_H;
+  const contentHeight = wrappedNameHeight + (compact ? 0 : LIFE_LINE_H) + ROW_PAD_H;
+  const baseHeight = compact ? WIFE_ROW_COMPACT_H : WIFE_ROW_H;
+  return Math.max(baseHeight, contentHeight, hasAvatar ? AVATAR_WIFE_PX + 8 : 0);
 }
 
 /**
