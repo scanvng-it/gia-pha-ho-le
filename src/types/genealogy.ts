@@ -9,6 +9,7 @@ export const CSV_COLUMNS = [
   'thu_tu',
   'trang_thai',
   'nam_sinh',
+  'ngay_sinh_day_du',
   'ngay_mat',
   'ngay_gio_am',
   'thong_tin_chong',
@@ -31,7 +32,7 @@ export const CSV_COLUMNS = [
 ] as const;
 
 /** Lệnh 013: các cột mới, file cũ thiếu vẫn nhập được (để trống). */
-export const OPTIONAL_CSV_COLUMNS = ['id_me', 'biet_danh', 'noi_an_tang', 'link_ban_do', 'lien_he_facebook', 'hien_thi_in'] as const;
+export const OPTIONAL_CSV_COLUMNS = ['ngay_sinh_day_du', 'id_me', 'biet_danh', 'noi_an_tang', 'link_ban_do', 'lien_he_facebook', 'hien_thi_in'] as const;
 
 export type CsvColumnKey = (typeof CSV_COLUMNS)[number];
 
@@ -60,6 +61,7 @@ export interface Member {
   thu_tu: number;
   trang_thai: TrangThai;
   nam_sinh: string;
+  ngay_sinh_day_du: string;
   ngay_mat: string;
   ngay_gio_am: string;
   thong_tin_chong: string;
@@ -109,6 +111,7 @@ export interface NewMemberInput {
   thu_tu: number;
   trang_thai: TrangThai;
   nam_sinh: string;
+  ngay_sinh_day_du?: string;
   ngay_mat: string;
   ngay_gio_am: string;
   thong_tin_chong: string;
@@ -282,7 +285,8 @@ export const FIELD_LABELS: Record<CsvColumnKey, string> = {
   thu_tu: 'Thứ tự',
   trang_thai: 'Trạng thái',
   // Lệnh 028: gia phả chỉ cần năm sinh, năm mất (ngày giỗ ở ô riêng).
-  nam_sinh: 'Năm sinh',
+  nam_sinh: 'Năm sinh (hiển thị trên cây)',
+  ngay_sinh_day_du: 'Ngày tháng năm sinh',
   ngay_mat: 'Năm mất',
   ngay_gio_am: 'Ngày giỗ Âm lịch (DD/MM)',
   thong_tin_chong: 'Thông tin nhà chồng (với con gái)',
