@@ -285,7 +285,7 @@ export const FIELD_LABELS: Record<CsvColumnKey, string> = {
   thu_tu: 'Thứ tự',
   trang_thai: 'Trạng thái',
   // Lệnh 028: gia phả chỉ cần năm sinh, năm mất (ngày giỗ ở ô riêng).
-  nam_sinh: 'Năm sinh (hiển thị trên cây)',
+  nam_sinh: 'Năm sinh',
   ngay_sinh_day_du: 'Ngày tháng năm sinh',
   ngay_mat: 'Năm mất',
   ngay_gio_am: 'Ngày giỗ Âm lịch (DD/MM)',
