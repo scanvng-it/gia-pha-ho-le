@@ -1282,9 +1282,8 @@ const OrgMemberCard: React.FC<OrgMemberCardProps> = React.memo(
     onQuickFixDoi,
   }) => {
     const { member } = card;
-    // Con dâu chưa rõ chồng: vẫn ô gia đình kiểu con trai — khung/thanh đỏ,
-    // dòng trên đỏ "- CHƯA RÕ CHỒNG" (không phải người thật, không bấm được),
-    // con dâu chữ đen ở dưới như dòng vợ.
+    // Chồng bị ẩn hoặc chưa xác định: chỉ hiển thị người vợ/con dâu,
+    // không tạo dòng giả "- CHƯA RÕ CHỒNG".
     const standaloneDaughterInLaw = isStandaloneDaughterInLaw(member);
     const displayWives = standaloneDaughterInLaw ? [member, ...card.wives] : card.wives;
 
@@ -1293,7 +1292,7 @@ const OrgMemberCard: React.FC<OrgMemberCardProps> = React.memo(
     // - Đen (vo_dau): Vợ / Con dâu
     // - Xanh (con_gai): Con gái trong họ
     const roleTheme =
-      member.vai_tro === 'xuat_dinh' || standaloneDaughterInLaw
+      member.vai_tro === 'xuat_dinh'
         ? {
             border: 'border-red-700',
             bg: 'bg-gradient-to-b from-red-50 to-white',
@@ -1467,20 +1466,6 @@ const OrgMemberCard: React.FC<OrgMemberCardProps> = React.memo(
         {/* Family rows: husband (red) on top, wives (black) below in thu_tu order.
             Compact name-only rows when the card is crowded in edit mode (3-wife family). */}
         <div className="px-2 py-1 flex-1 flex flex-col justify-center min-h-0">
-          {/* Con dâu chưa rõ chồng: dòng chồng đỏ giữ chỗ, không phải người
-              thật nên không bấm được (chặn click lan lên ô). */}
-          {standaloneDaughterInLaw && (
-            <div
-              data-no-pan="true"
-              aria-hidden="true"
-              onClick={(e) => e.stopPropagation()}
-              className="rounded px-1 min-h-[19px] flex items-center cursor-default select-none"
-            >
-              <div className="font-display font-bold leading-[1.45] whitespace-nowrap pt-px text-red-950 text-[12px]">
-                - CHƯA RÕ CHỒNG
-              </div>
-            </div>
-          )}
           {/* Husband / primary row */}
           {!standaloneDaughterInLaw && (
           <div
