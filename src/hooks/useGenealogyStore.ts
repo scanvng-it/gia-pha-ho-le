@@ -4,6 +4,7 @@ import { deviceIdentity, getDeviceTokenHash, isSupabaseConfigured, isVercelPassk
 import { loginAttemptsFor, missingLoginEmailVars } from '../lib/loginAccounts';
 import {
   AppSettings,
+  SharedAnniversary,
   CSV_COLUMNS,
   ChangeContext,
   ChangeSource,
@@ -204,6 +205,7 @@ function normalizeSettings(row: any): AppSettings {
     ten_ho: rawTenHo,
     cau_doi_trai: typeof row?.cau_doi_trai === 'string' ? row.cau_doi_trai : 'Phúc Đức Tổ Tiên Gieo Trồng Từ Kiếp Trước',
     cau_doi_phai: typeof row?.cau_doi_phai === 'string' ? row.cau_doi_phai : 'Nhân Tâm Con Cháu Bồi Đắp Mãi Về Sau',
+    shared_anniversaries: Array.isArray(row?.shared_anniversaries) ? row.shared_anniversaries.filter((item: any) => item && typeof item.id === 'string' && typeof item.name === 'string' && Number.isInteger(Number(item.lunar_day)) && Number(item.lunar_day) >= 1 && Number(item.lunar_day) <= 30 && Number.isInteger(Number(item.lunar_month)) && Number(item.lunar_month) >= 1 && Number(item.lunar_month) <= 12).map((item: any) => ({ id: item.id, name: item.name.trim().slice(0, 120), lunar_day: Number(item.lunar_day), lunar_month: Number(item.lunar_month), note: typeof item.note === 'string' ? item.note.trim().slice(0, 300) : '' })) : [],
     updated_at: row?.updated_at,
   };
 }
@@ -2158,6 +2160,22 @@ export function useGenealogyStore() {
     [persistLocal, showToast],
   );
 
+  /** Admin quản lý danh sách giỗ chung trong cột JSONB riêng của app_settings. */
+  const updateSharedAnniversaries = useCallback(async (items: SharedAnniversary[]) => {
+    if (role !== 'admin') throw new Error('Chỉ Admin mới được quản lý giỗ chung.');
+    const cleaned = items.map((item) => ({
+      id: String(item.id), name: String(item.name || '').trim().slice(0, 120),
+      lunar_day: Number(item.lunar_day), lunar_month: Number(item.lunar_month),
+      note: String(item.note || '').trim().slice(0, 300),
+    }));
+    if (cleaned.some((item) => !item.id || !item.name || !Number.isInteger(item.lunar_day) || item.lunar_day < 1 || item.lunar_day > 30 || !Number.isInteger(item.lunar_month) || item.lunar_month < 1 || item.lunar_month > 12)) {
+      throw new Error('Thông tin giỗ chung chưa hợp lệ.');
+    }
+    const next = { ...settings, shared_anniversaries: cleaned };
+    await saveSettings(next);
+    showToast('Đã lưu danh sách giỗ chung cho toàn dòng tộc.', 'success');
+  }, [role, settings, saveSettings, showToast]);
+
   // Lệnh 024: Admin đổi mật khẩu Admin hoặc Thành viên ngay trong app.
   // Máy chủ /api/doi-mat-khau kiểm phiên Admin, kiểm mật khẩu Admin hiện tại
   // bằng đăng nhập lại thật trên Supabase Auth, rồi đổi bằng khóa service role
@@ -4076,6 +4094,7 @@ export function useGenealogyStore() {
     requests,
     pendingOnly,
     settings,
+    updateSharedAnniversaries,
     role,
     dataLoadError,
     authRestoring,
