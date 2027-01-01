@@ -198,7 +198,7 @@ export const LunarCalendarModal: React.FC<LunarCalendarModalProps> = ({
                     {LUNAR_MONTH_NAMES[m]}
                   </div>
                   <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-red-100 text-red-800">
-                    {items.length} ngày giỗ
+                    {items.length + sharedItems.length} ngày giỗ
                   </span>
                 </div>
                 <div className="divide-y divide-stone-100">
