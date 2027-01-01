@@ -234,6 +234,7 @@ export const ProposalModal: React.FC<ProposalModalProps> = ({
         thu_tu: nextWifeOrder,
         trang_thai: 'con_song',
         nam_sinh: '',
+        ngay_sinh_day_du: '',
         ngay_mat: '',
         ngay_gio_am: '',
         thong_tin_chong: '',
