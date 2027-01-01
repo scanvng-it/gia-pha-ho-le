@@ -413,11 +413,11 @@ export function App() {
       : store.members;
     const personal = upcomingAnniversaries(pool, 30).map((item) => ({ ...item, shared: false }));
     // Giỗ chung luôn áp dụng cho toàn dòng tộc, không phụ thuộc danh sách giỗ cá nhân.
-    const shared = upcomingSharedAnniversaries(store.settings.shared_anniversaries ?? [], 30).map((item) => ({
+    const shared = upcomingSharedAnniversaries(store.sharedAnniversaries, 30).map((item) => ({
       ...item, member: { id: 'shared-' + item.anniversary.id, ho_ten: item.anniversary.name }, shared: true,
     }));
     return [...personal, ...shared].sort((a, b) => a.daysLeft - b.daysLeft || a.lunarText.localeCompare(b.lunarText));
-  }, [store.gioSelectedIds, store.members, store.role, store.settings.shared_anniversaries]);
+  }, [store.gioSelectedIds, store.members, store.role, store.sharedAnniversaries]);
   const todayGio = upcomingGio.filter((item) => item.daysLeft === 0);
   // Chỉ ẩn banner trong phiên mở ứng dụng hiện tại.
   // Khi tải lại hoặc mở ứng dụng lần sau, banner tự hiện lại nếu còn giỗ sắp tới.
@@ -1448,7 +1448,7 @@ export function App() {
       <LunarCalendarModal
         open={lunarModalOpen}
         members={store.members}
-        sharedAnniversaries={store.settings.shared_anniversaries ?? []}
+        sharedAnniversaries={store.sharedAnniversaries}
         onSaveSharedAnniversaries={store.role === 'admin' ? store.updateSharedAnniversaries : undefined}
         onClose={() => setLunarModalOpen(false)}
         onSelectMember={(m) => jumpAndFocusMember(m, true)}
