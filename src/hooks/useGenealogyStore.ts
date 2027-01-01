@@ -515,17 +515,20 @@ export function useGenealogyStore() {
   const [role, setRoleState] = useState<UserRole>('guest');
   useEffect(() => {
     if (!supabase || (role !== 'admin' && role !== 'member')) { setSharedAnniversaries([]); return; }
+    // Capture the configured client after the null check so TypeScript can
+    // safely use it inside the async loader and Realtime callbacks.
+    const client = supabase;
     let active = true;
     const load = async () => {
-      const { data, error } = await supabase.from('shared_lunar_anniversaries').select('id,display_name,description,lunar_day,lunar_month,created_by').order('lunar_month').order('lunar_day');
+      const { data, error } = await client.from('shared_lunar_anniversaries').select('id,display_name,description,lunar_day,lunar_month,created_by').order('lunar_month').order('lunar_day');
       if (error) { console.error('Không tải được giỗ chung:', error.message); return; }
       if (active) setSharedAnniversaries((data ?? []).map((row: any) => ({id:row.id,name:row.display_name,lunar_day:Number(row.lunar_day),lunar_month:Number(row.lunar_month),note:row.description ?? ''})));
     };
     void load();
-    const channel = supabase.channel('shared-lunar-anniversaries')
+    const channel = client.channel('shared-lunar-anniversaries')
       .on('postgres_changes',{event:'*',schema:'public',table:'shared_lunar_anniversaries'},()=>{void load();})
       .subscribe();
-    return () => { active=false; void supabase?.removeChannel(channel); };
+    return () => { active=false; void client.removeChannel(channel); };
   }, [role]);
 
   const [authRestoring, setAuthRestoring] = useState<boolean>(isSupabaseConfigured);
