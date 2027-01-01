@@ -301,8 +301,6 @@ export function AdminProposalNotifications({
     markAllSeenRef.current();
   }, [queueOpen]);
 
-  if (!supabase) return null;
-
   return (
     <>
       {open && (
