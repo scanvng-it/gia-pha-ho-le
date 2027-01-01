@@ -778,7 +778,7 @@ export function App() {
               )}
               {!headerCollapsed && <SymbolLegend />}
             </div>
-            {headerCollapsed && store.role === 'member' && (
+            {headerCollapsed && (
               <button
                 type="button"
                 onClick={() => setGuideOpen(true)}
