@@ -897,6 +897,15 @@ export function App() {
                   onReview={store.reviewStoryProposal}
                   onOpenMember={(m) => jumpAndFocusMember(m, true)}
                 />
+                <button
+                  type="button"
+                  onClick={() => window.dispatchEvent(new Event('gia-pha-open-family-chat'))}
+                  className="px-2.5 py-1.5 rounded-xl bg-red-900 text-amber-50 font-bold text-xs inline-flex items-center gap-1.5 hover:bg-red-800 cursor-pointer"
+                  title="Soạn và gửi thông báo chung cho các thành viên"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  Thông báo
+                </button>
               </>
             )}
             {renderSearchBox(
