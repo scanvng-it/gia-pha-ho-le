@@ -1385,7 +1385,7 @@ export function App() {
           // Chặn an toàn ở tầng xử lý: chỉ nhận trường chữ hồ sơ thành viên.
           // Không được ghi nhầm sự kiện ký ức/đề xuất vào một thuộc tính Member.
           const restorableTextFields = new Set([
-            'ho_ten', 'vai_tro', 'gioi_tinh', 'trang_thai', 'nam_sinh', 'ngay_mat',
+            'ho_ten', 'vai_tro', 'gioi_tinh', 'trang_thai', 'nam_sinh', 'ngay_sinh_day_du', 'ngay_mat',
             'ngay_gio_am', 'thong_tin_chong', 'nghe_nghiep', 'noi_cong_tac', 'hoc_vi',
             'hoc_ham', 'giai_thuong', 'so_dien_thoai', 'dia_chi', 'ghi_chu',
             'biet_danh', 'noi_an_tang', 'link_ban_do', 'lien_he_facebook',
