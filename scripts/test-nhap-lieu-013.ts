@@ -129,7 +129,7 @@ check('link http: bỏ', safeMapLink('http://x.y'), '');
 
 // 8. CSV 29 cột hiện tại (23 cột chuẩn + 6 cột mở rộng, gồm ngày sinh đầy đủ và ẩn/hiện) và file cũ 23 cột.
 const csv = serializeMembersCsv(r1.added);
-check('CSV mới có 29 cột', csv.replace(/^﻿/, '').split(/\r?\n/)[0].split(',').length, 28);
+check('CSV mới có 29 cột', csv.replace(/^﻿/, '').split(/\r?\n/)[0].split(',').length, 29);
 const back = parseCSVToMembers(csv);
 check('CSV 29 cột đọc lại giữ biệt danh', back.members.find((m) => m.ho_ten === 'MẪU VĂN BÌNH')?.biet_danh, 'Cụ Đồ');
 const old23 = csv.replace(/^﻿/, '').split(/\r?\n/).filter(Boolean).map((l) => l.split(',').slice(0, 23).join(',')).join('\n');
