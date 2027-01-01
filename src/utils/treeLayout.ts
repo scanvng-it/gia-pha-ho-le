@@ -350,13 +350,18 @@ export function buildOrgTreeLayout(
   const roots: Member[] = [];
 
   for (const m of primaryCandidates) {
-    const father = m.id_bo ? byId.get(m.id_bo) : undefined;
-    // Parent is usually an xuat_dinh father; a con_gai mother is also allowed
-    // (documented exception: con nối theo mẹ).
-    if (father && father.vai_tro !== 'vo_dau' && father.id !== m.id) {
-      const list = childrenByFather.get(father.id) ?? [];
+    // Match APP NHẮC GIỖ: use the display-copy parent link (father or mother).
+    // A visible mother can be the connector when the husband is hidden.
+    const parentId = m.id_bo || m.id_me;
+    const parent = parentId ? byId.get(parentId) : undefined;
+    if (
+      parent &&
+      (parent.vai_tro !== 'vo_dau' || isStandaloneDaughterInLaw(parent) || parent.hien_thi_goc) &&
+      parent.id !== m.id
+    ) {
+      const list = childrenByFather.get(parent.id) ?? [];
       list.push(m);
-      childrenByFather.set(father.id, list);
+      childrenByFather.set(parent.id, list);
     } else {
       if (m.doi === 1 || m.hien_thi_goc) {
         // Gốc hiển thị tạm thời khi tổ tiên bị ẩn; giữ nguyên đời thật của người này.
