@@ -895,7 +895,7 @@ export function App() {
             )}
             {renderSearchBox(
               'header',
-              'relative min-w-[180px] flex-1 max-w-md',
+              'hidden lg:block relative min-w-[180px] flex-1 max-w-md',
             )}
           </div>
         </div>
