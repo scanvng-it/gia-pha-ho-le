@@ -150,6 +150,21 @@ export const AdminDirectEditModal: React.FC<AdminDirectEditModalProps> = ({
               const label = FIELD_LABELS[col];
               const spanFull = col === 'ghi_chu' || col === 'dia_chi' || col === 'noi_an_tang' || col === 'lien_he_facebook';
 
+              if (col === 'ngay_sinh_day_du') {
+                return (
+                  <div key={col}>
+                    <label className="block font-bold text-stone-700 mb-1">{label}{fieldHelp(col)}</label>
+                    <input
+                      type="date"
+                      value={String(draft.ngay_sinh_day_du ?? '').slice(0, 10)}
+                      onChange={(e) => setDraft((prev) => prev ? { ...prev, ngay_sinh_day_du: e.target.value } : prev)}
+                      className="w-full px-2.5 py-1.5 border border-stone-300 rounded-lg bg-white"
+                    />
+                    <p className="mt-1 text-stone-500">Trường riêng; không thay đổi năm sinh hiển thị trên cây gia phả.</p>
+                  </div>
+                );
+              }
+
               if (col === 'vai_tro') {
                 return (
                   <div key={col}>
