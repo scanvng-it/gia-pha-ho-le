@@ -14,21 +14,11 @@ function check(name: string, cond: boolean, extra = '') {
   }
 }
 
-// 1. Nút "Thêm người" trên màn chính (cả khi thu gọn và khi mở thanh trên).
+// 1. Theo yêu cầu giao diện hiện tại: ẩn hoàn toàn nút "Thêm người".
+// Thành viên vẫn gửi yêu cầu qua nút Đề xuất; không mở luồng thêm trực tiếp từ màn chính.
 const app = readFileSync('src/App.tsx', 'utf8');
-const nut = app.split('data-testid="nut-them-nguoi"');
-check('có 2 nút Thêm người (thu gọn + mở)', nut.length === 3, String(nut.length - 1));
-for (let i = 0; i < nut.length - 1; i++) {
-  const truoc = nut[i].slice(-400);
-  const sau = nut[i + 1].slice(0, 300);
-  check(`nút ${i + 1} chỉ cho Thành viên`, /store\.role === 'member'/.test(truoc));
-  check(`nút ${i + 1} mở thẳng bước thêm người`, /startWithAdd: true/.test(sau));
-  check(`nút ${i + 1} đi qua form đề xuất (chờ Admin duyệt)`, /setProposalState\(/.test(sau));
-}
-check('ProposalModal nhận startWithAdd', /startWithAdd=\{proposalState\.startWithAdd === true\}/.test(app));
-const form = readFileSync('src/components/ProposalModal.tsx', 'utf8');
-check('form có 3 cách thêm', ['Thêm con mới', 'Thêm vợ', 'Thêm con dâu chưa rõ chồng'].every((t) => form.includes(t)));
-check('form mở ở bước chọn cách thêm', /setAddChooser\(startWithAdd\)/.test(form));
+check('không còn nút Thêm người trên màn chính', !app.includes('data-testid="nut-them-nguoi"'));
+check('không còn nhãn Thêm người trên màn chính', !/title="Thêm người|aria-label="Thêm người/.test(app));
 
 // 2. Bản in: dòng ngày tháng, LIỆT SỸ, nhà chồng.
 const nguoi = (p: Partial<Member>): Member =>
