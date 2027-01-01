@@ -39,6 +39,7 @@ import {
 } from './components/AuthAndBackupModal';
 import { KinshipModal } from './components/KinshipModal';
 import { LunarCalendarModal } from './components/LunarCalendarModal';
+import { SharedAnniversaryModal } from './components/SharedAnniversaryModal';
 import { MemberDetailDrawer } from './components/MemberDetailDrawer';
 import { AdminHiddenMembersModal } from './components/AdminHiddenMembersModal';
 import { membersForTree } from './utils/printVisibility';
@@ -187,6 +188,7 @@ export function App() {
   const [hiddenMembersOpen, setHiddenMembersOpen] = useState(false);
   const [confirmationProgressOpen, setConfirmationProgressOpen] = useState(false);
   const [lunarModalOpen, setLunarModalOpen] = useState(false);
+  const [sharedAnniversaryOpen, setSharedAnniversaryOpen] = useState(false);
   const [statsModalOpen, setStatsModalOpen] = useState(false);
   const [printModalOpen, setPrintModalOpen] = useState(false);
   const [kinshipModalOpen, setKinshipModalOpen] = useState(false);
@@ -830,7 +832,8 @@ export function App() {
                 else if (id === 'confirmations') setConfirmationListOpen(true);
                 else if (id === 'editor' && store.role === 'admin') setActiveTab('ADMIN_EDITOR');
                 else if (id === 'filter') setShowFilterBar((v) => !v);
-                else if (id === 'calendar' || id === 'shared-anniversary') setLunarModalOpen(true);
+                else if (id === 'calendar') setLunarModalOpen(true);
+                else if (id === 'shared-anniversary') setSharedAnniversaryOpen(true);
                 else if (id === 'stats') setStatsModalOpen(true);
                 else if (id === 'kinship') { setKinshipInitialMember(selectedMember); setKinshipModalOpen(true); }
                 else if (id === 'print') setPrintModalOpen(true);
@@ -1463,6 +1466,14 @@ export function App() {
         onClearGioSelected={store.clearGioSelected}
         onGioRemindDaysChange={store.setGioRemindDays}
         showToast={store.showToast}
+      />
+
+      <SharedAnniversaryModal
+        open={sharedAnniversaryOpen}
+        isAdmin={store.role === 'admin'}
+        items={store.sharedAnniversaries}
+        onClose={() => setSharedAnniversaryOpen(false)}
+        onSave={store.updateSharedAnniversaries}
       />
 
       <StatisticsModal
