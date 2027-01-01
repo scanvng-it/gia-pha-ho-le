@@ -28,6 +28,7 @@ create table if not exists public.members (
   thu_tu integer not null default 1,
   trang_thai text not null default 'con_song',
   nam_sinh text not null default '',
+  ngay_sinh_day_du text not null default '',
   ngay_mat text not null default '',
   ngay_gio_am text not null default '',
   thong_tin_chong text not null default '',
@@ -549,7 +550,7 @@ begin
       -- Người mới: trùng id thì ON CONFLICT bỏ qua, không ghi đè.
       insert into public.members (
         id, ho_ten, vai_tro, gioi_tinh, doi, id_bo, id_chong, thu_tu,
-        trang_thai, nam_sinh, ngay_mat, ngay_gio_am, thong_tin_chong,
+        trang_thai, nam_sinh, ngay_sinh_day_du, ngay_mat, ngay_gio_am, thong_tin_chong,
         nghe_nghiep, noi_cong_tac, hoc_vi, hoc_ham, giai_thuong,
         so_dien_thoai, dia_chi, ghi_chu, chua_xac_minh, id_me,
         last_changed_by, last_change_source, last_change_note,
@@ -566,6 +567,7 @@ begin
         coalesce(nullif(r ->> 'thu_tu', '')::integer, 1),
         coalesce(r ->> 'trang_thai', 'con_song'),
         coalesce(r ->> 'nam_sinh', ''),
+        coalesce(r ->> 'ngay_sinh_day_du', ''),
         coalesce(r ->> 'ngay_mat', ''),
         coalesce(r ->> 'ngay_gio_am', ''),
         coalesce(r ->> 'thong_tin_chong', ''),
@@ -609,6 +611,7 @@ begin
         thu_tu = coalesce(nullif(r ->> 'thu_tu', '')::integer, 1),
         trang_thai = coalesce(r ->> 'trang_thai', 'con_song'),
         nam_sinh = coalesce(r ->> 'nam_sinh', ''),
+        ngay_sinh_day_du = case when r ? 'ngay_sinh_day_du' then coalesce(r ->> 'ngay_sinh_day_du', '') else ngay_sinh_day_du end,
         ngay_mat = coalesce(r ->> 'ngay_mat', ''),
         ngay_gio_am = coalesce(r ->> 'ngay_gio_am', ''),
         thong_tin_chong = coalesce(r ->> 'thong_tin_chong', ''),
