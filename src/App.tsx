@@ -1273,7 +1273,7 @@ export function App() {
                   {todayGio.map((item, index) => (
                     <React.Fragment key={item.member.id}>
                       {index > 0 && <span>&amp;</span>}
-                      <span>{item.member.ho_ten}</span>
+                      <span>{item.member.ho_ten}{item.member.id.startsWith('shared:') ? ' • Giỗ chung' : ''}</span>
                     </React.Fragment>
                   ))}
                 </span>
