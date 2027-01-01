@@ -882,13 +882,6 @@ export function App() {
                   queueOpen={approvalModalOpen && approvalInitialTab === 'PENDING'}
                   onOpenQueue={() => { setApprovalInitialTab('PENDING'); setApprovalModalOpen(true); }}
                 />
-                <StoryProposalAdminQueue
-                  proposals={store.storyProposals}
-                  members={store.members}
-                  stories={store.stories}
-                  onReview={store.reviewStoryProposal}
-                  onOpenMember={(m) => jumpAndFocusMember(m, true)}
-                />
                 <button
                   type="button"
                   onClick={() => setHiddenMembersOpen(true)}
@@ -897,6 +890,13 @@ export function App() {
                 >
                   Người đang ẩn ({store.members.filter((m) => m.hien_thi_in === false).length})
                 </button>
+                <StoryProposalAdminQueue
+                  proposals={store.storyProposals}
+                  members={store.members}
+                  stories={store.stories}
+                  onReview={store.reviewStoryProposal}
+                  onOpenMember={(m) => jumpAndFocusMember(m, true)}
+                />
               </>
             )}
             {renderSearchBox(
