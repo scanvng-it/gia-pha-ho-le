@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Calendar, ChevronDown, ChevronUp, Flame, Search, X } from 'lucide-react';
-import { Member, SharedAnniversary } from '../types/genealogy';
+import { Member } from '../types/genealogy';
 import { buildLunarAnniversaryCalendar, LUNAR_MONTH_NAMES } from '../utils/genealogyRules';
 import type { GioRemindDays } from '../utils/gioReminder';
 import { GioReminderPanel } from './GioReminderPanel';
@@ -9,7 +9,6 @@ interface LunarCalendarModalProps {
   open: boolean;
   members: Member[];
   sharedAnniversaries?: SharedAnniversary[];
-  onSaveSharedAnniversaries?: (items: SharedAnniversary[]) => Promise<void>;
   onClose: () => void;
   onSelectMember: (member: Member) => void;
   /** Nhắc giỗ cá nhân (lưu localStorage trên máy). */
@@ -30,7 +29,6 @@ export const LunarCalendarModal: React.FC<LunarCalendarModalProps> = ({
   open,
   members,
   sharedAnniversaries = [],
-  onSaveSharedAnniversaries,
   onClose,
   onSelectMember,
   gioSelectedIds = [],
@@ -48,12 +46,6 @@ export const LunarCalendarModal: React.FC<LunarCalendarModalProps> = ({
   const [selectedMonth, setSelectedMonth] = useState<number | 'all'>('all');
   const [query, setQuery] = useState('');
   const [showMissing, setShowMissing] = useState(false);
-  const [sharedName, setSharedName] = useState('');
-  const [sharedDay, setSharedDay] = useState('');
-  const [sharedMonth, setSharedMonth] = useState('');
-  const [sharedNote, setSharedNote] = useState('');
-  const [editingSharedId, setEditingSharedId] = useState<string | null>(null);
-  const [savingShared, setSavingShared] = useState(false);
 
   const { byMonth, missingLunarDate } = useMemo(
     () => buildLunarAnniversaryCalendar(members),
@@ -64,30 +56,6 @@ export const LunarCalendarModal: React.FC<LunarCalendarModalProps> = ({
 
   const totalWithLunar = Object.values(byMonth).reduce((sum, list) => sum + list.length, 0) + sharedAnniversaries.length;
   const qLower = query.trim().toLocaleLowerCase('vi-VN');
-
-  const resetSharedForm = () => { setSharedName(''); setSharedDay(''); setSharedMonth(''); setSharedNote(''); setEditingSharedId(null); };
-  const submitShared = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (!onSaveSharedAnniversaries || !sharedName.trim()) return;
-    const day = Number(sharedDay), month = Number(sharedMonth);
-    if (!Number.isInteger(day) || day < 1 || day > 30 || !Number.isInteger(month) || month < 1 || month > 12) {
-      showToast?.('Vui lòng chọn ngày âm lịch hợp lệ (ngày 1–30, tháng 1–12).', 'error'); return;
-    }
-    const nextItem: SharedAnniversary = { id: editingSharedId || (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : '00000000-0000-4000-8000-' + Date.now().toString().padStart(12,'0').slice(-12)), name: sharedName.trim(), lunar_day: day, lunar_month: month, note: sharedNote.trim() };
-    const next = editingSharedId ? sharedAnniversaries.map((item) => item.id === editingSharedId ? nextItem : item) : [...sharedAnniversaries, nextItem];
-    setSavingShared(true);
-    try { await onSaveSharedAnniversaries(next); resetSharedForm(); }
-    catch (error) { showToast?.(error instanceof Error ? error.message : 'Không lưu được giỗ chung.', 'error'); }
-    finally { setSavingShared(false); }
-  };
-  const editShared = (item: SharedAnniversary) => { setEditingSharedId(item.id); setSharedName(item.name); setSharedDay(String(item.lunar_day)); setSharedMonth(String(item.lunar_month)); setSharedNote(item.note || ''); };
-  const deleteShared = async (id: string) => {
-    if (!onSaveSharedAnniversaries || !window.confirm('Xóa ngày giỗ chung này khỏi lịch dòng tộc?')) return;
-    setSavingShared(true);
-    try { await onSaveSharedAnniversaries(sharedAnniversaries.filter((item) => item.id !== id)); if (editingSharedId === id) resetSharedForm(); }
-    catch (error) { showToast?.(error instanceof Error ? error.message : 'Không xóa được giỗ chung.', 'error'); }
-    finally { setSavingShared(false); }
-  };
 
   const monthsToShow =
     selectedMonth === 'all'
@@ -163,18 +131,6 @@ export const LunarCalendarModal: React.FC<LunarCalendarModalProps> = ({
               onToggleSelected={onToggleGioSelected}
               showToast={showToast}
             />
-          )}
-          {onSaveSharedAnniversaries && isAdmin && (
-            <form onSubmit={submitShared} className="rounded-2xl border border-amber-300 bg-amber-50/70 p-3 sm:p-4 space-y-2">
-              <div className="font-bold text-red-900 text-sm">{editingSharedId ? "Sửa ngày giỗ chung" : "Quản lý giỗ chung dòng tộc"}</div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-                <input value={sharedName} onChange={(e) => setSharedName(e.target.value)} maxLength={120} required placeholder="Tên ngày giỗ chung" className="min-w-0 rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm" />
-                <select value={sharedDay} onChange={(e) => setSharedDay(e.target.value)} required className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm"><option value="">Ngày âm lịch</option>{Array.from({length:30},(_,i)=>i+1).map((d)=><option key={d} value={d}>{d}</option>)}</select>
-                <select value={sharedMonth} onChange={(e) => setSharedMonth(e.target.value)} required className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm"><option value="">Tháng âm lịch</option>{Array.from({length:12},(_,i)=>i+1).map((m)=><option key={m} value={m}>{LUNAR_MONTH_NAMES[m]}</option>)}</select>
-                <input value={sharedNote} onChange={(e) => setSharedNote(e.target.value)} maxLength={300} placeholder="Ghi chú (không bắt buộc)" className="min-w-0 rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm" />
-              </div>
-              <div className="flex flex-wrap gap-2"><button disabled={savingShared} type="submit" className="rounded-lg bg-red-900 px-4 py-2 text-xs font-bold text-white disabled:opacity-50">{savingShared ? "Đang lưu…" : editingSharedId ? "Lưu thay đổi" : "+ Thêm giỗ chung"}</button>{editingSharedId && <button type="button" onClick={resetSharedForm} className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs">Hủy sửa</button>}</div>
-            </form>
           )}
           {sharedAnniversaries.length > 0 && !isAdmin && <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">Các ngày giỗ chung do Ban quản trị cập nhật; thành viên chỉ xem.</div>}
           {monthsToShow.map((m) => {
@@ -255,7 +211,7 @@ export const LunarCalendarModal: React.FC<LunarCalendarModalProps> = ({
                 {sharedItems.length > 0 && <div className="border-t border-amber-200 bg-amber-50/40">
                   {sharedItems.map((item) => <div key={item.id} className="px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 border-b border-amber-100 last:border-b-0">
                     <div className="flex items-center gap-3 min-w-0"><div className="w-[58px] h-11 rounded-xl bg-amber-700 text-white flex flex-col items-center justify-center shrink-0"><span className="text-xs font-bold">{String(item.lunar_day).padStart(2,"0")}/{String(item.lunar_month).padStart(2,"0")}</span><span className="text-[9px]">Âm lịch</span></div><div className="min-w-0"><div className="font-bold text-sm text-amber-950">{item.name} <span className="text-[10px] font-semibold text-amber-700">· GIỖ CHUNG</span></div>{item.note && <div className="text-xs text-stone-600">{item.note}</div>}</div></div>
-                    {isAdmin && onSaveSharedAnniversaries && <div className="flex gap-2 shrink-0"><button type="button" onClick={() => editShared(item)} className="text-xs font-semibold text-blue-800">Sửa</button><button type="button" disabled={savingShared} onClick={() => void deleteShared(item.id)} className="text-xs font-semibold text-red-700 disabled:opacity-50">Xóa</button></div>}
+                    
                   </div>)}
                 </div>}
               </div>
