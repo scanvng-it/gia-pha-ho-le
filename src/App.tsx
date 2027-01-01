@@ -1452,7 +1452,6 @@ export function App() {
         open={lunarModalOpen}
         members={store.members}
         sharedAnniversaries={store.sharedAnniversaries}
-        onSaveSharedAnniversaries={store.role === 'admin' ? store.updateSharedAnniversaries : undefined}
         onClose={() => setLunarModalOpen(false)}
         onSelectMember={(m) => jumpAndFocusMember(m, true)}
         gioSelectedIds={store.gioSelectedIds}
