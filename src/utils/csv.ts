@@ -124,6 +124,7 @@ export function parseCSVToMembers(content: string): {
       thu_tu: Math.max(1, parseInt(get('thu_tu') || '1', 10) || 1),
       trang_thai,
       nam_sinh: get('nam_sinh'),
+      ngay_sinh_day_du: get('ngay_sinh_day_du'),
       ngay_mat: get('ngay_mat'),
       ngay_gio_am: get('ngay_gio_am'),
       thong_tin_chong: get('thong_tin_chong'),
