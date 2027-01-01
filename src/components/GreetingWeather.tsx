@@ -93,7 +93,7 @@ export function GreetingWeather({ editorName }: { editorName: string }) {
             } catch { /* Weather can still load for this visit. */ }
             setLocationChoice('saved');
             setLoadingLocation(false);
-            void loadWeather(coords.latitude, coords.longitude, 'Vị trí của bạn');
+            void loadWeather(coords.latitude, coords.longitude, 'Vị trí đã chọn');
           }, () => {
             if (!active) return;
             setLocationChoice('skipped');
@@ -128,7 +128,7 @@ export function GreetingWeather({ editorName }: { editorName: string }) {
       } catch { /* Weather can still load for this visit. */ }
       setLocationChoice('saved');
       setLoadingLocation(false);
-      void loadWeather(coords.latitude, coords.longitude, 'Vị trí của bạn');
+      void loadWeather(coords.latitude, coords.longitude, 'Vị trí đã chọn');
     }, () => {
       try { window.localStorage.setItem(LOCATION_CHOICE_KEY, 'skipped'); } catch { /* ignore */ }
       setLocationChoice('skipped');
