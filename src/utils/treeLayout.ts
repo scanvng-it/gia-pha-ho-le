@@ -105,16 +105,11 @@ export function familyCardHeight(
   /** Tập ID người có ảnh đại diện (bản Nâng cấp); thiếu thì ô như cũ. */
   avatarIds?: Set<string>,
 ): number {
-  // Con dâu chưa rõ chồng (chốt 13/12): vẫn ô gia đình kiểu
-  // con trai — dòng đỏ "- CHƯA RÕ CHỒNG" ở trên (không phải người thật),
-  // con dâu chữ đen ở dưới như dòng vợ. Chiều cao = header + dòng chồng
-  // placeholder + dòng con dâu.
+  // Giống APP NHẮC GIỖ: chồng ẩn thì chỉ giữ một hàng tên người vợ/con dâu.
   if (isStandaloneDaughterInLaw(primary)) {
     return (
       CARD_HEADER_H +
-      NAME_LINE_H +
-      ROW_PAD_H +
-      wifeRowHeight(primary, false, Boolean(avatarIds?.has(primary.id))) +
+      wifeRowHeight(primary, false, Boolean(avatarIds?.has(primary.id)), editableMode) +
       (editableMode ? EDIT_ROW_H : 0) +
       CARD_BOTTOM_PAD_H
     );
@@ -330,9 +325,8 @@ export function buildOrgTreeLayout(
         const list = wivesByHusband.get(husband.id) ?? [];
         list.push(m);
         wivesByHusband.set(husband.id, list);
-      } else if (isStandaloneDaughterInLaw(m)) {
-        // Con dâu chưa rõ chồng: ô gia đình (đỏ "- CHƯA RÕ CHỒNG" trên,
-        // con dâu đen dưới) nối từ đời trước theo id_bo, xếp cuối.
+      } else if (isStandaloneDaughterInLaw(m) || m.hien_thi_goc) {
+        // Giống APP NHẮC GIỖ: con dâu còn hiện được giữ thành ô độc lập khi chồng ẩn.
         primaryCandidates.push(m);
       } else if (!onlyDoi || m.doi === onlyDoi) {
         unlinkedMembers.push(m);
