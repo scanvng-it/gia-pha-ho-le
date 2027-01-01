@@ -286,6 +286,7 @@ function stripToDbMember(m: Member, ctx?: ChangeContext) {
     thu_tu: Number(m.thu_tu) || 1,
     trang_thai: applyGioStatus(m).trang_thai,
     nam_sinh: m.nam_sinh ?? '',
+    ngay_sinh_day_du: m.ngay_sinh_day_du ?? '',
     ngay_mat: m.ngay_mat ?? '',
     ngay_gio_am: m.ngay_gio_am ?? '',
     thong_tin_chong: m.thong_tin_chong ?? '',
@@ -420,6 +421,7 @@ function normalizeMemberRow(row: any): Member {
     trang_thai:
       row.trang_thai === 'da_mat' || String(row.ngay_gio_am ?? '').trim() ? 'da_mat' : 'con_song',
     nam_sinh: String(row.nam_sinh ?? '').trim(),
+    ngay_sinh_day_du: String(row.ngay_sinh_day_du ?? '').trim(),
     ngay_mat: String(row.ngay_mat ?? '').trim(),
     ngay_gio_am: String(row.ngay_gio_am ?? '').trim(),
     thong_tin_chong: String(row.thong_tin_chong ?? '').trim(),
