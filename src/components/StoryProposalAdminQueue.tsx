@@ -177,8 +177,8 @@ export function StoryProposalAdminQueue({
         {unreadCount > 0 && <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-emerald-400 px-1 text-[9px] font-extrabold text-emerald-950 ring-1 ring-white">{unreadCount > 9 ? '9+' : unreadCount}</span>}
       </button>
       {open && (
-        <div className="fixed inset-0 z-[50] bg-black/25" onClick={close}>
-          <section role="dialog" aria-modal="true" aria-label="Duyệt đề xuất ký ức" onClick={(e) => e.stopPropagation()} className="fixed right-3 top-16 flex max-h-[calc(100dvh-5rem)] w-[min(36rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-xl border border-stone-200 bg-white shadow-2xl">
+        <div className="fixed inset-0 z-[300] bg-black/25" onClick={close}>
+          <section role="dialog" aria-modal="true" aria-label="Duyệt đề xuất ký ức" onClick={(e) => e.stopPropagation()} className="fixed right-3 top-16 z-[301] flex max-h-[calc(100dvh-5rem)] w-[min(36rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-xl border border-stone-200 bg-white shadow-2xl">
             <header className="flex items-center justify-between border-b bg-amber-50 p-3">
               <div>
                 <h2 className="text-sm font-extrabold">Duyệt đề xuất ký ức</h2>
