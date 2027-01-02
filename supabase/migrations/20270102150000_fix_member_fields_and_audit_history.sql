@@ -1,5 +1,5 @@
 -- Repair fields that the Admin direct-edit form already sends but save_members omitted.
--- Also make the audit trigger record those same fields. Safe to run in either app DB.
+-- Extend the audit trigger for the same fields. Safe for either app database.
 do $migration$
 declare
   v_save text;
@@ -9,26 +9,31 @@ declare
 begin
   select pg_get_functiondef('public.save_members(jsonb)'::regprocedure) into v_save;
 
-  -- INSERT columns
   v_save := replace(v_save,
     'trang_thai, nam_sinh, ngay_sinh_day_du, ngay_mat, ngay_gio_am, thong_tin_chong,',
     'trang_thai, nam_sinh, ngay_sinh_day_du, biet_danh, ngay_mat, ngay_gio_am, noi_an_tang, link_ban_do, lien_he_facebook, thong_tin_chong,');
 
-  -- INSERT values
   v_save := replace(v_save,
     'coalesce(r ->> ''ngay_sinh_day_du'', ''''),',
-    'coalesce(r ->> ''ngay_sinh_day_du'', ''''),\n        coalesce(r ->> ''biet_danh'', ''''),');
+    'coalesce(r ->> ''ngay_sinh_day_du'', ''''),' || E'\n' ||
+    '        coalesce(r ->> ''biet_danh'', ''''),');
   v_save := replace(v_save,
     'coalesce(r ->> ''ngay_gio_am'', ''''),',
-    'coalesce(r ->> ''ngay_gio_am'', ''''),\n        coalesce(r ->> ''noi_an_tang'', ''''),\n        coalesce(r ->> ''link_ban_do'', ''''),\n        coalesce(r ->> ''lien_he_facebook'', ''''),');
+    'coalesce(r ->> ''ngay_gio_am'', ''''),' || E'\n' ||
+    '        coalesce(r ->> ''noi_an_tang'', ''''),' || E'\n' ||
+    '        coalesce(r ->> ''link_ban_do'', ''''),' || E'\n' ||
+    '        coalesce(r ->> ''lien_he_facebook'', ''''),');
 
-  -- UPDATE assignments; retain old values if an older client omits a key.
   v_save := replace(v_save,
     'ngay_sinh_day_du = case when r ? ''ngay_sinh_day_du'' then coalesce(r ->> ''ngay_sinh_day_du'', '''') else ngay_sinh_day_du end,',
-    'ngay_sinh_day_du = case when r ? ''ngay_sinh_day_du'' then coalesce(r ->> ''ngay_sinh_day_du'', '''') else ngay_sinh_day_du end,\n        biet_danh = case when r ? ''biet_danh'' then coalesce(r ->> ''biet_danh'', '''') else biet_danh end,');
+    'ngay_sinh_day_du = case when r ? ''ngay_sinh_day_du'' then coalesce(r ->> ''ngay_sinh_day_du'', '''') else ngay_sinh_day_du end,' || E'\n' ||
+    '        biet_danh = case when r ? ''biet_danh'' then coalesce(r ->> ''biet_danh'', '''') else biet_danh end,');
   v_save := replace(v_save,
     'ngay_gio_am = coalesce(r ->> ''ngay_gio_am'', ''''),',
-    'ngay_gio_am = coalesce(r ->> ''ngay_gio_am'', ''''),\n        noi_an_tang = case when r ? ''noi_an_tang'' then coalesce(r ->> ''noi_an_tang'', '''') else noi_an_tang end,\n        link_ban_do = case when r ? ''link_ban_do'' then coalesce(r ->> ''link_ban_do'', '''') else link_ban_do end,\n        lien_he_facebook = case when r ? ''lien_he_facebook'' then coalesce(r ->> ''lien_he_facebook'', '''') else lien_he_facebook end,');
+    'ngay_gio_am = coalesce(r ->> ''ngay_gio_am'', ''''),' || E'\n' ||
+    '        noi_an_tang = case when r ? ''noi_an_tang'' then coalesce(r ->> ''noi_an_tang'', '''') else noi_an_tang end,' || E'\n' ||
+    '        link_ban_do = case when r ? ''link_ban_do'' then coalesce(r ->> ''link_ban_do'', '''') else link_ban_do end,' || E'\n' ||
+    '        lien_he_facebook = case when r ? ''lien_he_facebook'' then coalesce(r ->> ''lien_he_facebook'', '''') else lien_he_facebook end,');
 
   if position('biet_danh' in v_save) = 0
      or position('noi_an_tang' in v_save) = 0
@@ -38,7 +43,6 @@ begin
   end if;
   execute v_save;
 
-  -- Extend audit logging without duplicating fields already tracked.
   select pg_get_functiondef('public.log_member_change()'::regprocedure) into v_log;
 
   if position('old.biet_danh is distinct from new.biet_danh' in v_log) = 0 then
