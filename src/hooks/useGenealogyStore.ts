@@ -153,17 +153,39 @@ async function getAcceptedWeatherLocation(): Promise<{ latitude: number | null; 
     if (!Number.isFinite(coords.latitude) || !Number.isFinite(coords.longitude)) {
       return { latitude: null, longitude: null, location_label: null };
     }
-    return {
-      latitude: coords.latitude as number,
-      longitude: coords.longitude as number,
-      location_label: localStorage.getItem('app-nhac-gio-weather-place-v1'),
-    };
+    // Chỉ lấy GPS mới khi người dùng đã đồng ý vị trí thời tiết và trình duyệt
+    // vẫn cấp quyền. Không gọi watchPosition, không theo dõi nền.
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      return { latitude: null, longitude: null, location_label: null };
+    }
+    try {
+      if (navigator.permissions?.query) {
+        const permission = await navigator.permissions.query({ name: 'geolocation' });
+        if (permission.state !== 'granted') {
+          return { latitude: null, longitude: null, location_label: null };
+        }
+      }
+      const fresh = await new Promise<GeolocationPosition>((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(resolve, reject, {
+          enableHighAccuracy: false,
+          maximumAge: 0,
+          timeout: 8000,
+        });
+      });
+      return {
+        latitude: fresh.coords.latitude,
+        longitude: fresh.coords.longitude,
+        location_label: localStorage.getItem('app-nhac-gio-weather-place-v1'),
+      };
+    } catch {
+      return { latitude: null, longitude: null, location_label: null };
+    }
   } catch {
     return { latitude: null, longitude: null, location_label: null };
   }
 }
 
-async function recordSuccessfulMemberLogin(userId: string, memberName: string, editorId?: string): Promise<void> {
+async function recordSuccessfulMemberLogin(userId: string, memberName: string, editorId?: string, eventRole: 'member' | 'admin' = 'member'): Promise<void> {
   if (!supabase || !userId) return;
   const deviceModel = await getMemberDeviceSummary();
   const weatherLocation = await getAcceptedWeatherLocation();
@@ -176,7 +198,7 @@ async function recordSuccessfulMemberLogin(userId: string, memberName: string, e
       editor_id: editorId || null,
       device_id: deviceIdentity.id,
       member_name: memberName.trim().slice(0, 100) || 'Thành viên chưa khai báo tên',
-      role: 'member',
+      role: eventRole,
       device_model: deviceModel.slice(0, 120),
     });
     if (error) console.warn('Không ghi được lượt đăng nhập:', error.message);
@@ -186,7 +208,7 @@ async function recordSuccessfulMemberLogin(userId: string, memberName: string, e
 }
 
 /** Ghi nhận mỗi lần ứng dụng được mở hoặc quay lại foreground khi thành viên đã đăng nhập. */
-async function recordMemberAppOpen(memberName: string, editorId?: string): Promise<void> {
+async function recordMemberAppOpen(memberName: string, editorId?: string, eventRole: 'member' | 'admin' = 'member'): Promise<void> {
   if (!supabase) return;
   try {
     const { data } = await supabase.auth.getUser();
@@ -202,7 +224,7 @@ async function recordMemberAppOpen(memberName: string, editorId?: string): Promi
       editor_id: editorId || null,
       device_id: deviceIdentity.id,
       member_name: memberName.trim().slice(0, 100) || 'Thành viên chưa khai báo tên',
-      role: 'member',
+      role: eventRole,
       device_model: deviceModel.slice(0, 120),
     });
     if (error) console.warn('Không ghi được lượt mở ứng dụng:', error.message);
@@ -852,7 +874,7 @@ export function useGenealogyStore() {
 
   // Đếm lượt mở ứng dụng riêng với lượt đăng nhập: ghi lúc mở app và mỗi lần quay lại foreground.
   useEffect(() => {
-    if (role !== 'member' || !editorName.trim() || !editorIdentityId || !supabase || typeof document === 'undefined') return;
+    if ((role !== 'member' && role !== 'admin') || (role === 'member' && (!editorName.trim() || !editorIdentityId)) || !supabase || typeof document === 'undefined') return;
     let lastRecordedAt = 0;
     const recordIfVisible = () => {
       if (document.visibilityState !== 'visible') return;
@@ -861,7 +883,7 @@ export function useGenealogyStore() {
       const now = Date.now();
       if (now - lastRecordedAt < 5000) return;
       lastRecordedAt = now;
-      void recordMemberAppOpen(editorName, editorIdentityId);
+      void recordMemberAppOpen(editorName.trim() || 'Admin', role === 'member' ? editorIdentityId : undefined, role);
     };
     recordIfVisible();
     document.addEventListener('visibilitychange', recordIfVisible);
@@ -2080,8 +2102,10 @@ export function useGenealogyStore() {
           return null;
         }
         if (role === 'member') {
-          if (editorName.trim() && editorIdentityId) void recordSuccessfulMemberLogin(data.user.id, editorName, editorIdentityId);
+          if (editorName.trim() && editorIdentityId) void recordSuccessfulMemberLogin(data.user.id, editorName, editorIdentityId, 'member');
           else pendingMemberLoginRef.current = true;
+        } else {
+          void recordSuccessfulMemberLogin(data.user.id, editorName.trim() || 'Admin', undefined, 'admin');
         }
         setRole(role);
         showToast(
@@ -2129,8 +2153,10 @@ export function useGenealogyStore() {
       return null;
     }
     if (r === 'member') {
-      if (editorName.trim() && editorIdentityId) void recordSuccessfulMemberLogin(data.user.id, editorName, editorIdentityId);
+      if (editorName.trim() && editorIdentityId) void recordSuccessfulMemberLogin(data.user.id, editorName, editorIdentityId, 'member');
       else pendingMemberLoginRef.current = true;
+    } else {
+      void recordSuccessfulMemberLogin(data.user.id, editorName.trim() || 'Admin', undefined, 'admin');
     }
     setRole(r);
     showToast(r === 'admin' ? 'Đã đăng nhập Passkey với quyền Admin.' : 'Đã đăng nhập Passkey với quyền Thành viên.', 'success');
