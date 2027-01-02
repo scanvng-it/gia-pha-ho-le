@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Laptop, RefreshCw, Smartphone, Tablet, Users, X } from 'lucide-react';
-import { supabase } from '../lib/supabase';
+import { deviceIdentity, supabase } from '../lib/supabase';
 
 type LoginEvent = { user_id: string; role: 'member' | 'admin'; editor_id?: string | null; device_id?: string | null; member_name: string; device_model: string; created_at: string; latitude?: number | null; longitude?: number | null; location_label?: string | null }; // tên người sửa lấy từ ô nhập khi đăng nhập hoặc mở app.
 
@@ -74,7 +74,7 @@ export function AdminMonthlyLoginStats({ editorName }: { editorName: string }) {
       const row = grouped.get(key) ?? { key, userId: event.user_id, editorId: event.editor_id || '', deviceId: event.device_id || '', role: event.role || 'member', name, count: 0, opens: 0, devices: new Map<string, { lastSeen: string; latitude: number | null; longitude: number | null; locationLabel: string | null }>(), latest: event.created_at };
       row.count += 1;
       addDevice(row, event);
-      if (event.created_at > row.latest) row.latest = event.created_at;
+      if (event.created_at > row.latest) { row.latest = event.created_at; row.name = name; }
       grouped.set(key, row);
     }
     for (const event of openEvents) {
@@ -87,11 +87,9 @@ export function AdminMonthlyLoginStats({ editorName }: { editorName: string }) {
       if (event.created_at > row.latest) row.latest = event.created_at;
       grouped.set(key, row);
     }
-    const normalize = (value: string) => value.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/\\s+/g, ' ').trim();
-    // Ẩn các thiết bị Admin của chính người đang xem; vẫn giữ Admin khác và toàn bộ thành viên.
-    const currentAdminName = normalize(editorName || '');
+    // Ẩn đúng thiết bị Admin đang mở bảng; không dựa vào tên vì tên có thể thay đổi.
     return [...grouped.values()]
-      .filter((row) => !(row.role === 'admin' && currentAdminName && normalize(row.name) === currentAdminName))
+      .filter((row) => !(row.role === 'admin' && row.deviceId === deviceIdentity.id))
       .sort((a, b) => b.latest.localeCompare(a.latest) || b.opens - a.opens || a.name.localeCompare(b.name, 'vi'))
       .slice(0, 50);
   }, [events, openEvents, editorName]);
