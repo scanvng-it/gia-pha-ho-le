@@ -142,16 +142,16 @@ async function getMemberDeviceSummary(): Promise<string> {
   }
   return `${device} · ${os} · ${browser}`;
 }
-async function getAcceptedWeatherLocation(): Promise<{ latitude: number; longitude: number; location_label: string | null }> {
+async function getAcceptedWeatherLocation(): Promise<{ latitude: number | null; longitude: number | null; location_label: string | null }> {
   try {
     if (localStorage.getItem('app-nhac-gio-weather-location-choice-v1') !== 'allowed') {
-      return { latitude: null as unknown as number, longitude: null as unknown as number, location_label: null } as any;
+      return { latitude: null, longitude: null, location_label: null };
     }
     const raw = localStorage.getItem('app-nhac-gio-weather-location-v1');
-    if (!raw) return { latitude: null as unknown as number, longitude: null as unknown as number, location_label: null } as any;
+    if (!raw) return { latitude: null, longitude: null, location_label: null };
     const coords = JSON.parse(raw) as { latitude?: number; longitude?: number };
     if (!Number.isFinite(coords.latitude) || !Number.isFinite(coords.longitude)) {
-      return { latitude: null as unknown as number, longitude: null as unknown as number, location_label: null } as any;
+      return { latitude: null, longitude: null, location_label: null };
     }
     return {
       latitude: coords.latitude as number,
@@ -159,7 +159,7 @@ async function getAcceptedWeatherLocation(): Promise<{ latitude: number; longitu
       location_label: localStorage.getItem('app-nhac-gio-weather-place-v1'),
     };
   } catch {
-    return { latitude: null as unknown as number, longitude: null as unknown as number, location_label: null } as any;
+    return { latitude: null, longitude: null, location_label: null };
   }
 }
 
