@@ -87,8 +87,14 @@ export function AdminMonthlyLoginStats({ editorName }: { editorName: string }) {
       if (event.created_at > row.latest) row.latest = event.created_at;
       grouped.set(key, row);
     }
-    return [...grouped.values()].sort((a, b) => b.latest.localeCompare(a.latest) || b.opens - a.opens || a.name.localeCompare(b.name, 'vi')).slice(0, 50);
-  }, [events, openEvents]);
+    const normalize = (value: string) => value.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/\\s+/g, ' ').trim();
+    // Ẩn các thiết bị Admin của chính người đang xem; vẫn giữ Admin khác và toàn bộ thành viên.
+    const currentAdminName = normalize(editorName || '');
+    return [...grouped.values()]
+      .filter((row) => !(row.role === 'admin' && currentAdminName && normalize(row.name) === currentAdminName))
+      .sort((a, b) => b.latest.localeCompare(a.latest) || b.opens - a.opens || a.name.localeCompare(b.name, 'vi'))
+      .slice(0, 50);
+  }, [events, openEvents, editorName]);
 
   const requestRename = async (row: { userId: string; editorId: string; deviceId: string; name: string }) => {
     if (!supabase || !row.userId || !row.editorId || !row.deviceId || sending) return;
@@ -138,12 +144,19 @@ export function AdminMonthlyLoginStats({ editorName }: { editorName: string }) {
         {!loading && error && <p className="rounded-lg bg-rose-50 p-3 text-xs text-rose-700">{error}</p>}
         {!loading && !error && rows.length === 0 && <p className="py-5 text-center text-xs text-stone-500">Chưa ghi nhận hoạt động nào trong tháng này.</p>}
         {!loading && !error && rows.map((row) => (
-          <div key={row.key} className="mb-2 rounded-xl border border-stone-200 bg-white p-3">
-            <div className="flex min-w-0 flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex w-full min-w-0 items-center justify-between gap-2"><span className="min-w-0 break-words text-sm font-bold leading-relaxed text-stone-900">{row.role === 'admin' ? 'Admin' : 'Thành viên'} · Tên người sửa: {row.name}<span className="ml-2 inline-flex rounded-md border border-sky-200 bg-sky-50 px-1.5 py-0.5 align-middle text-[10px] font-extrabold text-sky-800">{row.deviceId ? `Thiết bị ${row.deviceId.slice(0, 6).toUpperCase()}` : 'Thiết bị cũ · chưa có mã'}</span></span>{row.role === 'member' && <button type="button" onClick={() => { setError(''); setConfirmTarget({ userId: row.userId, editorId: row.editorId, deviceId: row.deviceId, name: row.name }); }} disabled={!row.userId || !row.editorId || !row.deviceId || row.name.trim().split(/\s+/).length < 2 || /^(thành viên chưa khai báo tên|chưa nhập tên người sửa)$/i.test(row.name.trim())} title={!row.deviceId ? "Lịch sử cũ chưa có mã thiết bị; không thể gửi yêu cầu riêng an toàn" : "Yêu cầu đúng thiết bị này khai báo lại họ tên"} className="shrink-0 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-2 text-[11px] font-extrabold text-amber-900 hover:bg-amber-100">Yêu cầu khai báo lại</button>}</div>
-              <span className="shrink-0 rounded-lg bg-emerald-100 px-2 py-1 text-xs font-extrabold text-emerald-800">{row.count} lượt đăng nhập</span>
+          <div key={row.key} className="mb-3 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div className={`flex min-w-0 flex-wrap items-center justify-between gap-2 px-3 py-3 ${row.role === 'admin' ? 'bg-gradient-to-r from-indigo-100 to-violet-50' : 'bg-gradient-to-r from-sky-100 to-cyan-50'}`}>
+              <div className="min-w-0">
+                <div className={`text-[10px] font-black uppercase tracking-wider ${row.role === 'admin' ? 'text-indigo-700' : 'text-sky-700'}`}>{row.role === 'admin' ? 'Admin' : 'Thành viên'}</div>
+                <div className="break-words text-sm font-extrabold leading-snug text-slate-900">{row.name}</div>
+                <span className="mt-1 inline-flex rounded-full border border-white/80 bg-white/85 px-2 py-0.5 text-[10px] font-bold text-slate-700">{row.deviceId ? `Thiết bị ${row.deviceId.slice(0, 6).toUpperCase()}` : 'Thiết bị cũ · chưa có mã'}</span>
+              </div>
+              {row.role === 'member' && <button type="button" onClick={() => { setError(''); setConfirmTarget({ userId: row.userId, editorId: row.editorId, deviceId: row.deviceId, name: row.name }); }} disabled={!row.userId || !row.editorId || !row.deviceId || row.name.trim().split(/\\s+/).length < 2 || /^(thành viên chưa khai báo tên|chưa nhập tên người sửa)$/i.test(row.name.trim())} title={!row.deviceId ? "Lịch sử cũ chưa có mã thiết bị; không thể gửi yêu cầu riêng an toàn" : "Yêu cầu đúng thiết bị này khai báo lại họ tên"} className="shrink-0 rounded-lg border border-amber-300 bg-white px-2.5 py-2 text-[10px] font-extrabold text-amber-900 shadow-sm hover:bg-amber-50">Yêu cầu khai báo lại</button>}
             </div>
-            <div className="mt-2 flex items-center justify-between gap-2 text-xs text-stone-700"><strong>Lượt mở ứng dụng</strong><strong>{row.opens} lượt</strong></div>
+            <div className="grid grid-cols-2 gap-2 p-3">
+              <div className="rounded-xl border border-emerald-100 bg-emerald-50 px-3 py-2"><div className="text-[10px] font-bold text-emerald-700">Đăng nhập</div><div className="text-lg font-black tabular-nums text-emerald-900">{row.count} <span className="text-[11px] font-bold">lượt</span></div></div>
+              <div className="rounded-xl border border-indigo-100 bg-indigo-50 px-3 py-2"><div className="text-[10px] font-bold text-indigo-700">Mở ứng dụng</div><div className="text-lg font-black tabular-nums text-indigo-900">{row.opens} <span className="text-[11px] font-bold">lượt</span></div></div>
+            </div>
             <div className="mt-2 space-y-1.5 text-xs text-stone-600">
               {[...row.devices.entries()].sort((a, b) => b[1].lastSeen.localeCompare(a[1].lastSeen)).map(([model, locationInfo]) => {
                 const legacyLabel = /Windows/i.test(model) ? 'Máy tính · Windows · Trình duyệt cũ' :
