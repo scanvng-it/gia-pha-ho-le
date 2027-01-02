@@ -6,6 +6,22 @@ const DANANG = { latitude: 16.0544, longitude: 108.2022, place: 'Đà Nẵng' };
 const LOCATION_CHOICE_KEY = 'app-nhac-gio-weather-location-choice-v1';
 const SAVED_LOCATION_KEY = 'app-nhac-gio-weather-location-v1';
 
+const AUTO_LOCATION = '__AUTO_LOCATION__';
+
+async function resolvePlaceName(latitude: number, longitude: number): Promise<string> {
+  try {
+    const url = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=vi`;
+    const response = await fetch(url, { headers: { Accept: 'application/json' } });
+    if (!response.ok) throw new Error('Không tra được tên địa điểm');
+    const data = await response.json();
+    const name = [data.locality, data.city, data.principalSubdivision]
+      .find((value) => typeof value === 'string' && value.trim());
+    return name ? String(name).trim() : 'Không xác định được địa điểm';
+  } catch {
+    return 'Không xác định được địa điểm';
+  }
+}
+
 function greeting() {
   const hour = new Date().getHours();
   if (hour < 11) return 'Chào buổi sáng!';
@@ -44,7 +60,12 @@ export function GreetingWeather({ editorName }: { editorName: string }) {
       const response = await fetch(url);
       if (!response.ok) throw new Error('weather unavailable');
       const data = await response.json();
-      if (data.current) setWeather({ temperature: Math.round(data.current.temperature_2m), code: data.current.weather_code, place });
+      if (data.current) {
+        const resolvedPlace = place === AUTO_LOCATION
+          ? await resolvePlaceName(latitude, longitude)
+          : place;
+        setWeather({ temperature: Math.round(data.current.temperature_2m), code: data.current.weather_code, place: resolvedPlace });
+      }
     } catch {
       if (place !== DANANG.place) await loadWeather(DANANG.latitude, DANANG.longitude, DANANG.place);
     }
@@ -68,7 +89,7 @@ export function GreetingWeather({ editorName }: { editorName: string }) {
     }
     if (choice === 'allowed' && saved && Number.isFinite(saved.latitude) && Number.isFinite(saved.longitude)) {
       setLocationChoice('saved');
-      void loadWeather(saved.latitude, saved.longitude, 'Vị trí đã chọn');
+      void loadWeather(saved.latitude, saved.longitude, AUTO_LOCATION);
       return;
     }
     if (choice === 'allowed') {
@@ -93,7 +114,7 @@ export function GreetingWeather({ editorName }: { editorName: string }) {
             } catch { /* Weather can still load for this visit. */ }
             setLocationChoice('saved');
             setLoadingLocation(false);
-            void loadWeather(coords.latitude, coords.longitude, 'Vị trí đã chọn');
+            void loadWeather(coords.latitude, coords.longitude, AUTO_LOCATION);
           }, () => {
             if (!active) return;
             setLocationChoice('skipped');
@@ -128,7 +149,7 @@ export function GreetingWeather({ editorName }: { editorName: string }) {
       } catch { /* Weather can still load for this visit. */ }
       setLocationChoice('saved');
       setLoadingLocation(false);
-      void loadWeather(coords.latitude, coords.longitude, 'Vị trí đã chọn');
+      void loadWeather(coords.latitude, coords.longitude, AUTO_LOCATION);
     }, () => {
       try { window.localStorage.setItem(LOCATION_CHOICE_KEY, 'skipped'); } catch { /* ignore */ }
       setLocationChoice('skipped');
