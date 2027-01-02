@@ -56,7 +56,7 @@ export function AdminMonthlyLoginStats({ editorName }: { editorName: string }) {
 
   const rows = useMemo(() => {
     const grouped = new Map<string, { key: string; userId: string; editorId: string; deviceId: string; name: string; count: number; opens: number; devices: Map<string, { lastSeen: string; latitude: number | null; longitude: number | null; locationLabel: string | null }>; latest: string }>();
-    const addDevice = (row: { devices: Map<string, string> }, event: LoginEvent) => {
+    const addDevice = (row: { devices: Map<string, { lastSeen: string; latitude: number | null; longitude: number | null; locationLabel: string | null }> }, event: LoginEvent) => {
       const model = event.device_model?.trim() || 'Chưa nhận diện được model điện thoại';
       const previous = row.devices.get(model);
       if (!previous || event.created_at > previous.lastSeen) {
@@ -83,7 +83,7 @@ export function AdminMonthlyLoginStats({ editorName }: { editorName: string }) {
       const name = event.member_name?.trim() || 'Chưa nhập tên người sửa';
       const normalizedName = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
       const key = event.device_id ? `device:${event.device_id}` : `legacy:${event.editor_id || `${normalizedName}|${event.user_id || ''}`}`;
-      const row = grouped.get(key) ?? { key, userId: event.user_id || '', editorId: event.editor_id || '', deviceId: event.device_id || '', name, count: 0, opens: 0, devices: new Map<string, string>(), latest: event.created_at };
+      const row = grouped.get(key) ?? { key, userId: event.user_id || '', editorId: event.editor_id || '', deviceId: event.device_id || '', name, count: 0, opens: 0, devices: new Map<string, { lastSeen: string; latitude: number | null; longitude: number | null; locationLabel: string | null }>(), latest: event.created_at };
       row.opens += 1;
       addDevice(row, event);
       if (event.created_at > row.latest) row.latest = event.created_at;
