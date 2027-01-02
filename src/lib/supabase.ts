@@ -3,6 +3,99 @@ import { createClient, SupabaseClient } from '@supabase/supabase-js';
 const supabaseUrl = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim() ?? '';
 const supabaseAnonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined)?.trim() ?? '';
 
+
+/**
+ * Lưu phiên Supabase ở cả IndexedDB và localStorage.
+ * IndexedDB là bản chính; localStorage giữ tương thích và làm phương án dự phòng.
+ * Khi mở bản cũ, tự chuyển phiên đang có trong localStorage sang IndexedDB.
+ */
+function createResilientAuthStorage() {
+  const databaseName = 'supabase-auth-session-v1';
+  const storeName = 'sessions';
+  let databasePromise: Promise<IDBDatabase | null> | null = null;
+
+  const openDatabase = (): Promise<IDBDatabase | null> => {
+    if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+    if (databasePromise) return databasePromise;
+    databasePromise = new Promise((resolve) => {
+      try {
+        const request = indexedDB.open(databaseName, 1);
+        request.onupgradeneeded = () => {
+          const database = request.result;
+          if (!database.objectStoreNames.contains(storeName)) database.createObjectStore(storeName);
+        };
+        request.onsuccess = () => {
+          const database = request.result;
+          database.onversionchange = () => database.close();
+          resolve(database);
+        };
+        request.onerror = () => resolve(null);
+        request.onblocked = () => resolve(null);
+      } catch {
+        resolve(null);
+      }
+    });
+    return Promise.race([
+      databasePromise,
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500)),
+    ]);
+  };
+
+  const readIndexed = async (key: string): Promise<string | null> => {
+    const database = await openDatabase();
+    if (!database) return null;
+    return new Promise((resolve) => {
+      try {
+        const request = database.transaction(storeName, 'readonly').objectStore(storeName).get(key);
+        request.onsuccess = () => resolve(typeof request.result === 'string' ? request.result : null);
+        request.onerror = () => resolve(null);
+      } catch {
+        resolve(null);
+      }
+    });
+  };
+
+  const writeIndexed = async (key: string, value: string | null): Promise<void> => {
+    const database = await openDatabase();
+    if (!database) return;
+    await new Promise<void>((resolve) => {
+      try {
+        const transaction = database.transaction(storeName, 'readwrite');
+        const store = transaction.objectStore(storeName);
+        if (value === null) store.delete(key);
+        else store.put(value, key);
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => resolve();
+        transaction.onabort = () => resolve();
+      } catch {
+        resolve();
+      }
+    });
+  };
+
+  return {
+    getItem: async (key: string): Promise<string | null> => {
+      const indexedValue = await readIndexed(key);
+      if (indexedValue !== null) return indexedValue;
+      try {
+        const legacyValue = localStorage.getItem(key);
+        if (legacyValue !== null) await writeIndexed(key, legacyValue);
+        return legacyValue;
+      } catch {
+        return null;
+      }
+    },
+    setItem: async (key: string, value: string): Promise<void> => {
+      try { localStorage.setItem(key, value); } catch { /* IndexedDB may still work. */ }
+      await writeIndexed(key, value);
+    },
+    removeItem: async (key: string): Promise<void> => {
+      try { localStorage.removeItem(key); } catch { /* Continue clearing IndexedDB. */ }
+      await writeIndexed(key, null);
+    },
+  };
+}
+
 function loadDeviceIdentity(): { id: string; token: string } {
   const key = 'gia_pha_device_identity_v1';
   try {
@@ -51,7 +144,13 @@ export const isSupabaseConfigured =
 
 export const supabase: SupabaseClient | null = isSupabaseConfigured
   ? createClient(supabaseUrl, supabaseAnonKey, {
-      auth: { experimental: { passkey: true } },
+      auth: {
+        autoRefreshToken: true,
+        persistSession: true,
+        detectSessionInUrl: true,
+        storage: createResilientAuthStorage(),
+        experimental: { passkey: true },
+      },
       global: {
         headers: {
           'x-device-token': deviceIdentity.token,
