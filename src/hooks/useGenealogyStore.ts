@@ -2932,7 +2932,7 @@ export function useGenealogyStore() {
     [role],
   );
 
-  /** Lịch sử tổng cho modal Admin: lọc ngày / người sửa / nguồn, tối đa 200 dòng mới nhất. */
+  /** Lịch sử tổng cho modal Admin: lọc ngày / người sửa / nguồn, tối đa 50 dòng mới nhất. */
   const fetchChangeHistory = useCallback(
     async (filters: {
       fromDate?: string;
@@ -2946,7 +2946,7 @@ export function useGenealogyStore() {
         .from('member_changes')
         .select('*')
         .order('created_at', { ascending: false })
-        .limit(filters.limit ?? 200);
+        .limit(filters.limit ?? 50);
       if (filters.fromDate) query = query.gte('created_at', `${filters.fromDate}T00:00:00`);
       if (filters.toDate) query = query.lte('created_at', `${filters.toDate}T23:59:59.999`);
       if (filters.changedBy?.trim()) query = query.ilike('changed_by', `%${filters.changedBy.trim()}%`);
