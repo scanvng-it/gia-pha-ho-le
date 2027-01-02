@@ -93,20 +93,36 @@ export function GreetingWeather({ editorName }: { editorName: string }) {
       void loadWeather(DANANG.latitude, DANANG.longitude, DANANG.place);
       return;
     }
-    if (choice === 'manual' && saved && Number.isFinite(saved.latitude) && Number.isFinite(saved.longitude)) {
+    if (choice === 'manual' || choice === 'allowed') {
       setLocationChoice('saved');
-      const place = (() => { try { return window.localStorage.getItem(SAVED_PLACE_KEY) || 'Địa điểm đã chọn'; } catch { return 'Địa điểm đã chọn'; } })();
-      void loadWeather(saved.latitude, saved.longitude, place);
-      return;
-    }
-    if (choice === 'allowed' && saved && Number.isFinite(saved.latitude) && Number.isFinite(saved.longitude)) {
-      setLocationChoice('saved');
-      void loadWeather(saved.latitude, saved.longitude, AUTO_LOCATION);
-      return;
-    }
-    if (choice === 'allowed') {
-      setLocationChoice('saved');
-      void loadWeather(DANANG.latitude, DANANG.longitude, DANANG.place);
+      const hasSaved = !!saved && Number.isFinite(saved.latitude) && Number.isFinite(saved.longitude);
+      const savedPlace = (() => {
+        try { return window.localStorage.getItem(SAVED_PLACE_KEY) || 'Địa điểm đã chọn'; }
+        catch { return 'Địa điểm đã chọn'; }
+      })();
+      if (navigator.geolocation) {
+        setLoadingLocation(true);
+        navigator.geolocation.getCurrentPosition(position => {
+          const coords = { latitude: position.coords.latitude, longitude: position.coords.longitude };
+          try {
+            window.localStorage.setItem(LOCATION_CHOICE_KEY, 'allowed');
+            window.localStorage.setItem(SAVED_LOCATION_KEY, JSON.stringify(coords));
+          } catch { /* Weather can still load for this visit. */ }
+          setLoadingLocation(false);
+          void loadWeather(coords.latitude, coords.longitude, AUTO_LOCATION);
+        }, () => {
+          setLoadingLocation(false);
+          if (hasSaved) {
+            void loadWeather(saved!.latitude, saved!.longitude, choice === 'manual' ? savedPlace : AUTO_LOCATION);
+          } else {
+            void loadWeather(DANANG.latitude, DANANG.longitude, DANANG.place);
+          }
+        }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 0 });
+      } else if (hasSaved) {
+        void loadWeather(saved!.latitude, saved!.longitude, choice === 'manual' ? savedPlace : AUTO_LOCATION);
+      } else {
+        void loadWeather(DANANG.latitude, DANANG.longitude, DANANG.place);
+      }
       return;
     }
 
@@ -133,7 +149,7 @@ export function GreetingWeather({ editorName }: { editorName: string }) {
             try { window.localStorage.setItem(LOCATION_CHOICE_KEY, 'skipped'); } catch { /* ignore */ }
             setLoadingLocation(false);
             void loadWeather(DANANG.latitude, DANANG.longitude, DANANG.place);
-          }, { enableHighAccuracy: false, timeout: 7000, maximumAge: 30 * 60 * 1000 });
+          }, { enableHighAccuracy: false, timeout: 7000, maximumAge: 0 });
         } else if (permission.state === 'denied') {
           setLocationChoice('skipped');
           try { window.localStorage.setItem(LOCATION_CHOICE_KEY, 'skipped'); } catch { /* ignore */ }
@@ -167,7 +183,7 @@ export function GreetingWeather({ editorName }: { editorName: string }) {
       setLocationChoice('skipped');
       setLoadingLocation(false);
       void loadWeather(DANANG.latitude, DANANG.longitude, DANANG.place);
-    }, { enableHighAccuracy: false, timeout: 7000, maximumAge: 30 * 60 * 1000 });
+    }, { enableHighAccuracy: false, timeout: 7000, maximumAge: 0 });
   };
 
   const skipLocation = () => {
