@@ -142,11 +142,36 @@ async function getMemberDeviceSummary(): Promise<string> {
   }
   return `${device} · ${os} · ${browser}`;
 }
+async function getAcceptedWeatherLocation(): Promise<{ latitude: number; longitude: number; location_label: string | null }> {
+  try {
+    if (localStorage.getItem('app-nhac-gio-weather-location-choice-v1') !== 'allowed') {
+      return { latitude: null as unknown as number, longitude: null as unknown as number, location_label: null } as any;
+    }
+    const raw = localStorage.getItem('app-nhac-gio-weather-location-v1');
+    if (!raw) return { latitude: null as unknown as number, longitude: null as unknown as number, location_label: null } as any;
+    const coords = JSON.parse(raw) as { latitude?: number; longitude?: number };
+    if (!Number.isFinite(coords.latitude) || !Number.isFinite(coords.longitude)) {
+      return { latitude: null as unknown as number, longitude: null as unknown as number, location_label: null } as any;
+    }
+    return {
+      latitude: coords.latitude as number,
+      longitude: coords.longitude as number,
+      location_label: localStorage.getItem('app-nhac-gio-weather-place-v1'),
+    };
+  } catch {
+    return { latitude: null as unknown as number, longitude: null as unknown as number, location_label: null } as any;
+  }
+}
+
 async function recordSuccessfulMemberLogin(userId: string, memberName: string, editorId?: string): Promise<void> {
   if (!supabase || !userId) return;
   const deviceModel = await getMemberDeviceSummary();
+  const weatherLocation = await getAcceptedWeatherLocation();
   try {
     const { error } = await supabase.from('member_login_events').insert({
+      latitude: weatherLocation.latitude,
+      longitude: weatherLocation.longitude,
+      location_label: weatherLocation.location_label,
       user_id: userId,
       editor_id: editorId || null,
       device_id: deviceIdentity.id,
@@ -168,7 +193,11 @@ async function recordMemberAppOpen(memberName: string, editorId?: string): Promi
     const user = data.user;
     if (!user) return;
     const deviceModel = await getMemberDeviceSummary();
+    const weatherLocation = await getAcceptedWeatherLocation();
     const { error } = await supabase.from('member_app_open_events').insert({
+      latitude: weatherLocation.latitude,
+      longitude: weatherLocation.longitude,
+      location_label: weatherLocation.location_label,
       user_id: user.id,
       editor_id: editorId || null,
       device_id: deviceIdentity.id,
