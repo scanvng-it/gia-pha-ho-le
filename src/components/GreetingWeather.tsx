@@ -221,6 +221,7 @@ export function GreetingWeather({ editorName }: { editorName: string }) {
         </div>
       </div>
     ) : (
+      <>
       <button type="button" onClick={() => setShowLocationPicker((value) => !value)} className="mt-0.5 flex max-w-full items-center gap-1 text-left text-amber-200/90 underline-offset-2 hover:underline" aria-label="Chọn hoặc định vị lại địa điểm thời tiết">
         <span>{wx?.icon ?? '🌤️'}</span>
         <span className="truncate">{weather ? `${wx?.text} • ${weather.temperature}°C • ${weather.place}` : 'Đang cập nhật thời tiết…'}</span>
@@ -242,6 +243,7 @@ export function GreetingWeather({ editorName }: { editorName: string }) {
           <button type="button" onClick={() => setShowLocationPicker(false)} className="mt-1 w-full rounded-md border border-amber-200/40 px-2 py-1 text-xs text-amber-100">Đóng</button>
         </div>
       )}
+      </>
     )}
   </div>;
 }
