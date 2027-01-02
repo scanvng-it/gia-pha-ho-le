@@ -5,6 +5,7 @@ type SavedLocation = { latitude: number; longitude: number };
 const DANANG = { latitude: 16.0544, longitude: 108.2022, place: 'Đà Nẵng' };
 const LOCATION_CHOICE_KEY = 'app-nhac-gio-weather-location-choice-v1';
 const SAVED_LOCATION_KEY = 'app-nhac-gio-weather-location-v1';
+const SAVED_PLACE_KEY = 'app-nhac-gio-weather-place-v1';
 
 const AUTO_LOCATION = '__AUTO_LOCATION__';
 
@@ -48,6 +49,10 @@ export function GreetingWeather({ editorName }: { editorName: string }) {
   const [weather, setWeather] = useState<Weather | null>(null);
   const [locationChoice, setLocationChoice] = useState<'pending' | 'saved' | 'skipped'>('pending');
   const [loadingLocation, setLoadingLocation] = useState(false);
+  const [showLocationPicker, setShowLocationPicker] = useState(false);
+  const [cityQuery, setCityQuery] = useState('');
+  const [cityResults, setCityResults] = useState<Array<{ name: string; admin1?: string; country?: string; latitude: number; longitude: number }>>([]);
+  const [citySearching, setCitySearching] = useState(false);
 
   useEffect(() => {
     const timer = window.setInterval(() => setHello(greeting()), 60_000);
@@ -65,6 +70,7 @@ export function GreetingWeather({ editorName }: { editorName: string }) {
           ? await resolvePlaceName(latitude, longitude)
           : place;
         setWeather({ temperature: Math.round(data.current.temperature_2m), code: data.current.weather_code, place: resolvedPlace });
+        try { window.localStorage.setItem(SAVED_PLACE_KEY, resolvedPlace); } catch { /* Weather still works without storage. */ }
       }
     } catch {
       if (place !== DANANG.place) await loadWeather(DANANG.latitude, DANANG.longitude, DANANG.place);
@@ -85,6 +91,12 @@ export function GreetingWeather({ editorName }: { editorName: string }) {
     if (choice === 'skipped') {
       setLocationChoice('skipped');
       void loadWeather(DANANG.latitude, DANANG.longitude, DANANG.place);
+      return;
+    }
+    if (choice === 'manual' && saved && Number.isFinite(saved.latitude) && Number.isFinite(saved.longitude)) {
+      setLocationChoice('saved');
+      const place = (() => { try { return window.localStorage.getItem(SAVED_PLACE_KEY) || 'Địa điểm đã chọn'; } catch { return 'Địa điểm đã chọn'; } })();
+      void loadWeather(saved.latitude, saved.longitude, place);
       return;
     }
     if (choice === 'allowed' && saved && Number.isFinite(saved.latitude) && Number.isFinite(saved.longitude)) {
@@ -164,6 +176,36 @@ export function GreetingWeather({ editorName }: { editorName: string }) {
     void loadWeather(DANANG.latitude, DANANG.longitude, DANANG.place);
   };
 
+  const searchCity = async () => {
+    const query = cityQuery.trim();
+    if (!query || citySearching) return;
+    setCitySearching(true);
+    try {
+      const response = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=6&language=vi&format=json`);
+      if (!response.ok) throw new Error('Không tìm được địa điểm');
+      const data = await response.json();
+      setCityResults(Array.isArray(data.results) ? data.results : []);
+    } catch {
+      setCityResults([]);
+    } finally {
+      setCitySearching(false);
+    }
+  };
+
+  const selectCity = (city: { name: string; admin1?: string; country?: string; latitude: number; longitude: number }) => {
+    const place = [city.name, city.admin1, city.country].filter(Boolean).join(', ');
+    const coords = { latitude: city.latitude, longitude: city.longitude };
+    try {
+      window.localStorage.setItem(LOCATION_CHOICE_KEY, 'manual');
+      window.localStorage.setItem(SAVED_LOCATION_KEY, JSON.stringify(coords));
+      window.localStorage.setItem(SAVED_PLACE_KEY, place);
+    } catch { /* Weather still works for this visit. */ }
+    setLocationChoice('saved');
+    setShowLocationPicker(false);
+    setCityResults([]);
+    void loadWeather(coords.latitude, coords.longitude, place);
+  };
+
   const wx = weather ? condition(weather.code) : null;
   return <div className="w-full min-w-0 sm:max-w-[210px] text-[10px] sm:text-[11px] leading-tight text-amber-100">
     <div className="font-extrabold truncate">{hello} {editorName.trim() || 'Gia đình'}</div>
@@ -179,10 +221,27 @@ export function GreetingWeather({ editorName }: { editorName: string }) {
         </div>
       </div>
     ) : (
-      <div className="mt-0.5 flex items-center gap-1 text-amber-200/90">
+      <button type="button" onClick={() => setShowLocationPicker((value) => !value)} className="mt-0.5 flex max-w-full items-center gap-1 text-left text-amber-200/90 underline-offset-2 hover:underline" aria-label="Chọn hoặc định vị lại địa điểm thời tiết">
         <span>{wx?.icon ?? '🌤️'}</span>
         <span className="truncate">{weather ? `${wx?.text} • ${weather.temperature}°C • ${weather.place}` : 'Đang cập nhật thời tiết…'}</span>
-      </div>
+      </button>
+      {showLocationPicker && (
+        <div className="mt-2 rounded-lg border border-amber-200/40 bg-black/20 p-2">
+          <button type="button" onClick={chooseLocation} disabled={loadingLocation} className="w-full rounded-md bg-amber-300 px-2.5 py-1.5 text-left font-bold text-amber-950 disabled:opacity-60">
+            {loadingLocation ? 'Đang định vị…' : 'Định vị lại bằng GPS'}
+          </button>
+          <div className="mt-2 flex gap-1.5">
+            <input value={cityQuery} onChange={(event) => setCityQuery(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void searchCity(); }} placeholder="Tìm tỉnh/thành phố…" className="min-w-0 flex-1 rounded-md border border-amber-200/50 bg-white px-2 py-1.5 text-xs text-stone-900" />
+            <button type="button" onClick={() => void searchCity()} disabled={citySearching || !cityQuery.trim()} className="rounded-md border border-amber-200/60 px-2 py-1 text-xs font-bold text-amber-50 disabled:opacity-50">{citySearching ? 'Đang tìm…' : 'Tìm'}</button>
+          </div>
+          {cityResults.map((city, index) => (
+            <button key={`${city.name}-${city.latitude}-${index}`} type="button" onClick={() => selectCity(city)} className="mt-1 block w-full rounded-md px-2 py-1.5 text-left text-xs text-amber-50 hover:bg-white/10">
+              { [city.name, city.admin1, city.country].filter(Boolean).join(', ') }
+            </button>
+          ))}
+          <button type="button" onClick={() => setShowLocationPicker(false)} className="mt-1 w-full rounded-md border border-amber-200/40 px-2 py-1 text-xs text-amber-100">Đóng</button>
+        </div>
+      )}
     )}
   </div>;
 }
