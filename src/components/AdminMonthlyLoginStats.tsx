@@ -87,7 +87,7 @@ export function AdminMonthlyLoginStats({ editorName }: { editorName: string }) {
       if (event.created_at > row.latest) row.latest = event.created_at;
       grouped.set(key, row);
     }
-    return [...grouped.values()].sort((a, b) => b.latest.localeCompare(a.latest) || b.opens - a.opens || a.name.localeCompare(b.name, 'vi'));
+    return [...grouped.values()].sort((a, b) => b.latest.localeCompare(a.latest) || b.opens - a.opens || a.name.localeCompare(b.name, 'vi')).slice(0, 50);
   }, [events, openEvents]);
 
   const requestRename = async (row: { userId: string; editorId: string; deviceId: string; name: string }) => {
