@@ -524,7 +524,7 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
 
   // Nhấn giữ một ngón 700 ms trên vùng cây để thu vừa toàn cây về 28%.
   // Vuốt và thao tác hai ngón sẽ hủy bộ đếm; bốn lần chạm cũ vẫn giữ nguyên.
-  const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const longPressTimerRef = useRef<number | null>(null);
   const longPressTriggeredRef = useRef(false);
   const cancelLongPress = () => {
     if (longPressTimerRef.current !== null) {
