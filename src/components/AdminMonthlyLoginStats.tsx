@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Laptop, RefreshCw, Smartphone, Tablet, Users, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
-type LoginEvent = { user_id: string; editor_id?: string | null; device_id?: string | null; member_name: string; device_model: string; created_at: string }; // tên người sửa lấy từ ô nhập khi đăng nhập hoặc mở app.
+type LoginEvent = { user_id: string; editor_id?: string | null; device_id?: string | null; member_name: string; device_model: string; created_at: string; latitude?: number | null; longitude?: number | null; location_label?: string | null }; // tên người sửa lấy từ ô nhập khi đăng nhập hoặc mở app.
 
 export function AdminMonthlyLoginStats({ editorName }: { editorName: string }) {
   const [events, setEvents] = useState<LoginEvent[]>([]);
@@ -21,7 +21,7 @@ export function AdminMonthlyLoginStats({ editorName }: { editorName: string }) {
     const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
     const [{ data, error: queryError }, { data: opened, error: openError }] = await Promise.all([supabase
       .from('member_login_events')
-      .select('user_id,editor_id,device_id,member_name,device_model,created_at')
+      .select('user_id,editor_id,device_id,member_name,device_model,created_at,latitude,longitude,location_label')
       .eq('role', 'member')
       .gte('created_at', monthStart)
       .order('created_at', { ascending: false })
@@ -55,17 +55,25 @@ export function AdminMonthlyLoginStats({ editorName }: { editorName: string }) {
   }, [load, open]);
 
   const rows = useMemo(() => {
-    const grouped = new Map<string, { key: string; userId: string; editorId: string; deviceId: string; name: string; count: number; opens: number; devices: Map<string, string>; latest: string }>();
+    const grouped = new Map<string, { key: string; userId: string; editorId: string; deviceId: string; name: string; count: number; opens: number; devices: Map<string, { lastSeen: string; latitude: number | null; longitude: number | null; locationLabel: string | null }>; latest: string }>();
     const addDevice = (row: { devices: Map<string, string> }, event: LoginEvent) => {
       const model = event.device_model?.trim() || 'Chưa nhận diện được model điện thoại';
       const previous = row.devices.get(model);
-      if (!previous || event.created_at > previous) row.devices.set(model, event.created_at);
+      if (!previous || event.created_at > previous.lastSeen) {
+        const hasCoordinates = Number.isFinite(event.latitude) && Number.isFinite(event.longitude);
+        row.devices.set(model, {
+          lastSeen: event.created_at,
+          latitude: hasCoordinates ? event.latitude! : null,
+          longitude: hasCoordinates ? event.longitude! : null,
+          locationLabel: hasCoordinates ? (event.location_label || null) : null,
+        });
+      }
     };
     for (const event of events) {
       const name = event.member_name?.trim() || 'Chưa nhập tên người sửa';
       const normalizedName = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
       const key = event.device_id ? `device:${event.device_id}` : `legacy:${event.editor_id || `${normalizedName}|${event.user_id || ''}`}`;
-      const row = grouped.get(key) ?? { key, userId: event.user_id, editorId: event.editor_id || '', deviceId: event.device_id || '', name, count: 0, opens: 0, devices: new Map<string, string>(), latest: event.created_at };
+      const row = grouped.get(key) ?? { key, userId: event.user_id, editorId: event.editor_id || '', deviceId: event.device_id || '', name, count: 0, opens: 0, devices: new Map<string, { lastSeen: string; latitude: number | null; longitude: number | null; locationLabel: string | null }>(), latest: event.created_at };
       row.count += 1;
       addDevice(row, event);
       if (event.created_at > row.latest) row.latest = event.created_at;
@@ -139,7 +147,7 @@ export function AdminMonthlyLoginStats({ editorName }: { editorName: string }) {
             </div>
             <div className="mt-2 flex items-center justify-between gap-2 text-xs text-stone-700"><strong>Lượt mở ứng dụng</strong><strong>{row.opens} lượt</strong></div>
             <div className="mt-2 space-y-1.5 text-xs text-stone-600">
-              {[...row.devices.entries()].sort((a, b) => b[1].localeCompare(a[1])).map(([model, lastSeen]) => {
+              {[...row.devices.entries()].sort((a, b) => b[1].lastSeen.localeCompare(a[1].lastSeen)).map(([model, locationInfo]) => {
                 const legacyLabel = /Windows/i.test(model) ? 'Máy tính · Windows · Trình duyệt cũ' :
                   /Macintosh|Mac OS|Máy Mac/i.test(model) ? 'Máy tính · macOS · Trình duyệt cũ' :
                   /Android/i.test(model) ? 'Điện thoại · Android · Trình duyệt cũ' :
@@ -153,7 +161,22 @@ export function AdminMonthlyLoginStats({ editorName }: { editorName: string }) {
                   <Icon className="mt-0.5 h-4 w-4 shrink-0 text-stone-500" />
                   <div className="min-w-0 flex-1">
                     <div className="break-words font-semibold text-stone-700">{label}</div>
-                    <div className="mt-0.5 text-[11px] text-stone-500">Phát hiện lần cuối: {new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(lastSeen))}</div>
+                    <div className="mt-0.5 text-[11px] text-stone-500">Phát hiện lần cuối: {new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(locationInfo.lastSeen))}</div>
+                    <div className="mt-1 text-[11px] text-stone-600">
+                      {locationInfo.latitude !== null && locationInfo.longitude !== null ? (
+                        <>
+                          <div>{locationInfo.locationLabel || 'Đã chia sẻ vị trí GPS'}</div>
+                          <a
+                            href={`https://www.google.com/maps?q=${locationInfo.latitude},${locationInfo.longitude}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="font-semibold text-blue-700 underline underline-offset-2"
+                          >
+                            {locationInfo.latitude.toFixed(6)}, {locationInfo.longitude.toFixed(6)}
+                          </a>
+                        </>
+                      ) : 'Chưa chia sẻ vị trí'}
+                    </div>
                   </div>
                 </div>
               );})}
