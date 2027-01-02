@@ -44,7 +44,9 @@ begin
      or position('noi_an_tang' in v_save) = 0
      or position('link_ban_do' in v_save) = 0
      or position('lien_he_facebook' in v_save) = 0
-     or position('        coalesce(r ->> ''noi_an_tang''' in v_save) > 0 then
+     or position('        noi_an_tang = case when r ? ''noi_an_tang''' in v_save) = 0
+     or position('        link_ban_do = case when r ? ''link_ban_do''' in v_save) = 0
+     or position('        lien_he_facebook = case when r ? ''lien_he_facebook''' in v_save) = 0 then
     raise exception 'Không tạo được câu lệnh save_members hợp lệ; dừng migration.';
   end if;
   execute v_save;
