@@ -579,6 +579,8 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
         longPressTriggeredRef.current = true;
         dragStateRef.current.isDragging = false;
         try { navigator.vibrate?.(65); } catch { /* thiết bị không hỗ trợ rung */ }
+        // Dùng cùng lệnh thoát chế độ xem riêng như thao tác 4 chạm cũ.
+        onFourTap?.();
         fitEntireTree();
       }, 700);
     }
