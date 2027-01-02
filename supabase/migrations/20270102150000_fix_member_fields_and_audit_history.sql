@@ -1,5 +1,4 @@
--- Repair fields that the Admin direct-edit form already sends but save_members omitted.
--- Extend the audit trigger for the same fields. Safe for either app database.
+-- Repair the four profile fields omitted by save_members and include them in the audit trigger.
 do $migration$
 declare
   v_save text;
@@ -14,32 +13,39 @@ begin
     'trang_thai, nam_sinh, ngay_sinh_day_du, biet_danh, ngay_mat, ngay_gio_am, noi_an_tang, link_ban_do, lien_he_facebook, thong_tin_chong,');
 
   v_save := replace(v_save,
-    'coalesce(r ->> ''ngay_sinh_day_du'', ''''),',
-    'coalesce(r ->> ''ngay_sinh_day_du'', ''''),' || E'\n' ||
+    '        coalesce(r ->> ''ngay_sinh_day_du'', ''''),',
+    '        coalesce(r ->> ''ngay_sinh_day_du'', ''''),' || E'\n' ||
     '        coalesce(r ->> ''biet_danh'', ''''),');
-  v_save := replace(v_save,
-    'coalesce(r ->> ''ngay_gio_am'', ''''),',
-    'coalesce(r ->> ''ngay_gio_am'', ''''),' || E'\n' ||
-    '        coalesce(r ->> ''noi_an_tang'', ''''),' || E'\n' ||
-    '        coalesce(r ->> ''link_ban_do'', ''''),' || E'\n' ||
-    '        coalesce(r ->> ''lien_he_facebook'', ''''),');
 
   v_save := replace(v_save,
-    'ngay_sinh_day_du = case when r ? ''ngay_sinh_day_du'' then coalesce(r ->> ''ngay_sinh_day_du'', '''') else ngay_sinh_day_du end,',
-    'ngay_sinh_day_du = case when r ? ''ngay_sinh_day_du'' then coalesce(r ->> ''ngay_sinh_day_du'', '''') else ngay_sinh_day_du end,' || E'\n' ||
-    '        biet_danh = case when r ? ''biet_danh'' then coalesce(r ->> ''biet_danh'', '''') else biet_danh end,');
+    '        coalesce(r ->> ''ngay_gio_am'', ''''),' || E'\n' ||
+    '        coalesce(r ->> ''thong_tin_chong'', ''''),',
+    '        coalesce(r ->> ''ngay_gio_am'', ''''),' || E'\n' ||
+    '        coalesce(r ->> ''noi_an_tang'', ''''),' || E'\n' ||
+    '        coalesce(r ->> ''link_ban_do'', ''''),' || E'\n' ||
+    '        coalesce(r ->> ''lien_he_facebook'', ''''),' || E'\n' ||
+    '        coalesce(r ->> ''thong_tin_chong'', ''''),');
+
   v_save := replace(v_save,
-    'ngay_gio_am = coalesce(r ->> ''ngay_gio_am'', ''''),',
-    'ngay_gio_am = coalesce(r ->> ''ngay_gio_am'', ''''),' || E'\n' ||
+    '        ngay_sinh_day_du = case when r ? ''ngay_sinh_day_du'' then coalesce(r ->> ''ngay_sinh_day_du'', '''') else ngay_sinh_day_du end,',
+    '        ngay_sinh_day_du = case when r ? ''ngay_sinh_day_du'' then coalesce(r ->> ''ngay_sinh_day_du'', '''') else ngay_sinh_day_du end,' || E'\n' ||
+    '        biet_danh = case when r ? ''biet_danh'' then coalesce(r ->> ''biet_danh'', '''') else biet_danh end,');
+
+  v_save := replace(v_save,
+    '        ngay_gio_am = coalesce(r ->> ''ngay_gio_am'', ''''),' || E'\n' ||
+    '        thong_tin_chong = coalesce(r ->> ''thong_tin_chong'', ''''),',
+    '        ngay_gio_am = coalesce(r ->> ''ngay_gio_am'', ''''),' || E'\n' ||
     '        noi_an_tang = case when r ? ''noi_an_tang'' then coalesce(r ->> ''noi_an_tang'', '''') else noi_an_tang end,' || E'\n' ||
     '        link_ban_do = case when r ? ''link_ban_do'' then coalesce(r ->> ''link_ban_do'', '''') else link_ban_do end,' || E'\n' ||
-    '        lien_he_facebook = case when r ? ''lien_he_facebook'' then coalesce(r ->> ''lien_he_facebook'', '''') else lien_he_facebook end,');
+    '        lien_he_facebook = case when r ? ''lien_he_facebook'' then coalesce(r ->> ''lien_he_facebook'', '''') else lien_he_facebook end,' || E'\n' ||
+    '        thong_tin_chong = coalesce(r ->> ''thong_tin_chong'', ''''),');
 
   if position('biet_danh' in v_save) = 0
      or position('noi_an_tang' in v_save) = 0
      or position('link_ban_do' in v_save) = 0
-     or position('lien_he_facebook' in v_save) = 0 then
-    raise exception 'Không tìm được đủ vị trí trong save_members; dừng migration để tránh sửa sai.';
+     or position('lien_he_facebook' in v_save) = 0
+     or position('        coalesce(r ->> ''noi_an_tang''' in v_save) > 0 then
+    raise exception 'Không tạo được câu lệnh save_members hợp lệ; dừng migration.';
   end if;
   execute v_save;
 
