@@ -149,7 +149,7 @@ export function AdminMonthlyLoginStats({ editorName }: { editorName: string }) {
                 <div className="break-words text-sm font-extrabold leading-snug text-slate-900">{row.name}</div>
                 <span className="mt-1 inline-flex rounded-full border border-white/80 bg-white/85 px-2 py-0.5 text-[10px] font-bold text-slate-700">{row.deviceId ? `Thiết bị ${row.deviceId.slice(0, 6).toUpperCase()}` : 'Thiết bị cũ · chưa có mã'}</span>
               </div>
-              {row.role === 'member' && <button type="button" onClick={() => { setError(''); setConfirmTarget({ userId: row.userId, editorId: row.editorId, deviceId: row.deviceId, name: row.name }); }} disabled={!row.userId || !row.editorId || !row.deviceId || row.name.trim().split(/\\s+/).length < 2 || /^(thành viên chưa khai báo tên|chưa nhập tên người sửa)$/i.test(row.name.trim())} title={!row.deviceId ? "Lịch sử cũ chưa có mã thiết bị; không thể gửi yêu cầu riêng an toàn" : "Yêu cầu đúng thiết bị này khai báo lại họ tên"} className="shrink-0 rounded-lg border border-amber-300 bg-white px-2.5 py-2 text-[10px] font-extrabold text-amber-900 shadow-sm hover:bg-amber-50">Yêu cầu khai báo lại</button>}
+              {row.role === 'member' && <button type="button" onClick={() => { setError(''); setConfirmTarget({ userId: row.userId, editorId: row.editorId, deviceId: row.deviceId, name: row.name }); }} disabled={!row.userId || !row.editorId || !row.deviceId || row.name.trim().split(/\s+/).length < 2 || /^(thành viên chưa khai báo tên|chưa nhập tên người sửa)$/i.test(row.name.trim())} title={!row.deviceId ? "Lịch sử cũ chưa có mã thiết bị; không thể gửi yêu cầu riêng an toàn" : "Yêu cầu đúng thiết bị này khai báo lại họ tên"} className="shrink-0 rounded-lg border border-amber-300 bg-white px-2.5 py-2 text-[10px] font-extrabold text-amber-900 shadow-sm hover:bg-amber-50">Yêu cầu khai báo lại</button>}
             </div>
             <div className="grid grid-cols-2 gap-2 p-3">
               <div className="rounded-xl border border-emerald-100 bg-emerald-50 px-3 py-2"><div className="text-[10px] font-bold text-emerald-700">Đăng nhập</div><div className="text-lg font-black tabular-nums text-emerald-900">{row.count} <span className="text-[11px] font-bold">lượt</span></div></div>
@@ -196,7 +196,7 @@ export function AdminMonthlyLoginStats({ editorName }: { editorName: string }) {
       </div>
       </section>}
       {confirmTarget && (
-        <div className="fixed inset-0 z-[300] flex items-center justify-center bg-stone-950/75 p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-stone-950/75 p-4 backdrop-blur-sm">
           <section role="alertdialog" aria-modal="true" aria-labelledby="rename-confirm-title" className="w-full max-w-sm overflow-hidden rounded-2xl border border-amber-300 bg-[#fffaf0] shadow-2xl">
             <div className="bg-red-950 px-5 py-4 text-amber-50"><h3 id="rename-confirm-title" className="text-base font-black">XÁC NHẬN YÊU CẦU ĐẶT LẠI HỌ TÊN</h3></div>
             <div className="space-y-3 p-5"><p className="text-sm leading-relaxed text-stone-800">Bạn có chắc chắn muốn yêu cầu <strong>{confirmTarget.name}</strong> trên thiết bị {confirmTarget.deviceId.slice(0, 6).toUpperCase()} khai báo lại họ tên thật không?</p><p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-950">Thành viên sẽ nhận được thông báo bắt buộc nhập lại họ tên khi mở ứng dụng. Tên hiện tại không bị xóa trước khi thành viên xác nhận tên mới.</p>
