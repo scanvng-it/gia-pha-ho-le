@@ -84,7 +84,7 @@ export function AdminMonthlyLoginStats({ editorName }: { editorName: string }) {
       const row = grouped.get(key) ?? { key, userId: event.user_id || '', editorId: event.editor_id || '', deviceId: event.device_id || '', role: event.role || 'member', name, count: 0, opens: 0, devices: new Map<string, { lastSeen: string; latitude: number | null; longitude: number | null; locationLabel: string | null }>(), latest: event.created_at };
       row.opens += 1;
       addDevice(row, event);
-      if (event.created_at > row.latest) row.latest = event.created_at;
+      if (event.created_at > row.latest) { row.latest = event.created_at; row.name = name; }
       grouped.set(key, row);
     }
     // Ẩn đúng thiết bị Admin đang mở bảng; không dựa vào tên vì tên có thể thay đổi.
