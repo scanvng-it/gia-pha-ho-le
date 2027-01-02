@@ -522,12 +522,28 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
     containerRef.current?.classList.remove('tree-dragging');
   };
 
+  // Nhấn giữ một ngón 700 ms trên vùng cây để thu vừa toàn cây về 28%.
+  // Vuốt và thao tác hai ngón sẽ hủy bộ đếm; bốn lần chạm cũ vẫn giữ nguyên.
+  const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const longPressTriggeredRef = useRef(false);
+  const cancelLongPress = () => {
+    if (longPressTimerRef.current !== null) {
+      window.clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+  };
+  useEffect(() => () => {
+    if (longPressTimerRef.current !== null) window.clearTimeout(longPressTimerRef.current);
+  }, []);
+
   // Touch pan & 2-finger pinch zoom for iOS / Android
   const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
     const el = containerRef.current;
     if (!el) return;
 
     if (e.touches.length === 2) {
+      cancelLongPress();
+      longPressTriggeredRef.current = false;
       multiTouchGestureRef.current = true;
       dragStateRef.current.isDragging = false;
       const t1 = e.touches[0];
@@ -558,6 +574,13 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
         moved: false,
         noPan: false,
       };
+      longPressTimerRef.current = window.setTimeout(() => {
+        if (!dragStateRef.current.isDragging || dragStateRef.current.moved || multiTouchGestureRef.current) return;
+        longPressTriggeredRef.current = true;
+        dragStateRef.current.isDragging = false;
+        try { navigator.vibrate?.(65); } catch { /* thiết bị không hỗ trợ rung */ }
+        fitEntireTree();
+      }, 700);
     }
   };
 
@@ -590,6 +613,7 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
       const dx = t.clientX - dragStateRef.current.startX;
       const dy = t.clientY - dragStateRef.current.startY;
       if (Math.abs(dx) > 10 || Math.abs(dy) > 10) {
+        cancelLongPress();
         dragStateRef.current.moved = true;
       }
       // Person-card areas are pannable on touch; taps remain clicks because
@@ -610,6 +634,20 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
   // khi từng ngón lần lượt nhấc khỏi màn hình.
   const multiTouchGestureRef = useRef(false);
   const handleTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    cancelLongPress();
+    if (longPressTriggeredRef.current) {
+      longPressTriggeredRef.current = false;
+      dragStateRef.current.isDragging = false;
+      pinchStateRef.current.active = false;
+      suppressClickUntilRef.current = Date.now() + 500;
+      lastTapRef.current = null;
+      fourTapRef.current = null;
+      if (pendingSelectRef.current) {
+        clearTimeout(pendingSelectRef.current);
+        pendingSelectRef.current = null;
+      }
+      return;
+    }
     if (multiTouchGestureRef.current) {
       dragStateRef.current.isDragging = false;
       pinchStateRef.current.active = false;
@@ -660,6 +698,13 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
     } else {
       lastTapRef.current = { t: now, x: t.clientX, y: t.clientY };
     }
+  };
+
+  const handleTouchCancel = () => {
+    cancelLongPress();
+    longPressTriggeredRef.current = false;
+    dragStateRef.current.isDragging = false;
+    pinchStateRef.current.active = false;
   };
 
   const toggleNodeCollapse = useCallback((memberId: string, e: React.MouseEvent) => {
@@ -1025,6 +1070,7 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
+        onTouchCancel={handleTouchCancel}
         className="tree-viewport relative z-[6] w-full h-full cursor-grab active:cursor-grabbing touch-none"
       >
         <div
