@@ -63,9 +63,9 @@ export function AdminMonthlyLoginStats({ editorName }: { editorName: string }) {
         const hasCoordinates = Number.isFinite(event.latitude) && Number.isFinite(event.longitude);
         row.devices.set(model, {
           lastSeen: event.created_at,
-          latitude: hasCoordinates ? event.latitude! : null,
-          longitude: hasCoordinates ? event.longitude! : null,
-          locationLabel: hasCoordinates ? (event.location_label || null) : null,
+          latitude: hasCoordinates ? event.latitude! : (previous?.latitude ?? null),
+          longitude: hasCoordinates ? event.longitude! : (previous?.longitude ?? null),
+          locationLabel: hasCoordinates ? (event.location_label || null) : (previous?.locationLabel ?? null),
         });
       }
     };
